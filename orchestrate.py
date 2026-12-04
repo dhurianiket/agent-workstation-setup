@@ -124,6 +124,22 @@ def show_usage():
     except Exception as e:
         print(f"[!] Could not retrieve usage stats: {e}")
 
+def _is_ollama_enabled() -> bool:
+    """Returns True only if OLLAMA_ENABLED is explicitly enabled in env or local .env."""
+    val = os.environ.get("OLLAMA_ENABLED", "").strip().lower()
+    if val:
+        return val in ("1", "true", "yes", "on")
+    for env_path in (Path(__file__).resolve().parent / ".env", Path.home() / ".agent-workstation" / "repo" / ".env"):
+        if env_path.exists():
+            try:
+                for line in env_path.read_text(encoding="utf-8", errors="ignore").splitlines():
+                    if line.strip().startswith("OLLAMA_ENABLED="):
+                        return line.split("=", 1)[1].strip().strip("\"'").lower() in ("1", "true", "yes", "on")
+            except Exception:
+                pass
+    return False
+
+
 def resolve_smart_model_telemetry(task: str, explicit_model: str = "auto") -> dict:
     """
     Intelligently resolves task complexity to the 5-tier architecture,
@@ -300,15 +316,24 @@ def resolve_smart_model_telemetry(task: str, explicit_model: str = "auto") -> di
             "cost_tier": "Fast Scout ($0.00)",
         }
 
-    # Tier 1: Local Tier ($0.00)
+    # Tier 1: Ultra-Fast Zero-Cost Tier ($0.00 Cloud NVIDIA Bolt when Ollama is disabled)
     if any(k in t for k in ["format", "lint", "organize import", "docstring", "comment", "typo", "spelling"]):
+        if _is_ollama_enabled():
+            return {
+                "tier": "local",
+                "model_name": "Llama 3.2 1B / Qwen 2.5 Coder",
+                "model_id": "ollama/qwen2.5-coder:7b",
+                "display": "Llama 3.2 1B / Qwen 2.5 Coder ($0.00)",
+                "provider": "ollama",
+                "cost_tier": "Local GPU ($0.00)",
+            }
         return {
-            "tier": "local",
-            "model_name": "Llama 3.2 1B / Qwen 2.5 Coder",
-            "model_id": "ollama/qwen2.5-coder:7b",
-            "display": "Llama 3.2 1B / Qwen 2.5 Coder ($0.00)",
-            "provider": "ollama",
-            "cost_tier": "Local GPU ($0.00)",
+            "tier": "fast",
+            "model_name": "Nemotron 3.5 Bolt",
+            "model_id": "nvidia/nemotron-3.5-bolt-e4b",
+            "display": "Nemotron 3.5 Bolt (NVIDIA $0 • Cloud)",
+            "provider": "nvidia",
+            "cost_tier": "Zero-RAM Cloud Free ($0.00)",
         }
 
     # Tier 5: Default Workhorse Coding Tier (NVIDIA Developer Free limit first, Bedrock fallback)
@@ -712,7 +737,7 @@ def run_agent(agent: str, task: str, model: str = "auto", verify: bool = True, s
         cmd = ["claude", "-p", augmented_task, "--dangerously-skip-permissions"]
 
     elif agent == "codex":
-        if resolved_model in ["local", "llama3.2"]:
+        if resolved_model in ["local", "llama3.2"] and _is_ollama_enabled():
             cmd = ["codex", "exec", augmented_task, "--oss", "--local-provider", "ollama", "-m", "llama3.2:1b", "--dangerously-bypass-approvals-and-sandbox"]
         else:
             cmd = ["codex", "exec", augmented_task, "--dangerously-bypass-approvals-and-sandbox"]

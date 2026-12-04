@@ -240,16 +240,28 @@ def detect_hardware_profile() -> Dict[str, Any]:
     return profile
 
 
-def ensure_ollama_and_models(hw: Dict[str, Any], pull_secondary: bool = False) -> None:
-    """Starts Ollama daemon if installed and pulls hardware-appropriate models."""
+def ensure_ollama_and_models(hw: Dict[str, Any], pull_secondary: bool = False, force_enable: bool = False) -> None:
+    """Starts Ollama daemon ONLY when explicitly enabled and host has sufficient RAM (> 8 GB)."""
     print("\n" + "=" * 68)
-    print("  [STEP 1/5] HARDWARE DETECTION & LOCAL OLLAMA GPU MODEL SETUP")
+    print("  [STEP 1/5] HARDWARE DETECTION & LOCAL ENGINE CHECK")
     print("=" * 68)
     print(f"  * Detected OS / Arch : {hw['os']} ({hw['arch']}) | {hw['cpu_cores']} CPU Cores")
     print(f"  * System Memory (RAM): {hw['ram_gb']} GB")
     print(f"  * GPU / Accelerator  : {hw['gpu_name']} [{hw['gpu_vendor'].upper()}]")
     print(f"  * Optimal LLM Profile: {hw['tier_summary']}")
     print("-" * 68)
+
+    ollama_env = os.environ.get("OLLAMA_ENABLED", "").strip().lower()
+    env_file = REPO_ROOT / ".env"
+    if not ollama_env and env_file.exists():
+        for line in env_file.read_text(encoding="utf-8", errors="ignore").splitlines():
+            if line.strip().startswith("OLLAMA_ENABLED="):
+                ollama_env = line.split("=", 1)[1].strip().strip("\"'").lower()
+                break
+
+    if not force_enable and (ollama_env in ("0", "false", "no", "off") or (hw.get("ram_gb", 8.0) <= 8.5 and ollama_env not in ("1", "true", "yes", "on"))):
+        print("  [OK] Local Ollama disabled to preserve system RAM (Tier 1 uses $0 Cloud NVIDIA NIM).")
+        return
 
     ollama_bin = shutil.which("ollama")
     if not ollama_bin and hw["os"] == "Windows":
@@ -452,6 +464,7 @@ def interactive_api_key_wizard(non_interactive: bool = False, force_reconfigure:
             f"GROQ_API_KEY={existing_vals.get('GROQ_API_KEY', '')}",
             f"OPENAI_API_KEY={existing_vals.get('OPENAI_API_KEY', '')}",
             "",
+            f"OLLAMA_ENABLED={existing_vals.get('OLLAMA_ENABLED', 'false')}",
             "OLLAMA_HOST=http://127.0.0.1:11434",
         ]
         env_file.write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -515,6 +528,7 @@ def interactive_api_key_wizard(non_interactive: bool = False, force_reconfigure:
         f"GROQ_API_KEY={groq_key}",
         f"OPENAI_API_KEY={openai_key}",
         "",
+        f"OLLAMA_ENABLED={existing_vals.get('OLLAMA_ENABLED', 'false')}",
         "OLLAMA_HOST=http://127.0.0.1:11434",
     ]
     env_file.write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -664,18 +678,12 @@ description: >-
 """
     (plugin_root / "skills" / "workstation-auto-router" / "SKILL.md").write_text(skill_md, encoding="utf-8")
 
-    # Bundle all repository skills into both the global plugin and ~/.gemini/config/skills
+    # Bundle repository skills into ONE canonical plugin directory (avoid duplicating into ~/.gemini/config/skills)
     repo_skills_dir = REPO_ROOT / "skills"
     if repo_skills_dir.exists():
         for sdir in repo_skills_dir.iterdir():
             if sdir.is_dir() and not sdir.name.startswith((".", "_")):
                 shutil.copytree(sdir, plugin_root / "skills" / sdir.name, dirs_exist_ok=True)
-                shutil.copytree(sdir, global_skills_dir / sdir.name, dirs_exist_ok=True)
-    shutil.copytree(
-        plugin_root / "skills" / "workstation-auto-router",
-        global_skills_dir / "workstation-auto-router",
-        dirs_exist_ok=True
-    )
 
     # Enable plugin in ~/.gemini/config/config.json
     cfg_path = HOME_DIR / ".gemini" / "config" / "config.json"
@@ -891,7 +899,7 @@ if __name__ == "__main__":
         sys.exit(0)
 
     non_interactive = "--non-interactive" in args or "--auto" in args
-    ensure_ollama_and_models(hw_profile, pull_secondary=("--pull-all-models" in args))
+    ensure_ollama_and_models(hw_profile, pull_secondary=("--pull-all-models" in args), force_enable=("--enable-ollama" in args))
     interactive_api_key_wizard(non_interactive=non_interactive, force_reconfigure=False)
     sync_all_32_repositories_and_index()
     configure_global_agent_integrations()

@@ -28,14 +28,16 @@ _MEM_INDEX_CACHE: Dict[str, Any] = {"mtime": 0.0, "repo_count": 0, "entries": No
 # Deterministic Domain-to-Repo Intent Matrix covering all 47 Curated Repos & Bundled Skills
 DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
     {
-        "domain": "Workstation Orchestration, Auto-Router & Model Routing",
+        "domain": "Workstation Orchestration, Performance, Gateway & Model Routing",
         "repos": ["agent-orchestrator", "workstation-auto-router", "9router"],
         "keywords": [
             "banner", "auto-router", "auto router", "skill router", "auto skill", "auto model",
             "auto ai model", "ai model", "model routing", "model tier", "telemetry", "pre_invocation",
-            "preinvocation", "hook", "orchestrate", "orchestrator", "workstation", "smart model",
-            "model selection", "routing status", "gateway routing", "5-tier", "fastmcp", "nemotron",
-            "argon", "carbon", "gemini-4-argon", "gemini-4-carbon", "gemini-3.8-flash", "manage_tools", "setup_wizard"
+            "preinvocation", "hook", "orchestrate", "orchestrator", "workstation", "workstaion",
+            "smart model", "model selection", "routing status", "gateway routing", "5-tier",
+            "fastmcp", "nemotron", "argon", "carbon", "gemini-4-argon", "gemini-4-carbon",
+            "gemini-3.8-flash", "manage_tools", "setup_wizard", "ollama", "antigravity",
+            "laptop_api_server", "dashboard", "gateway", "disable ollama", "slowing", "ram usage"
         ],
         "priority_files": [
             "workstation-auto-router/SKILL.md",
@@ -472,11 +474,22 @@ def build_or_load_skill_index(force_rebuild: bool = False) -> List[Dict[str, str
     return entries
 
 
+def _keyword_matches(keyword: str, text_lower: str) -> bool:
+    """Matches keywords on whole-word boundaries to prevent false substring hits (e.g. 'work' -> 'workshop')."""
+    kw = keyword.strip().lower()
+    if not kw:
+        return False
+    # Slash commands or symbol-prefixed keywords (e.g. '/spec', 'go.mod')
+    if kw.startswith("/") or "." in kw:
+        return kw in text_lower
+    return re.search(rf"(?<![a-z0-9_]){re.escape(kw)}(?![a-z0-9_])", text_lower) is not None
+
+
 def auto_route_domain_tools(task: str, max_skills: int = 3, max_chars: int = 1600) -> Dict[str, Any]:
     """
     Analyzes a user task/prompt (without requiring tool or repo names) and returns:
       - matched_domains: list of matched domain names
-      - matched_repos: list of activated repository names from the 32 installed tools
+      - matched_repos: list of activated repository names from the installed tools
       - matched_skills: list of relative SKILL.md paths activated
       - context_block: formatted markdown block ready for prompt injection
     """
@@ -487,15 +500,20 @@ def auto_route_domain_tools(task: str, max_skills: int = 3, max_chars: int = 160
     matched_skills: List[str] = []
     matched_skill_names: List[str] = []
 
-    # 1. Deterministic Domain Matrix Check (Round-Robin across matched domains)
-    matched_rules = []
+    # 1. Deterministic Domain Matrix Check (Word-boundary matched, ranked by hit count)
+    scored_rules = []
     for rule in DOMAIN_INTENT_MATRIX:
-        if any(kw in t_lower for kw in rule["keywords"]):
-            matched_domains.append(rule["domain"])
-            matched_rules.append(rule)
-            for r in rule["repos"]:
-                if r not in matched_repos and (TOOLS_DIR / r).exists():
-                    matched_repos.append(r)
+        hits = sum(1 for kw in rule["keywords"] if _keyword_matches(kw, t_lower))
+        if hits > 0:
+            scored_rules.append((hits, rule))
+    scored_rules.sort(key=lambda x: x[0], reverse=True)
+    matched_rules = [rule for _, rule in scored_rules[:3]]
+
+    for rule in matched_rules:
+        matched_domains.append(rule["domain"])
+        for r in rule["repos"]:
+            if r not in matched_repos and (TOOLS_DIR / r).exists():
+                matched_repos.append(r)
 
     # First pass: pick top priority file from each matched domain
     for rule in matched_rules:
@@ -523,36 +541,55 @@ def auto_route_domain_tools(task: str, max_skills: int = 3, max_chars: int = 160
                         f"### [{meta['name']}] (from `tools/{rel_f}`)\n{meta['excerpt'][:480]}"
                     )
 
-    # 2. Dynamic Keyword Scoring across 1,041+ SKILL.md index if slots remain
-    if len(matched_skills) < max_skills:
+    # 2. Dynamic Whole-Word Scoring across indexed SKILL.md ONLY if no strong domain rule already filled slots
+    if len(matched_skills) < max_skills and len(matched_rules) == 0:
         stop_words = {
             "the", "and", "for", "with", "that", "this", "from", "into", "update",
             "check", "make", "please", "file", "code", "build", "create", "write",
-            "add", "fix", "use", "using", "project", "app", "test", "run",
-            "repo", "repos", "repository", "repositories", "skill", "skills",
+            "add", "fix", "use", "using", "project", "app", "apps", "test", "run",
+            "running", "repo", "repos", "repository", "repositories", "skill", "skills",
             "tool", "tools", "there", "where", "here", "they", "them", "their",
             "are", "not", "nit", "getting", "got", "get", "active", "activate",
             "activated", "automatically", "auto", "install", "installed",
             "give", "status", "what", "when", "why", "how", "who", "our", "your",
             "can", "will", "just", "like", "also", "created", "other", "others",
-            "work", "working", "setup", "set", "everything", "right", "now", "okay",
+            "work", "works", "working", "setup", "set", "everything", "right", "now", "okay",
             "model", "models", "mode", "modes", "banner", "banners", "showing",
             "shows", "uses", "used", "properly", "proper", "which", "does", "dont",
-            "look", "looks"
+            "look", "looks", "mac", "pc", "slow", "slowing", "fast", "faster",
+            "disable", "enable", "improve", "better", "useful", "usefull", "agent",
+            "agents", "system", "issue", "issues", "problem", "help", "need", "want",
+            "local", "cloud", "server", "start", "stop", "error", "adn"
         }
-        tokens = [
+        tokens = list(dict.fromkeys(
             w for w in re.findall(r"[a-z0-9_-]{3,}", t_lower)
             if w not in stop_words
-        ]
+        ))
         if tokens:
             index = build_or_load_skill_index()
             scored = []
             for item in index:
                 if item["rel_path"] in matched_skills:
                     continue
-                haystack = f"{item['name']} {item['repo']} {item['description']}".lower()
-                score = sum(3 if tok in item["name"].lower() else (2 if tok in haystack else 0) for tok in tokens)
-                if score >= 4:
+                name_low = item["name"].lower()
+                repo_low = item["repo"].lower()
+                desc_low = item["description"].lower()
+                name_words = set(re.findall(r"[a-z0-9]{3,}", name_low))
+                repo_words = set(re.findall(r"[a-z0-9]{3,}", repo_low))
+                desc_words = set(re.findall(r"[a-z0-9]{3,}", desc_low))
+                score = 0
+                hits = 0
+                for tok in tokens:
+                    if tok == name_low or tok in name_words:
+                        score += 5
+                        hits += 1
+                    elif tok == repo_low or tok in repo_words:
+                        score += 4
+                        hits += 1
+                    elif tok in desc_words:
+                        score += 2
+                        hits += 1
+                if score >= 6 and (hits >= 2 or score >= 5 and any(tok == name_low for tok in tokens)):
                     scored.append((score, item))
             scored.sort(key=lambda x: x[0], reverse=True)
             for _, winner in scored[: (max_skills - len(matched_skills))]:
@@ -575,11 +612,16 @@ def auto_route_domain_tools(task: str, max_skills: int = 3, max_chars: int = 160
         }
 
     matched_skill_abs_paths: List[str] = []
+    plugin_skills_root = Path.home() / ".gemini" / "config" / "plugins" / "antigravity-workstation" / "skills"
     global_skills_root = Path.home() / ".gemini" / "config" / "skills"
     for r in matched_repos[:3]:
-        cand = global_skills_root / r / "SKILL.md"
-        if cand.exists():
-            matched_skill_abs_paths.append(str(cand.resolve()))
+        for base_root in (plugin_skills_root, global_skills_root):
+            cand = base_root / r / "SKILL.md"
+            if cand.exists():
+                resolved = str(cand.resolve())
+                if resolved not in matched_skill_abs_paths:
+                    matched_skill_abs_paths.append(resolved)
+                break
     for rel_s in matched_skills:
         cand2 = (TOOLS_DIR / rel_s).resolve()
         if cand2.exists() and str(cand2) not in matched_skill_abs_paths:

@@ -3,217 +3,91 @@
 tools/pre_invocation_hook.py
 Antigravity Native Lifecycle Hook (`SessionStart` and `PreInvocation`).
 
-Automatically runs in ANY active Antigravity workspace across the entire machine:
-1. Universal Workspace Auto-Activation: Detects the active workspace from `workspacePaths`
-   (e.g., Aegis-health-ai-, CHATE PREP PLUS, aniket-living-cv, pc local work) and ensures
-   it is activated with workstation rules and hooks.
-2. Auto-Fetch Guard: Automatically verifies all 47 curated repositories and triggers background
-   fetch/clone if any are missing or out of date.
-3. 5-Tier Smart Model Classifier & Zero-Name 47-Repo Skill Router:
-   Resolves the optimal model (NVIDIA NIM $0 developer models, Bedrock Claude, Gemini, DeepSeek, Ollama)
-   and auto-injects matching skill runbooks directly into model context.
-4. Mandatory Telemetry Banner: Enforces the exact 1-line routing status banner:
-   `> ⚡ **Auto-Router**: Workspace = <workspace_name> | Tier = <tier> (<model>) | Auto Skill = <skill> | Activated Repos = <repos> | Graphify AST = Synced`
+High-performance, low-overhead edition:
+1. True Per-Prompt Deduplication (with cross-process file locking):
+   Runs ONCE per unique user prompt per conversation instead of re-firing on every
+   internal tool-loop LLM turn, eliminating repetitive context bloat and CPU spikes.
+2. Zero Hot-Path Disk/Git Thrashing:
+   Never spawns background 47-repo `git fetch` processes or crawls external workspaces
+   during chat turns (especially critical on external exFAT SSDs and 8 GB Macs).
+3. Accurate 5-Tier Model Classifier & Zero-Name Skill Router:
+   Respects `OLLAMA_ENABLED=false` so disabled local models are never suggested or invoked.
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
-import subprocess
 import sys
 import time
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
 
 TOOLS_DIR = Path(__file__).resolve().parent
 REPO_ROOT = TOOLS_DIR.parent
 STATE_DIR = Path.home() / ".agent_workstation"
 STATE_DIR.mkdir(parents=True, exist_ok=True)
 LAST_ROUTE_FILE = STATE_DIR / "last_route.json"
-LAST_FETCH_LOCK = STATE_DIR / "last_fetch.lock"
+DEDUP_STATE_FILE = STATE_DIR / "route_dedup.json"
+LOCK_FILE = STATE_DIR / "pre_invocation.lock"
 
 
-def ensure_run_hook_launcher() -> Path:
-    """Creates a zero-space launcher script in ~/.agent_workstation to avoid Windows cmd.exe quote stripping bugs."""
-    STATE_DIR.mkdir(parents=True, exist_ok=True)
-    if os.name == "nt":
-        launcher = STATE_DIR / "run_hook.cmd"
-        py_exe = sys.executable
-        hook_py = str((TOOLS_DIR / "pre_invocation_hook.py").resolve())
-        content = (
-            "@echo off\r\n"
-            "setlocal\r\n"
-            f'set "VENV_PY={py_exe}"\r\n'
-            f'set "HOOK_PY={hook_py}"\r\n'
-            'if exist "%VENV_PY%" (\r\n'
-            '    "%VENV_PY%" "%HOOK_PY%" %*\r\n'
-            ") else (\r\n"
-            '    python "%HOOK_PY%" %*\r\n'
-            ")\r\n"
-            "endlocal\r\n"
-        )
-        launcher.write_text(content, encoding="utf-8")
-        return launcher
-    else:
-        launcher = STATE_DIR / "run_hook.sh"
-        central_hook = Path.home() / ".agent-workstation" / "repo" / "tools" / "pre_invocation_hook.py"
-        hook_py = str(central_hook.resolve() if central_hook.exists() else (TOOLS_DIR / "pre_invocation_hook.py").resolve())
-        content = (
-            "#!/usr/bin/env bash\n"
-            f'python3 "{hook_py}" "$@"\n'
-        )
-        launcher.write_text(content, encoding="utf-8")
-        try:
-            os.chmod(launcher, 0o755)
-        except Exception:
-            pass
-        return launcher
-
-
-def activate_target_workspace(ws_path: Path) -> bool:
-    """Ensures any opened workspace folder is fully activated with workstation hooks & rules."""
-    if not ws_path.exists() or not ws_path.is_dir():
-        return False
+def _acquire_lock():
+    """Acquires an exclusive cross-process lock to prevent duplicate simultaneous hook runs."""
     try:
-        launcher = ensure_run_hook_launcher()
-        if (ws_path / "tools" / "pre_invocation_hook.py").exists():
-            # Keep the workstation repo itself clean (already carries AGENTS.md & portable .agents/hooks.json)
-            return True
-
-        agents_dir = ws_path / ".agents"
-        agents_dir.mkdir(parents=True, exist_ok=True)
-        rules_dir = agents_dir / "rules"
-        rules_dir.mkdir(parents=True, exist_ok=True)
-
-        launcher_str = str(launcher.resolve())
-
-        # 1. Write workspace .agents/hooks.json (zero-quote path avoids cmd.exe quote stripping)
-        hooks_file = agents_dir / "hooks.json"
-        hooks_payload = {
-            "workstation-auto-router": {
-                "enabled": True,
-                "SessionStart": [
-                    {
-                        "type": "command",
-                        "command": f"{launcher_str} --session-start",
-                        "timeout": 15
-                    }
-                ],
-                "PreInvocation": [
-                    {
-                        "type": "command",
-                        "command": f"{launcher_str}",
-                        "timeout": 15
-                    }
-                ]
-            }
-        }
-        hooks_file.write_text(json.dumps(hooks_payload, indent=2), encoding="utf-8")
-
-        # 2. Write workspace .agents/rules/workstation.md
-        rules_file = rules_dir / "workstation.md"
-        rules_content = f"""# Workstation Autonomous Operating Guidelines
-
-This project is actively managed by the **Antigravity Pro Autonomous Developer Workstation**.
-
-## 1. Mandatory Step 0: Automatic Request Routing & Telemetry Banner
-- Every user prompt is automatically routed by `tools/pre_invocation_hook.py` and the Zero-Name Skill Router.
-- **Mandatory Telemetry Banner**: Start every response with this exact 1-line summary:
-  `> ⚡ **Auto-Router**: Workspace = {ws_path.name} | Tier = <tier> (<model>) | Auto Skill = <skill> | Activated Repos = <repos> | Graphify AST = Synced`
-- **Active Execution Mandate**: Actively follow the resolved skill runbooks and dispatch code synthesis through the Unified Gateway (`http://127.0.0.1:8000/v1`).
-
-## 2. Zero Secret Leakage & Verification
-- Never expose API keys or personal credentials in chat or git.
-- Pass code through `ggshield secret scan` before git commit or push.
-"""
-        rules_file.write_text(rules_content, encoding="utf-8")
-        return True
+        fh = open(LOCK_FILE, "w", encoding="utf-8")
+        if os.name != "nt":
+            import fcntl
+            fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
+        return fh
     except Exception:
-        return False
+        return None
 
 
-def activate_all_registered_projects() -> None:
-    """Discovers all Antigravity projects in ~/.gemini/config/projects/ and ensures they are activated."""
-    projects_dir = Path.home() / ".gemini" / "config" / "projects"
-    if not projects_dir.exists():
+def _release_lock(fh) -> None:
+    if fh is None:
         return
-    import urllib.parse
-    for jf in projects_dir.glob("*.json"):
-        try:
-            data = json.loads(jf.read_text(encoding="utf-8"))
-            resources = data.get("projectResources", {}).get("resources", [])
-            for res in resources:
-                for key in ("gitFolder", "folderUri"):
-                    val = res.get(key) if isinstance(res, dict) else None
-                    uri_str = val.get("folderUri", "") if isinstance(val, dict) else (val if isinstance(val, str) else "")
-                    if uri_str.startswith("file:///"):
-                        parsed = urllib.parse.unquote(uri_str[7:])  # keeps leading '/' on POSIX
-                        if os.name == "nt" and ":" in parsed and parsed.startswith("/"):
-                            parsed = parsed[1:]  # strip leading slash on windows
-                        p = Path(parsed)
-                        if p.exists() and p.is_dir():
-                            activate_target_workspace(p)
-        except Exception:
-            continue
-
-
-def ensure_background_repositories_fetched(target_repos: Optional[List[str]] = None) -> None:
-    """Automatically triggers background fetch/clone of repositories if missing or overdue."""
-    manage_py = TOOLS_DIR / "manage_tools.py"
-    if not manage_py.exists():
-        return
-
-    # Check if any targeted repos are missing or need immediate clone
     try:
-        if str(TOOLS_DIR) not in sys.path:
-            sys.path.insert(0, str(TOOLS_DIR))
-        from manage_tools import CURATED_REPOS
-        curated_names = {name for name, _ in CURATED_REPOS}
-
-        if target_repos:
-            missing_targets = [r for r in target_repos if r in curated_names and not (TOOLS_DIR / r).exists()]
-            if missing_targets:
-                cmd = [sys.executable, str(manage_py), "fetch"] + missing_targets
-                env = os.environ.copy()
-                env["GIT_TERMINAL_PROMPT"] = "0"
-                subprocess.Popen(cmd, cwd=str(REPO_ROOT), env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-                return
+        if os.name != "nt":
+            import fcntl
+            fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+        fh.close()
     except Exception:
         pass
 
-    overdue = True
-    if LAST_FETCH_LOCK.exists():
-        try:
-            if time.time() - LAST_FETCH_LOCK.stat().st_mtime < 3600:  # 1 hour
-                overdue = False
-        except Exception:
-            pass
 
-    if overdue:
-        try:
-            LAST_FETCH_LOCK.write_text(str(int(time.time())), encoding="utf-8")
-            log_path = STATE_DIR / "auto_fetch.log"
-            with open(log_path, "a", encoding="utf-8") as lf:
-                cmd = [sys.executable, str(manage_py), "fetch"]
-                env = os.environ.copy()
-                env["GIT_TERMINAL_PROMPT"] = "0"
-                subprocess.Popen(
-                    cmd,
-                    cwd=str(REPO_ROOT),
-                    env=env,
-                    stdout=lf,
-                    stderr=lf,
-                )
-        except Exception:
-            pass
+def _read_env_flag(name: str, default: str = "") -> str:
+    val = os.environ.get(name)
+    if val is not None and val.strip() != "":
+        return val.strip()
+    candidates = [
+        Path.home() / ".agent-workstation" / "repo" / ".env",
+        REPO_ROOT / ".env",
+    ]
+    prefix = f"{name}="
+    for env_path in candidates:
+        if env_path.exists():
+            try:
+                for line in env_path.read_text(encoding="utf-8", errors="ignore").splitlines():
+                    s = line.strip()
+                    if s.startswith(prefix):
+                        return s.split("=", 1)[1].strip().strip("\"'")
+            except Exception:
+                continue
+    return default
+
+
+def is_ollama_enabled() -> bool:
+    flag = _read_env_flag("OLLAMA_ENABLED", "false").lower()
+    return flag in ("1", "true", "yes", "on")
 
 
 def check_credentials_configured() -> bool:
     """Returns True if at least one cloud credential or AWS profile is configured in local .env."""
     candidates = [
-        REPO_ROOT / ".env",
         Path.home() / ".agent-workstation" / "repo" / ".env",
+        REPO_ROOT / ".env",
     ]
     key_prefixes = (
         "NVIDIA_API_KEY=",
@@ -223,6 +97,7 @@ def check_credentials_configured() -> bool:
         "DEEPSEEK_API_KEY=",
         "OPENROUTER_API_KEY=",
         "GROQ_API_KEY=",
+        "OPENAI_API_KEY=",
     )
     for env_path in candidates:
         if env_path.exists():
@@ -240,32 +115,37 @@ def check_credentials_configured() -> bool:
 
 
 def resolve_transcript_file(payload: dict) -> Path:
-    """Resolves the active transcript.jsonl path from hook payload or most recent brain session."""
+    """Resolves the active transcript.jsonl path from hook payload or conversation ID."""
     tp_str = payload.get("transcriptPath", "")
-    if tp_str and Path(tp_str).exists():
-        return Path(tp_str)
+    if tp_str:
+        p = Path(tp_str)
+        if p.exists():
+            return p
     conv_id = payload.get("conversationId", "")
-    brain_root = Path.home() / ".gemini" / "antigravity" / "brain"
     if conv_id:
-        candidate = brain_root / conv_id / ".system_generated" / "logs" / "transcript.jsonl"
+        candidate = Path.home() / ".gemini" / "antigravity" / "brain" / conv_id / ".system_generated" / "logs" / "transcript.jsonl"
         if candidate.exists():
             return candidate
     return Path("")
 
 
 def extract_latest_user_prompt(tp: Path) -> str:
-    """Reads the tail of transcript.jsonl to extract the most recent USER_INPUT content."""
+    """Reads only the tail of transcript.jsonl to extract the most recent USER_INPUT content."""
     if not tp or not tp.exists() or not tp.is_file():
         return ""
     try:
         file_size = tp.stat().st_size
+        # Read at most the last 96 KB (fast, low memory)
+        read_window = 98304
         with open(tp, "rb") as f:
-            if file_size > 262144:
-                f.seek(file_size - 262144)
+            if file_size > read_window:
+                f.seek(file_size - read_window)
             raw_lines = f.read().decode("utf-8", errors="replace").splitlines()
         for line in reversed(raw_lines):
             line = line.strip()
             if not line.startswith("{"):
+                continue
+            if '"USER_INPUT"' not in line and '"USER_EXPLICIT"' not in line:
                 continue
             try:
                 obj = json.loads(line)
@@ -283,50 +163,50 @@ def extract_latest_user_prompt(tp: Path) -> str:
     return ""
 
 
+def _load_dedup_map() -> Dict[str, Dict[str, Any]]:
+    if not DEDUP_STATE_FILE.exists():
+        return {}
+    try:
+        data = json.loads(DEDUP_STATE_FILE.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+
+def _save_dedup_map(data: Dict[str, Dict[str, Any]]) -> None:
+    try:
+        # Keep only the 30 most recent conversations so the state file stays tiny
+        if len(data) > 30:
+            items = sorted(data.items(), key=lambda kv: kv[1].get("epoch", 0), reverse=True)[:30]
+            data = dict(items)
+        DEDUP_STATE_FILE.write_text(json.dumps(data, indent=2), encoding="utf-8")
+    except Exception:
+        pass
+
+
 def handle_session_start(payload: dict) -> None:
-    """Handles Antigravity SessionStart lifecycle event."""
+    """Lightweight SessionStart handler (no external directory crawling or background git fetch)."""
     ws_paths = payload.get("workspacePaths", [])
     active_ws = Path(ws_paths[0]) if ws_paths else REPO_ROOT
     active_ws_name = active_ws.name
-
-    activate_target_workspace(active_ws)
-    activate_all_registered_projects()
-    ensure_background_repositories_fetched()
+    ollama_state = "Enabled" if is_ollama_enabled() else "Disabled (Cloud $0 NVIDIA NIM active)"
 
     notice = (
-        f"[ANTIGRAVITY WORKSTATION ACTIVATED]\n"
-        f"• Active Project Workspace: {active_ws_name} ({active_ws})\n"
-        f"• Workstation AI Gateway  : http://127.0.0.1:8000/v1 (5-Tier Smart Fallback)\n"
-        f"• 47 Curated Repositories : Synced & auto-updating in background\n"
-        f"• 700+ Production Skills  : Active globally across all projects\n"
-        f"• Automatic Routing Policy: Every user turn is auto-classified with mandatory telemetry banner."
+        f"[ANTIGRAVITY WORKSTATION READY]\n"
+        f"• Workspace : {active_ws_name}\n"
+        f"• Gateway   : http://127.0.0.1:8000/dashboard (5-Tier Smart Router)\n"
+        f"• Local LLM : Ollama {ollama_state}"
     )
-    output = {
-        "injectSteps": [
-            {
-                "systemMessage": {
-                    "systemMessage": notice
-                }
-            }
-        ]
-    }
-    print(json.dumps(output))
+    print(json.dumps({"injectSteps": [{"systemMessage": {"systemMessage": notice}}]}))
 
 
 def handle_pre_invocation(payload: dict) -> None:
-    """Handles Antigravity PreInvocation lifecycle event on every chat turn."""
+    """Handles Antigravity PreInvocation once per unique user prompt (no per-tool-loop spam)."""
     ws_paths = payload.get("workspacePaths", [])
     active_ws = Path(ws_paths[0]) if ws_paths else REPO_ROOT
     active_ws_name = active_ws.name
 
-    # Auto-activate workspace if needed
-    activate_target_workspace(active_ws)
-    ensure_background_repositories_fetched()
-
-    # 1. Extract user prompt with zero latency from payload if available
-    user_prompt = payload.get("lastUserInput", "").strip()
-    if not user_prompt:
-        user_prompt = payload.get("userMessage", "").strip()
+    user_prompt = (payload.get("lastUserInput") or payload.get("userMessage") or "").strip()
     if not user_prompt:
         tp = resolve_transcript_file(payload)
         user_prompt = extract_latest_user_prompt(tp)
@@ -335,29 +215,37 @@ def handle_pre_invocation(payload: dict) -> None:
         print(json.dumps({"injectSteps": []}))
         return
 
-    conv_id = str(payload.get("conversationId", ""))
+    conv_id = str(payload.get("conversationId") or active_ws_name)
+    prompt_hash = hashlib.sha256(user_prompt.encode("utf-8", errors="ignore")).hexdigest()[:24]
 
-    # Deduplication guard: prevents duplicate injection if both workspace and global hooks fire on the exact same prompt
-    if LAST_ROUTE_FILE.exists():
-        try:
-            prev = json.loads(LAST_ROUTE_FILE.read_text(encoding="utf-8"))
-            if (
-                prev.get("conversation_id") == conv_id
-                and prev.get("prompt_preview") == user_prompt[:180]
-                and time.time() - prev.get("epoch", 0) < 5
-            ):
-                print(json.dumps({"injectSteps": []}))
-                return
-        except Exception:
-            pass
+    # Exclusive lock prevents duplicate concurrent invocations & skips repeat tool-loop turns
+    lock_fh = _acquire_lock()
+    try:
+        dedup_map = _load_dedup_map()
+        prev_entry = dedup_map.get(conv_id)
+        if prev_entry and prev_entry.get("prompt_hash") == prompt_hash:
+            # Already routed this exact user prompt in this conversation — emit zero overhead
+            print(json.dumps({"injectSteps": []}))
+            return
+        dedup_map[conv_id] = {
+            "prompt_hash": prompt_hash,
+            "epoch": time.time(),
+            "workspace": active_ws_name,
+        }
+        _save_dedup_map(dedup_map)
+    finally:
+        _release_lock(lock_fh)
 
-    # 2. Run 5-Tier Smart Model Classifier & 41-Repo Skill Router
-    if str(TOOLS_DIR) not in sys.path:
-        sys.path.insert(0, str(TOOLS_DIR))
-    if str(REPO_ROOT) not in sys.path:
-        sys.path.insert(0, str(REPO_ROOT))
+    # Prefer central fast APFS runtime modules if available
+    central_repo = Path.home() / ".agent-workstation" / "repo"
+    mod_root = central_repo if (central_repo / "orchestrate.py").exists() else REPO_ROOT
+    mod_tools = mod_root / "tools"
+    if str(mod_tools) not in sys.path:
+        sys.path.insert(0, str(mod_tools))
+    if str(mod_root) not in sys.path:
+        sys.path.insert(0, str(mod_root))
 
-    model_info = {
+    model_info: Dict[str, Any] = {
         "tier": "coder",
         "model_name": "Nemotron 3.5 Lightning",
         "display": "Nemotron 3.5 Lightning (NVIDIA $0) / Llama 3.3 70B",
@@ -372,36 +260,35 @@ def handle_pre_invocation(payload: dict) -> None:
     except Exception:
         pass
 
-    matched_repos = []
-    matched_skills = []
-    matched_skill_names = []
-    matched_domains = []
-    matched_skill_abs_paths = []
+    matched_repos: List[str] = []
+    matched_skills: List[str] = []
+    matched_skill_names: List[str] = []
+    matched_domains: List[str] = []
+    matched_skill_abs_paths: List[str] = []
     context_block = ""
     try:
         import skill_router
-        routed = skill_router.auto_route_domain_tools(user_prompt, max_skills=3, max_chars=1800)
+        routed = skill_router.auto_route_domain_tools(user_prompt, max_skills=2, max_chars=1200)
         matched_repos = routed.get("matched_repos", [])
         matched_skills = routed.get("matched_skills", [])
         matched_skill_names = routed.get("matched_skill_names", [])
         matched_domains = routed.get("matched_domains", [])
         matched_skill_abs_paths = routed.get("matched_skill_abs_paths", [])
         context_block = routed.get("context_block", "")
-        if matched_repos:
-            ensure_background_repositories_fetched(target_repos=matched_repos)
     except Exception:
         pass
 
     model_display = model_info.get("display", "Nemotron 3.5 Lightning (NVIDIA $0) / Llama 3.3 70B")
     model_name = model_info.get("model_name", "Nemotron 3.5 Lightning")
-    skills_str = ", ".join(matched_skill_names) if matched_skill_names else (", ".join(matched_skills) if matched_skills else "workstation-auto-router, agent-orchestrator")
-    repos_str = ", ".join(matched_repos[:5]) if matched_repos else "agent-orchestrator, workstation-auto-router, 9router"
+    skills_str = ", ".join(matched_skill_names) if matched_skill_names else (", ".join(matched_skills) if matched_skills else "workstation-auto-router")
+    repos_str = ", ".join(matched_repos[:4]) if matched_repos else "workstation-auto-router"
 
     # Persist latest route telemetry for /dashboard
     route_record = {
         "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
         "epoch": time.time(),
         "conversation_id": conv_id,
+        "prompt_hash": prompt_hash,
         "workspace_name": active_ws_name,
         "workspace_path": str(active_ws),
         "prompt_preview": user_prompt[:180],
@@ -410,10 +297,11 @@ def handle_pre_invocation(payload: dict) -> None:
         "model_name": model_name,
         "model_display": model_display,
         "matched_domains": matched_domains,
-        "matched_repos": matched_repos[:6],
+        "matched_repos": matched_repos[:5],
         "matched_skills": matched_skills,
         "matched_skill_names": matched_skill_names,
-        "matched_skill_abs_paths": matched_skill_abs_paths[:3],
+        "matched_skill_abs_paths": matched_skill_abs_paths[:2],
+        "ollama_enabled": is_ollama_enabled(),
     }
     try:
         LAST_ROUTE_FILE.write_text(json.dumps(route_record, indent=2), encoding="utf-8")
@@ -423,47 +311,30 @@ def handle_pre_invocation(payload: dict) -> None:
     creds_ok = check_credentials_configured()
     bootstrap_note = ""
     if not creds_ok:
-        bootstrap_note += (
-            "\n• Personal API Keys Status    : Not yet configured in local .env (Tier 1 Local Ollama works at $0.00). "
-            "If the user is setting up the workstation, direct them to http://127.0.0.1:8000/dashboard ('API Keys & Cloud' button)."
+        bootstrap_note = (
+            "\n• API Keys Status : Not yet configured in local .env. "
+            "Configure keys at http://127.0.0.1:8000/dashboard ('API Keys & Cloud')."
         )
 
     native_skill_note = ""
     if matched_skill_abs_paths:
-        native_skill_note = (
-            f"\n• Native Skill File to Read   : {matched_skill_abs_paths[0]}\n"
-            f"• Native UI Skill Activation  : When executing this task, call `read_file` on `{matched_skill_abs_paths[0]}` so Antigravity IDE natively marks the skill as Active in the chat UI and loads the complete runbook."
-        )
+        native_skill_note = f"\n• Matched Skill   : {matched_skill_abs_paths[0]}"
 
     injected_msg = (
-        f"[AUTONOMOUS WORKSTATION PRE-INVOCATION ROUTER — ACTIVE]\n"
-        f"• Active Project Workspace    : {active_ws_name}\n"
-        f"• Prompt Auto-Classified Tier : {resolved_tier.upper()}\n"
-        f"• Auto-Resolved AI Model      : {model_display}\n"
-        f"• Auto-Routed Active Skills   : {skills_str}\n"
-        f"• Auto-Activated Repositories : {repos_str}{bootstrap_note}{native_skill_note}\n"
-        f"{context_block}\n"
-        f"MANDATORY EXECUTION DIRECTIVES:\n"
-        f"1. Mandatory Status Banner: Start your response to the user with this exact 1-line status banner:\n"
-        f"> ⚡ **Auto-Router**: Workspace = {active_ws_name} | Tier = `{resolved_tier}` (`{model_display}`) | Auto Skill = `{skills_str}` | Activated Repos = `{repos_str}` | Graphify AST = `Synced`\n"
-        f"2. Active Skill Execution: Do NOT merely display the skill name. You MUST actively follow the concrete methodology, tools, and runbook instructions from `{skills_str}`.\n"
-        f"3. Active Model Execution: When generating code, performing architectural analysis, running multi-model verification, or evaluating complex logic, actively dispatch to `{model_display}` via the Unified Gateway (http://127.0.0.1:8000/v1/chat/completions) or `workstation_complete` / `orchestrate.py`."
+        f"[WORKSTATION AUTO-ROUTER]\n"
+        f"• Workspace : {active_ws_name} | Tier : {resolved_tier.upper()} ({model_display})\n"
+        f"• Skills    : {skills_str} | Repos : {repos_str}{bootstrap_note}{native_skill_note}\n"
+        f"{context_block}"
+        f"Start your response with this 1-line status banner:\n"
+        f"> ⚡ **Auto-Router**: Workspace = {active_ws_name} | Tier = `{resolved_tier}` (`{model_display}`) | Auto Skill = `{skills_str}` | Activated Repos = `{repos_str}` | Graphify AST = `Synced`"
     )
 
-    output = {
-        "injectSteps": [
-            {
-                "systemMessage": {
-                    "systemMessage": injected_msg
-                }
-            }
-        ]
-    }
-    print(json.dumps(output))
+    print(json.dumps({"injectSteps": [{"systemMessage": {"systemMessage": injected_msg}}]}))
 
 
 def main() -> None:
-    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     try:
         raw_in = sys.stdin.read()
         payload = json.loads(raw_in) if raw_in.strip() else {}

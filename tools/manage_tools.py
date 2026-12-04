@@ -306,17 +306,14 @@ def register_all_32_repo_skills(extra_skill_roots: List[Path] = None) -> int:
     so every project on the machine sees and uses them seamlessly.
     """
     home = Path.home()
+    # Keep ONE canonical Antigravity skill location (plugin skills on fast internal APFS)
+    # to avoid 4x duplicate skill scanning in Antigravity language_server on 8 GB Macs.
     target_roots = [
         home / ".gemini" / "config" / "plugins" / "antigravity-workstation" / "skills",
-        home / ".gemini" / "config" / "skills",
-        home / ".claude" / "skills",
-        home / ".codex" / "skills",
-        home / ".agents" / "skills",
-        REPO_ROOT / ".agents" / "skills",
     ]
-    central_skills_dir = home / ".agent-workstation" / "repo" / ".agents" / "skills"
-    if (home / ".agent-workstation" / "repo").exists() and central_skills_dir not in target_roots:
-        target_roots.append(central_skills_dir)
+    for optional_root in (home / ".claude" / "skills", home / ".codex" / "skills"):
+        if optional_root.parent.exists():
+            target_roots.append(optional_root)
 
     if extra_skill_roots:
         for r in extra_skill_roots:
@@ -442,23 +439,13 @@ def register_curated_subskills(extra_skill_roots: List[Path] = None) -> int:
     Codex, and .agents global & workspace discovery directories so they are natively available in `<skills>`.
     """
     home = Path.home()
-    repo_skills_dir = (
-        (REPO_ROOT / "agent-workstation-setup" / "skills")
-        if (REPO_ROOT / "agent-workstation-setup").exists()
-        else (REPO_ROOT / "skills")
-    )
+    # Register into ONE canonical Antigravity plugin skill root (plus optional Claude/Codex)
     target_roots = [
         home / ".gemini" / "config" / "plugins" / "antigravity-workstation" / "skills",
-        home / ".gemini" / "config" / "skills",
-        home / ".claude" / "skills",
-        home / ".codex" / "skills",
-        home / ".agents" / "skills",
-        REPO_ROOT / ".agents" / "skills",
-        repo_skills_dir,
     ]
-    central_agents_skills = home / ".agent-workstation" / "repo" / ".agents" / "skills"
-    if central_agents_skills.parent.parent.exists():
-        target_roots.append(central_agents_skills)
+    for optional_root in (home / ".claude" / "skills", home / ".codex" / "skills"):
+        if optional_root.parent.exists():
+            target_roots.append(optional_root)
     if extra_skill_roots:
         for r in extra_skill_roots:
             if r not in target_roots:

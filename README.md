@@ -1,36 +1,52 @@
 <div align="center">
 
-# ⚡ Antigravity Autonomous AI Developer Workstation (`v3.4`)
+# ⚡ Antigravity Autonomous AI Developer Workstation (`v4.0`)
 
-### **Self-Routing, Hardware-Adaptive, Multi-Agent Engineering OS for Windows, macOS & Linux**
+### **Cloud-First, Low-Overhead, Self-Routing Multi-Agent Engineering OS for Windows, macOS & Linux**
 
-*Wraps **Google Antigravity, Claude Code, Cursor, Aider, Codex, and OpenCode** inside a local-first 5-tier AI gateway, a Tree-sitter AST knowledge graph, and an automatic 47-repository skill router.*
+*Wraps **Google Antigravity, Claude Code, Cursor, Aider, Codex, and OpenCode** inside a fast 5-tier AI gateway with live Mac/system telemetry, an interactive Control Center (`dashboard_ui.html`), a Tree-sitter AST knowledge graph, and a precision 47-repository skill router.*
 
 <p align="center">
-  <a href="http://127.0.0.1:8000/dashboard"><img src="https://img.shields.io/badge/Gateway_v3.4-Port_8000_Online-10b981?style=for-the-badge&logo=fastapi&logoColor=white" alt="Gateway v3.4" /></a>
+  <a href="http://127.0.0.1:8000/dashboard"><img src="https://img.shields.io/badge/Gateway_v4.0-Port_8000_Online-10b981?style=for-the-badge&logo=fastapi&logoColor=white" alt="Gateway v4.0" /></a>
   <a href="#-5-tier-smart-auto-routing--credit-guard"><img src="https://img.shields.io/badge/Credit_Guard-97.8%25_Cost_Saved-f59e0b?style=for-the-badge&logo=lightning&logoColor=white" alt="Credit Guard" /></a>
-  <a href="#-1-click-graphify-ast-knowledge-graph-graphify"><img src="https://img.shields.io/badge/Graphify_AST-2%2C510_Nodes_%7C_2%2C819_Edges-8b5cf6?style=for-the-badge&logo=graphql&logoColor=white" alt="Graphify AST" /></a>
+  <a href="#-1-click-graphify-ast-knowledge-graph-graphify"><img src="https://img.shields.io/badge/Graphify_AST-2%2C606_Nodes_%7C_3%2C106_Edges-8b5cf6?style=for-the-badge&logo=graphql&logoColor=white" alt="Graphify AST" /></a>
   <a href="#-zero-name-47-repo--749-skill-auto-router"><img src="https://img.shields.io/badge/Auto--Router-47_Repos_%7C_749_Skills-ec4899?style=for-the-badge&logo=sparkles&logoColor=white" alt="Skill Router" /></a>
 </p>
 <p align="center">
-  <a href="#-hardware-adaptive-installer--api-key-wizard"><img src="https://img.shields.io/badge/Hardware_AI-Apple_Metal_%7C_CUDA_%7C_Vulkan-06b6d4?style=for-the-badge&logo=ollama&logoColor=white" alt="Hardware Adaptive" /></a>
+  <a href="#-hardware-adaptive-installer--api-key-wizard"><img src="https://img.shields.io/badge/Low_RAM_Safe-Ollama_Kill--Switch_%2B_%240_Cloud-06b6d4?style=for-the-badge&logo=nvidia&logoColor=white" alt="Low RAM Safe" /></a>
   <a href="#-model-context-protocol-mcp-server"><img src="https://img.shields.io/badge/Protocol-FastMCP_9_Tools-0ea5e9?style=for-the-badge&logo=anthropic&logoColor=white" alt="MCP Server" /></a>
   <a href="#-deterministic-verification--gitguardian-shield"><img src="https://img.shields.io/badge/Security-GitGuardian_ggshield-22c55e?style=for-the-badge&logo=gitguardian&logoColor=white" alt="Security Shield" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-64748b?style=for-the-badge" alt="MIT License" /></a>
 </p>
 
 <p align="center">
+  <a href="#-whats-new-in-v40"><b>🆕 What's New in v4.0</b></a> •
   <a href="#-1-command-universal-installers"><b>⚡ 1-Command Install</b></a> •
   <a href="#-how-it-works--how-it-functions"><b>🔄 How It Works</b></a> •
-  <a href="#-hardware-adaptive-installer--api-key-wizard"><b>💻 Auto-Hardware & Ollama</b></a> •
+  <a href="#-hardware-adaptive-installer--api-key-wizard"><b>💻 Hardware & Ollama Toggle</b></a> •
   <a href="#-zero-name-47-repo--749-skill-auto-router"><b>✨ 47-Repo Auto-Router</b></a> •
   <a href="#-5-tier-smart-auto-routing--credit-guard"><b>🎛️ 5-Tier Router</b></a> •
-  <a href="#-interactive-bento-control-plane-dashboard"><b>🌐 Live Dashboard</b></a> •
-  <a href="#-1-click-graphify-ast-knowledge-graph-graphify"><b>🧠 Graphify AST</b></a> •
-  <a href="#-deterministic-verification--gitguardian-shield"><b>🛡️ Safety Gate</b></a>
+  <a href="#-interactive-command-center-dashboard"><b>🌐 Control Center</b></a> •
+  <a href="#-1-click-graphify-ast-knowledge-graph-graphify"><b>🧠 Graphify AST</b></a>
 </p>
 
 </div>
+
+---
+
+## 🆕 What's New in `v4.0`
+
+- **Mac & Antigravity Performance Overhaul**:
+  - **Per-Prompt Hash-Locked `PreInvocation` Deduplication** (`tools/pre_invocation_hook.py`): Fires **once per unique user prompt** per conversation (subsequent tool-loop turns return in `~33ms` with zero duplicate context injection) and removes hot-path workspace writes and hourly background 47-repo `git fetch` thrashing.
+  - **Single Canonical Skill Registration** (`tools/manage_tools.py`, `tools/setup_wizard.py`): Registers workstation skills cleanly into one canonical APFS plugin folder (`~/.gemini/config/plugins/antigravity-workstation/skills`) instead of copying duplicates into 4–7 folders, keeping Antigravity `language_server` fast and within context budgets.
+  - **Word-Boundary Precision Skill Router** (`tools/skill_router.py`): Eliminates false-positive substring matches and raises relevance thresholds so unrelated runbooks never hijack prompts.
+- **Cloud-First Tier 1 & 1-Click Ollama Kill-Switch (`OLLAMA_ENABLED=false`)**:
+  - Disables local Ollama by default on ≤ 8 GB RAM machines so local model weights never starve macOS or Antigravity RAM.
+  - Requests targeting `local` / Tier 1 seamlessly route to **NVIDIA NIM `nemotron-bolt` (`$0.00` cloud, 0 MB local RAM)**, with a 1-click **Enable / Stop & Disable Ollama** control (`POST /v1/system/ollama`) in the web app.
+- **Provider Circuit Breaker & Live Diagnostics**:
+  - Automatic 5-minute cooldown on `401`/`402`/`403` provider errors (eliminating wasted fallback latency on depleted/unbilled keys) plus concurrent **Ping All Providers** diagnostics (`POST /v1/providers/test`).
+- **Modular `v4.0` Command Center (`dashboard_ui.html`)**:
+  - Extracted out of `laptop_api_server.py` (mtime-cached, zero external CDN fonts, 15s visibility-aware polling) into a 5-tab daily workbench: **Multi-Turn AI Chat Workbench**, **Registered Workspaces & Safe Ops Runner**, **Skills Browser & Full `SKILL.md` Runbook Reader**, **Live UI Sandbox & OpenDots**, and **Mac Memory/CPU, Provider Health & Spend Diagnostics**.
 
 ---
 
@@ -49,12 +65,12 @@
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <h3>💻 3. Hardware-Adaptive PC & Mac Setup Wizard</h3>
-      <p>On install, <code>tools/setup_wizard.py</code> detects your machine's OS, CPU, RAM, and GPU (<b>Apple Metal</b>, <b>NVIDIA CUDA</b>, or <b>AMD Radeon Vulkan</b>), pulls the ideal local <b>Ollama</b> model (<code>llama3.2:1b</code> up to <code>qwen2.5-coder:32b</code>), prompts for API keys, and clones all 47 curated repositories.</p>
+      <h3>💻 3. Hardware-Adaptive Setup &amp; Low-RAM Protection</h3>
+      <p>On install, <code>tools/setup_wizard.py</code> detects OS, CPU, RAM, and GPU (<b>Apple Metal</b>, <b>NVIDIA CUDA</b>, or <b>AMD Vulkan</b>). On <code>&le; 8 GB</code> systems it disables local Ollama by default (<code>OLLAMA_ENABLED=false</code>) and routes Tier 1 to <b><code>$0.00</code> NVIDIA NIM cloud</b>; on <code>16 GB+</code> machines you can enable local Ollama with 1 click.</p>
     </td>
     <td width="50%" valign="top">
-      <h3>🧠 4. 1-Click Graphify AST & Strict Repo Isolation</h3>
-      <p>Tapping the <b>Graphify AST Graph</b> link on <code>/dashboard</code> opens the interactive 2,510-node visualization (<code>/graphify</code> &rarr; <code>graph.html</code>). Strict isolation ensures the workstation <b>never</b> writes <code>graphify-out/</code> or tool files into your personal or private repositories.</p>
+      <h3>🧠 4. 1-Click Graphify AST &amp; Strict Repo Isolation</h3>
+      <p>Tapping the <b>Graphify AST Graph</b> link on <code>/dashboard</code> opens the interactive 2,606-node visualization (<code>/graphify</code> &rarr; <code>graph.html</code>). Strict isolation ensures the workstation <b>never</b> writes <code>graphify-out/</code> or tool files into your personal or private repositories.</p>
     </td>
   </tr>
 </table>
@@ -86,7 +102,7 @@ curl -fsSL https://raw.githubusercontent.com/dhurianiket/agent-workstation-setup
    open http://127.0.0.1:8000/dashboard
    ```
    - **Google Cloud & Gemini Carbon / Argon Integration**: Enter your `GEMINI_API_KEY` and optional `GCP_PROJECT` in `.env` or on the dashboard to access **Gemini 4 Carbon** (`gemini-4-carbon`), **Gemini 4 Argon** (`gemini-4-argon`), **Gemini 4 Ultra**, and **Gemini 3.8 Flash** with automatic credit deduction from your active Google Cloud credits.
-   - **Automatic AWS Bedrock Detection**: If you are logged into AWS CLI (`aws sts get-caller-identity`), the wizard & web dashboard can automatically detect your AWS session and create a dedicated `[antigravity-mac]` IAM profile with `AmazonBedrockFullAccess` in 1 click (supporting **Claude Opus 4.6** and **Claude Sonnet 4.6**).
+   - **Automatic AWS Bedrock Detection**: If you are logged into AWS CLI (`aws sts get-caller-identity`), the wizard & web dashboard can automatically detect your AWS session and create a dedicated `[antigravity-workstation]` IAM profile with `AmazonBedrockFullAccess` in 1 click (supporting **Claude Opus 4.6** and **Claude Sonnet 4.6**).
    - **Zero Secret Leakage**: All personal keys are stored strictly in your local git-ignored `.env` (`0600` permissions) and protected by GitGuardian `ggshield`.
 
 > [!TIP]
@@ -132,7 +148,7 @@ When [`tools/setup_wizard.py`](tools/setup_wizard.py) runs on any PC or Mac, it 
 
 | Detected Computer Profile | GPU Acceleration Engine | RAM Tier | Auto-Installed Local Ollama Models | Local Cost |
 | :--- | :--- | :---: | :--- | :---: |
-| **Lightweight Laptop / Mini PC** | CPU / Integrated Graphics | $\le 8\text{ GB}$ | `llama3.2:1b` (`1.3 GB` ultra-fast router) | **`$0.00`** |
+| **Lightweight Laptop / 8 GB Mac** | Cloud-First (`OLLAMA_ENABLED=false`) | $\le 8\text{ GB}$ | **Ollama disabled** (0 MB RAM) → NVIDIA NIM `nemotron-bolt` | **`$0.00`** |
 | **Gaming / Creator Laptop (Windows/Linux)** | **AMD Radeon Vulkan** / **NVIDIA CUDA** | $16\text{ GB}$ | `llama3.2:1b` (Instant) + `qwen2.5-coder:7b` | **`$0.00`** |
 | **Apple Silicon MacBook Air / Pro** | **Apple Metal Unified GPU** | $16\text{ GB}$ | `llama3.2:1b` + `qwen2.5-coder:7b` | **`$0.00`** |
 | **RTX Workstation / MacBook Pro M-Pro/Max** | **NVIDIA RTX CUDA** / **Apple Metal** | $32\text{ GB}$ | `llama3.2:1b` + `qwen2.5-coder:14b` | **`$0.00`** |
@@ -289,59 +305,52 @@ $$\text{Claude Opus 4.6} \longrightarrow \text{Gemini 4 Carbon} \longrightarrow 
 
 ---
 
-## 🌐 Interactive Bento Control Plane (`/dashboard`)
+## 🌐 Interactive Command Center (`/dashboard`)
 
-Open **`http://127.0.0.1:8000/dashboard`** in any browser to inspect real-time telemetry, test models, explore the Graphify AST graph, search installed skills, and preview skill routing:
+Open **`http://127.0.0.1:8000/dashboard`** (served from modular mtime-cached [`dashboard_ui.html`](dashboard_ui.html)) to monitor your machine, chat across cloud models, run safe workspace ops, read any indexed `SKILL.md` runbook, and verify live provider health:
 
 ```text
  ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────┐
- │ ⚡ Antigravity Autonomous Workstation (v3.4 OS)          [Graphify AST ↗] [How It Works] [ONLINE • 5ms]  │
- ├───────────────────────────────────────────────────────┬──────────────────────────────────────────────────┤
- │ 💻 Host Hardware & Local Ollama Profile               │ ⚡ Live Chat PreInvocation Auto-Router           │
- │ macOS (ARM64) / Windows • Metal / CUDA / Vulkan       │ Tier: FRONTIER (Gemini 4 Carbon) • Matched Skills│
- ├──────────────────┬──────────────────┬─────────────────┴┬─────────────────────┬───────────────────────────┤
- │ Actual Spend     │ Smart Savings    │ Token Throughput │ Graphify AST Graph↗ │ 47-Repo Skill Router      │
- │ $0.0410 USD      │ $1.8822 (97.8%)  │ 94,122 Tokens    │ 2,510 Nodes (Tap!)  │ 749 Skills (47/47 Ready)  │
- ├──────────────────┴──────────────────┴──────────────────┴─────────────────────┴───────────────────────────┤
- │ 🎛️ Clickable 5-Tier Pipeline: [Tier 1 Local $0] ➔ [Tier 2 Scout] ➔ [Coder] ➔ [R1] ➔ [Carbon/Argon/Claude]│
- ├─────────────────────────────────┬─────────────────────────────────┬──────────────────────────────────────┤
- │ 🧪 Live Gateway Playground      │ ✨ Zero-Name 47-Repo Inspector  │ 📊 Spend | Post-Mortems | AST | Skills│
- │ [Tier: auto (5-Tier Router)  ▼] │ [Query: Audit CWV & dialogs... ] │ [Filterable 47-Repo / 749 Catalog]   │
- │ [Prompt: Verify gateway...    ] │ Matched: modern-web-guidance,   │ [Open Interactive Graph.html ↗]      │
- │ [▶ Execute on Gateway (Ctrl+↵)] │ vercel-agent-skills, ui-ux-pro  │ [Search AST Symbol: invoke_...]      │
- └─────────────────────────────────┴─────────────────────────────────┴──────────────────────────────────────┘
+ │ ⚡ Antigravity Workstation v4.0     [NVIDIA $0] [Bedrock] [Ollama: OFF] [Test Providers] [API Keys]      │
+ ├─────────────────────────┬─────────────────────────┬─────────────────────────┬────────────────────────────┤
+ │ Mac Memory & Antigravity│ Local Ollama Shield     │ Spend & Savings         │ AST Graph & Skill Router   │
+ │ 5.5 / 8.0 GB • Swap 0MB │ DISABLED (0 MB RAM)     │ $0.0410 (98% saved)     │ 749 Skills • 2,606 Nodes   │
+ │ Antigravity RAM & Load  │ [Enable] [Clean Cache]  │ Reqs & Token Throughput │ Live PreInvocation Route   │
+ ├─────────────────────────┴─────────────────────────┴─────────────────────────┴────────────────────────────┤
+ │ [💬 AI Workbench]  [📁 Workspaces & Ops]  [🧭 Skills & Runbooks]  [🎨 UI Sandbox]  [🩺 Mac & Providers]  │
+ ├───────────────────────────────┬──────────────────────────────────────────────────────────────────────────┤
+ │ Persistent Chat Threads       │ Multi-Turn Cloud-First AI Chat (NVIDIA $0 / Bedrock / Auto 5-Tier)       │
+ │ Model Selector & Role Presets │ Markdown Code Blocks with 1-Click [Copy] & [Preview Live] in Sandbox     │
+ │ [x] Auto-Inject SKILL.md      │ Per-message model, provider, latency, token count & routed skill badges  │
+ └───────────────────────────────┴──────────────────────────────────────────────────────────────────────────┘
 ```
 
-#### Modern Web Guidance & Gateway Telemetry Upgrades (`0` Legacy Findings across `52` Rules)
-- **FastAPI Performance & Non-Blocking Concurrency**: `GZipMiddleware` compression, `(st_mtime_ns, st_size)` JSON caching, `asyncio.to_thread` wrappers for Bedrock/OpenAI-compatible/Ollama calls, single-request `GET /v1/telemetry/snapshot`, and `visibilitychange` auto-pause when hidden.
-- **Native Top-Layer UI & Core Web Vitals**: Native `<dialog closedby="any">` modals with `overscroll-behavior: contain` and pointer bounding-box fallback, `content-visibility: auto` + `contain-intrinsic-size` + `contentvisibilityautostatechange` (`capture: true`), `field-sizing: content` auto-sizing textareas, dark `color-scheme`/`accent-color`/`scrollbar-color`, WCAG accessibility semantics (skip link, non-nested card links, ARIA tabs, table captions), atomic `replaceChildren()`, `toReversed()`, and a searchable **Skills (47)** catalog tab.
-
-### 🤖 Multi-Agent Studio & Live Console
-The control plane dashboard includes a live interactive studio to test, chat with, and dispatch work to every agent without opening separate terminal windows:
-- **🟣 Claude Code**: Runs natively with your AWS Bedrock account (Opus 4.6 / Sonnet 4.6) with zero interactive setup prompts.
-- **🔵 Google Gemini Higher-Tier**: Direct integration with **Gemini 4 Carbon** (`gemini-4-carbon`), **Gemini 4 Argon** (`gemini-4-argon`), **Gemini 4 Ultra**, and **Gemini 3.8 Flash** via personal API key or dedicated GCP project billing (all lower/preview models removed).
-- **🟢 NVIDIA NIM Developer Suite**: Verified integration via personal developer key to access Nemotron 3 Ultra 550B, Mistral 1T Flagship, Nemotron 30B Reasoning, Nemotron 30B Lightning Coder, Nemotron Bolt 4B, and Nemotron Vision 120B at **`$0.00` cost** within free developer limits.
-- **🟢 OpenAI Codex**: Operates in the elevated sandbox with stored ChatGPT account authentication (`gpt-5.6-terra`, `gpt-6-luna`).
-- **🔵 Aider**: Dispatches pair-programming tasks directly through the 5-Tier Gateway auto-router.
-- **🟠 OpenDots**: Integrates CopilotKit Generative UI canvas, visual state dots, and intelligence channels on port 4310 (lazy-loaded on tab activation).
-- **⚡ Autonomous Orchestrator**: Executes tasks across the Tree-sitter AST sensor and GitGuardian security shield.
-- **⚡ 1-Click Auto-Configure**: Any time credentials are saved in `.env` or the web dashboard, the self-healing auto-configuration workflow runs automatically to link all agent runtimes with zero manual intervention.
+#### Command Center Capabilities (`v4.0`)
+- **💬 Multi-Turn AI Workbench**: Persistent `localStorage` threads, `.md` export, role presets (Coder, Debugger, Architect, UI Builder), optional automatic `SKILL.md` injection (`inject_skills: true`), 1-click code copy, and instant live HTML preview.
+- **📁 Workspaces & Safe Ops Runner**: Auto-discovers registered Antigravity projects (`GET /v1/workspaces`) with git branch/dirty counts and 1-click **Git Status**, **Verify AST**, **Scan Secrets (`ggshield`)**, and **Sync Graphify** (`POST /v1/ops/run`).
+- **🧭 Skills Router & Runbook Reader**: Live prompt-routing tester + searchable browser across all indexed skills (`GET /v1/skills/index`) with a full in-app `SKILL.md` viewer (`GET /v1/skills/read`, traversal-guarded).
+- **🩺 Live Mac, Provider & Spend Diagnostics**: Real-time RAM/swap/CPU/Antigravity/Ollama process table (`GET /v1/system/metrics`), 1-click **Ollama Kill-Switch** (`POST /v1/system/ollama`), **AppleDouble `._*` Cache Cleanup** (`POST /v1/system/cleanup`), **Concurrent Provider Ping & Circuit Breakers** (`POST /v1/providers/test`), and model spend ledger.
 
 ### Gateway REST & Visualization Endpoints
 | Endpoint | Method | Description |
 | :--- | :---: | :--- |
-| **`/dashboard`** | `GET` | Obsidian Bento Web Control Plane with native `<dialog>` top-layer modals, CWV optimization, 5-tier selector, and skill inspector |
-| **`/v1/telemetry/snapshot`** | `GET` | Unified gzip-compressed telemetry snapshot combining health, spend, AST stats, hardware, live route, post-mortems, and 47-repo catalog |
-| **`/v1/tools/catalog`** | `GET` | Returns readiness status, indexed skill counts, and descriptions for all 47 curated repositories |
+| **`/dashboard`** | `GET` | Modular `v4.0` Workstation Command Center (`dashboard_ui.html`, mtime-cached, 15s visibility-aware polling) |
+| **`/v1/telemetry/snapshot`** | `GET` | Unified gzip-compressed snapshot combining health, Mac metrics, spend, AST stats, hardware, live route, post-mortems, and repo catalog |
+| **`/v1/system/metrics`** | `GET` | Live Mac/OS RAM, swap, CPU load, Antigravity memory footprint, Ollama status, and top 8 memory-consuming processes (3s cached) |
+| **`/v1/system/ollama`** | `POST` | 1-click toggle (`{"enabled": false}`) that persists `OLLAMA_ENABLED`, stops Ollama processes, and disables macOS autostart |
+| **`/v1/system/cleanup`** | `POST` | Removes stale macOS AppleDouble `._*` junk files from the APFS runtime mirror and clears hook/gateway caches |
+| **`/v1/providers/test`** | `POST` | Concurrently probes all configured cloud providers, reports latency/billing errors (`402`/`401`), and updates 5-min circuit breakers |
+| **`/v1/workspaces`** | `GET` | Lists registered Antigravity workspaces with git branch, dirty count, and Graphify AST availability |
+| **`/v1/ops/run`** | `POST` | Runs safe allowlisted operations (`git_status`, `verify_ast`, `scan_secrets`, `sync_graph`) on a registered workspace |
+| **`/v1/skills/index`** | `GET` | Searchable index of all installed `SKILL.md` runbooks across all curated repositories (`?q=<query>&limit=80`) |
+| **`/v1/skills/read`** | `GET` | Safely reads a `SKILL.md` runbook (`?path=<rel_path>`) with strict path-traversal protection |
+| **`/v1/skills/route`** | `GET` | Tests the Zero-Name 47-Repo Skill Router (`?q=<task>`) and returns tier telemetry, matched repos, and `SKILL.md` paths |
 | **`/graphify`** | `GET` | **1-Click Graphify File Viewer**: Serves the interactive AST visualization (`graphify-out/graph.html`) |
 | **`/graphify/report`** | `GET` | Renders the architectural God-node & community report (`graphify-out/GRAPH_REPORT.md`) |
 | **`/v1/graphify/query`** | `GET` | Live AST symbol & relationship search (`?q=<symbol>`) |
-| **`/v1/hardware`** | `GET` | Returns auto-detected OS, CPU, RAM, GPU vendor, and recommended local Ollama models |
-| **`/v1/last-route`** | `GET` | Returns real-time chat `PreInvocation` auto-router telemetry (`~/.agent_workstation/last_route.json`) |
-| **`/v1/skills/route`** | `GET` | Tests the Zero-Name 47-Repo Skill Router (`?q=<task>`) and returns matched repos & `SKILL.md` paths |
-| **`/v1/chat/completions`**| `POST` | OpenAI-compatible chat & SSE streaming endpoint supporting `model="auto"` and non-blocking multi-provider fallback |
-| **`/v1/usage`** | `GET` | Persistent token & USD cost ledger (`~/.agent_workstation/usage_stats.json`) |
-| **`/health`** | `GET` | Live status across `bedrock`, `gemini`, `ollama`, `openrouter`, `nvidia`, `deepseek`, `groq`, and `openai` |
+| **`/v1/chat/completions`**| `POST` | OpenAI-compatible chat & SSE streaming endpoint supporting `model="auto"`, `inject_skills`, circuit breakers, and cloud-first fallback |
+| **`/v1/usage`** / **`/v1/usage/reset`** | `GET` / `POST` | Persistent token & USD cost ledger (`~/.agent_workstation/usage_stats.json`) with reset endpoint |
+| **`/health`** | `GET` | Live status across `bedrock`, `nvidia`, `gemini`, `openrouter`, `deepseek`, `groq`, `openai`, `ollama`, and active cooldowns |
 
 ---
 

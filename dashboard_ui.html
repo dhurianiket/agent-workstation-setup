@@ -1,0 +1,1898 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Antigravity Workstation v4.0 — Control Center</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --surface: #121722;
+      --surface-2: #171e2c;
+      --surface-inset: #0d1119;
+      --border: rgba(148, 163, 184, 0.14);
+      --border-strong: rgba(148, 163, 184, 0.26);
+      --text: #eef2f7;
+      --text-secondary: #a8b3c7;
+      --text-muted: #6f7c91;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.12);
+      --indigo: #818cf8;
+      --indigo-soft: rgba(129, 140, 248, 0.13);
+      --success: #22c55e;
+      --success-soft: rgba(34, 197, 94, 0.13);
+      --warning: #f59e0b;
+      --warning-soft: rgba(245, 158, 11, 0.13);
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.13);
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+
+    .mono { font-family: var(--font-mono); }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .muted { color: var(--text-muted); }
+
+    /* Top Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(11, 14, 20, 0.94);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .brand-mark {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #0ea5e9, #6366f1);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-weight: 800;
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+    .brand-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .version-tag {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+    }
+    .brand-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+    .pill .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-muted);
+    }
+    .pill.ok { color: #86efac; border-color: rgba(34, 197, 94, 0.3); background: var(--success-soft); }
+    .pill.ok .dot { background: var(--success); }
+    .pill.warn { color: #fcd34d; border-color: rgba(245, 158, 11, 0.3); background: var(--warning-soft); }
+    .pill.warn .dot { background: var(--warning); }
+    .pill.off { color: var(--text-secondary); border-color: var(--border); background: var(--surface); }
+    .pill.clickable { cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+    .pill.clickable:hover { border-color: var(--border-strong); background: var(--surface-2); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      background: #0ea5e9;
+      color: #041019;
+      font-weight: 600;
+      font-size: 12.5px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+      white-space: nowrap;
+    }
+    .btn:hover { background: #38bdf8; }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-ghost {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .btn-ghost:hover { background: var(--surface-2); border-color: var(--border-strong); }
+    .btn-danger {
+      background: var(--danger-soft);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.35);
+    }
+    .btn-danger:hover { background: rgba(239, 68, 68, 0.22); }
+    .btn-success {
+      background: var(--success-soft);
+      color: #86efac;
+      border-color: rgba(34, 197, 94, 0.35);
+    }
+    .btn-success:hover { background: rgba(34, 197, 94, 0.22); }
+    .btn-sm { padding: 4px 8px; font-size: 11.5px; }
+
+    /* Container */
+    .container {
+      max-width: 1460px;
+      margin: 0 auto;
+      padding: 14px 18px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Telemetry Ribbon */
+    .ribbon {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 1080px) { .ribbon { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 620px) { .ribbon { grid-template-columns: 1fr; } }
+
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .kpi-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+    .kpi-main {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .bar-track {
+      height: 5px;
+      background: rgba(148, 163, 184, 0.12);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--accent);
+      transition: width 0.25s ease;
+    }
+
+    /* Main Nav Tabs */
+    .nav-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+    .nav-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .nav-tab {
+      background: transparent;
+      color: var(--text-secondary);
+      border: 1px solid transparent;
+      padding: 7px 13px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+    .nav-tab:hover { background: var(--surface); color: var(--text); }
+    .nav-tab.active {
+      background: var(--surface-2);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 14px 16px;
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .card-title {
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Inputs */
+    input[type="text"], input[type="search"], input[type="password"], select, textarea {
+      width: 100%;
+      background: var(--surface-inset);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      font-family: inherit;
+      font-size: 13px;
+      outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+    label.field-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+
+    /* Workbench Chat Layout */
+    .workbench-grid {
+      display: grid;
+      grid-template-columns: 270px minmax(0, 1fr);
+      gap: 14px;
+      min-height: 600px;
+    }
+    @media (max-width: 960px) { .workbench-grid { grid-template-columns: 1fr; } }
+
+    .chat-sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .thread-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+    .thread-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 7px 9px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-inset);
+      border: 1px solid transparent;
+      cursor: pointer;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      text-align: left;
+    }
+    .thread-item:hover { border-color: var(--border); color: var(--text); }
+    .thread-item.active {
+      border-color: rgba(56, 189, 248, 0.4);
+      background: var(--accent-soft);
+      color: var(--text);
+    }
+    .thread-title {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex: 1;
+    }
+    .thread-del {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 0 3px;
+      font-size: 12px;
+    }
+    .thread-del:hover { color: var(--danger); }
+
+    .chat-main {
+      display: flex;
+      flex-direction: column;
+      min-height: 600px;
+      max-height: 76vh;
+      padding: 0;
+      overflow: hidden;
+    }
+    .chat-toolbar {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: var(--surface-2);
+    }
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .msg {
+      max-width: 92%;
+      padding: 11px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      font-size: 13.5px;
+      line-height: 1.6;
+    }
+    .msg.user {
+      align-self: flex-end;
+      background: #132539;
+      border-color: rgba(56, 189, 248, 0.3);
+      white-space: pre-wrap;
+    }
+    .msg.assistant {
+      align-self: flex-start;
+      background: var(--surface-inset);
+      width: 100%;
+      max-width: 100%;
+    }
+    .msg-meta {
+      margin-top: 8px;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+    .code-wrap {
+      margin: 10px 0;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      background: #070a0f;
+    }
+    .code-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 5px 10px;
+      background: #111622;
+      border-bottom: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+    .code-wrap pre {
+      padding: 10px 12px;
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 12.2px;
+      line-height: 1.5;
+      color: #dbe7f5;
+      margin: 0;
+    }
+    .inline-code {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      background: rgba(148, 163, 184, 0.14);
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: #bae6fd;
+    }
+    .chat-composer {
+      padding: 12px 14px;
+      border-top: 1px solid var(--border);
+      background: var(--surface-2);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .composer-row {
+      display: flex;
+      gap: 8px;
+      align-items: flex-end;
+    }
+    .chips {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .chip {
+      background: var(--surface);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+    .chip:hover { color: var(--text); border-color: var(--accent); }
+
+    /* Split Grids for Ops / Skills / Diagnostics */
+    .split-2 {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+      gap: 14px;
+    }
+    @media (max-width: 960px) { .split-2 { grid-template-columns: 1fr; } }
+
+    .list-box {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 520px;
+      overflow-y: auto;
+    }
+    .list-row {
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-inset);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+    .list-row:hover, .list-row.selected { border-color: var(--accent); }
+
+    .terminal-out {
+      background: #070a0f;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.55;
+      color: #cbd5e1;
+      white-space: pre-wrap;
+      word-break: break-word;
+      min-height: 360px;
+      max-height: 560px;
+      overflow-y: auto;
+    }
+
+    /* Tables */
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--border); }
+    th {
+      font-size: 11px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      letter-spacing: 0.04em;
+      font-weight: 700;
+    }
+
+    /* Sandbox */
+    .sandbox-frame-wrap {
+      background: #05070b;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      min-height: 500px;
+      display: flex;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .sandbox-frame {
+      width: 100%;
+      min-height: 500px;
+      border: none;
+      background: #090d16;
+      transition: width 0.2s ease;
+    }
+    .sandbox-frame.mobile { width: 390px; border-left: 1px solid var(--border); border-right: 1px solid var(--border); }
+
+    /* Dialogs */
+    dialog.app-dialog {
+      margin: auto;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      max-width: 680px;
+      width: min(680px, calc(100vw - 28px));
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+    }
+    dialog::backdrop { background: rgba(4, 7, 12, 0.72); }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-size: 11px;
+      font-weight: 600;
+      font-family: var(--font-mono);
+    }
+    .badge-ok { background: var(--success-soft); color: #86efac; }
+    .badge-warn { background: var(--warning-soft); color: #fcd34d; }
+    .badge-err { background: var(--danger-soft); color: #fca5a5; }
+    .badge-info { background: var(--accent-soft); color: var(--accent); }
+    .badge-muted { background: rgba(148, 163, 184, 0.12); color: var(--text-secondary); }
+
+    .toast {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 90;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      font-size: 12.5px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">⚡</div>
+      <div>
+        <div class="brand-title">
+          Antigravity Workstation
+          <span class="version-tag mono">v4.0</span>
+        </div>
+        <div class="brand-sub">Cloud-First 5-Tier AI Gateway • Mac Optimizer • Workspace Ops • Skill Runbook Browser</div>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <span class="pill" id="pill-nvidia"><span class="dot"></span>NVIDIA $0</span>
+      <span class="pill" id="pill-bedrock"><span class="dot"></span>Bedrock</span>
+      <span class="pill" id="pill-gemini"><span class="dot"></span>Gemini</span>
+      <button type="button" class="pill clickable" id="pill-ollama" onclick="toggleOllamaFromHeader()" title="Click to toggle local Ollama engine">
+        <span class="dot"></span><span id="pill-ollama-text">Ollama: OFF</span>
+      </button>
+      <span class="pill ok mono" id="status-pill"><span class="dot"></span><span id="status-text">ONLINE</span></span>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="runProviderTests()">Test Providers</button>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="openKeysModal()">API Keys</button>
+      <a class="btn btn-ghost btn-sm" href="/graphify" target="_blank" rel="noopener">Graphify ↗</a>
+      <button type="button" class="btn btn-ghost btn-sm" id="poll-btn" onclick="togglePolling()">Live: 15s</button>
+      <button type="button" class="btn btn-sm" onclick="fetchSnapshot(true)">Refresh</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 4-Card Live Operations Ribbon -->
+    <section class="ribbon">
+      <div class="kpi">
+        <div class="kpi-top">
+          <span>Mac Memory &amp; Antigravity</span>
+          <span class="mono" id="kpi-mem-badge">--</span>
+        </div>
+        <div class="kpi-main tabular">
+          <span id="kpi-ram-val">-- / 8.0 GB</span>
+          <span class="mono muted" style="font-size: 12px;" id="kpi-load-val">Load --</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill" id="kpi-ram-bar" style="width: 0%;"></div></div>
+        <div class="kpi-sub">
+          <span id="kpi-ag-ram">Antigravity: -- MB</span>
+          <span class="mono" id="kpi-swap-val">Swap: 0 MB</span>
+        </div>
+      </div>
+
+      <div class="kpi">
+        <div class="kpi-top">
+          <span>Local Ollama Shield</span>
+          <span class="mono" id="kpi-ollama-state">DISABLED</span>
+        </div>
+        <div class="kpi-main">
+          <span id="kpi-ollama-main" style="font-size: 16px; color: var(--success);">0 MB Local RAM</span>
+          <button type="button" class="btn btn-sm btn-ghost" id="btn-ollama-action" onclick="toggleOllamaFromHeader()">Enable</button>
+        </div>
+        <div class="kpi-sub">
+          <span id="kpi-tier1-engine">Tier 1: NVIDIA Bolt ($0 Cloud)</span>
+          <button type="button" class="btn btn-sm btn-ghost" onclick="runSystemCleanup()" title="Clean AppleDouble ._* files & refresh caches">Clean Cache</button>
+        </div>
+      </div>
+
+      <div class="kpi">
+        <div class="kpi-top">
+          <span>Gateway Spend &amp; Savings</span>
+          <span class="mono" style="color: var(--success);" id="kpi-savings-pct">98% saved</span>
+        </div>
+        <div class="kpi-main tabular">
+          <span id="kpi-spend-usd">$0.0000</span>
+          <span class="mono" style="font-size: 12.5px; color: var(--success);" id="kpi-saved-usd">Saved $0.00</span>
+        </div>
+        <div class="kpi-sub">
+          <span id="kpi-reqs" class="tabular">0 requests</span>
+          <span id="kpi-tokens" class="mono tabular">0 tokens</span>
+        </div>
+      </div>
+
+      <div class="kpi">
+        <div class="kpi-top">
+          <span>AST Graph &amp; Skill Router</span>
+          <a href="/graphify" target="_blank" rel="noopener" class="mono" style="color: var(--indigo); text-decoration: none;">Open Graph ↗</a>
+        </div>
+        <div class="kpi-main tabular">
+          <span id="kpi-skills-total">-- Skills</span>
+          <span class="mono" style="font-size: 12px; color: var(--indigo);" id="kpi-graph-nodes">-- Nodes</span>
+        </div>
+        <div class="kpi-sub">
+          <span id="kpi-last-route" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;">Last Route: Ready</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Primary Workspace Tabs -->
+    <nav class="nav-bar" role="tablist" aria-label="Workstation Modules">
+      <div class="nav-tabs">
+        <button type="button" class="nav-tab active" data-tab="workbench" onclick="switchMainTab('workbench')">💬 AI Workbench</button>
+        <button type="button" class="nav-tab" data-tab="workspaces" onclick="switchMainTab('workspaces')">📁 Workspaces &amp; Ops</button>
+        <button type="button" class="nav-tab" data-tab="skills" onclick="switchMainTab('skills')">🧭 Skills &amp; Runbooks</button>
+        <button type="button" class="nav-tab" data-tab="sandbox" onclick="switchMainTab('sandbox')">🎨 UI Sandbox &amp; OpenDots</button>
+        <button type="button" class="nav-tab" data-tab="diagnostics" onclick="switchMainTab('diagnostics')">🩺 Mac, Providers &amp; Spend</button>
+      </div>
+      <div class="mono muted" style="font-size: 11.5px;" id="hw-line">Detecting host hardware...</div>
+    </nav>
+
+    <!-- TAB 1: AI CHAT WORKBENCH -->
+    <section class="tab-panel active" id="panel-workbench">
+      <div class="workbench-grid">
+        <aside class="card chat-sidebar">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="card-title" style="font-size:13px;">Threads</span>
+            <button type="button" class="btn btn-sm" onclick="createNewThread()">+ New</button>
+          </div>
+          <div class="thread-list" id="thread-list"></div>
+
+          <div>
+            <label class="field-label" for="chat-model">Target Model / Tier</label>
+            <select id="chat-model">
+              <option value="auto" selected>auto — 5-Tier Smart Router ($0 first)</option>
+              <option value="nemotron-lightning">nemotron-lightning — NVIDIA 30B Coder ($0)</option>
+              <option value="nemotron-bolt">nemotron-bolt — NVIDIA 4B Instant ($0)</option>
+              <option value="nemotron-reasoning">nemotron-reasoning — NVIDIA 30B CoT ($0)</option>
+              <option value="nemotron-ultra">nemotron-ultra — NVIDIA 550B Flagship ($0)</option>
+              <option value="claude">claude — Bedrock Sonnet 4.6 ($3/M)</option>
+              <option value="opus">opus — Bedrock Opus 4.6 ($15/M)</option>
+              <option value="coder">coder — Bedrock Llama 3.3 70B ($0.72/M)</option>
+              <option value="reasoner">reasoner — Bedrock DeepSeek R1 ($1.35/M)</option>
+              <option value="fast">fast — Bedrock Llama 4 Scout ($0.08/M)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="field-label" for="chat-role">Role Preset</label>
+            <select id="chat-role">
+              <option value="general">General Assistant (Concise)</option>
+              <option value="coder" selected>Principal Code Engineer</option>
+              <option value="debugger">Root-Cause Debugger</option>
+              <option value="architect">System Architect</option>
+              <option value="ui">Interactive HTML/UI Builder</option>
+            </select>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--text-secondary);">
+            <label style="display:flex;align-items:center;gap:7px;cursor:pointer;">
+              <input type="checkbox" id="opt-inject-skills" checked />
+              Auto-inject matching SKILL.md context
+            </label>
+            <label style="display:flex;align-items:center;gap:7px;cursor:pointer;">
+              <input type="checkbox" id="opt-quality" checked />
+              Principal Engineer code quality rules
+            </label>
+          </div>
+
+          <div style="display:flex;gap:6px;margin-top:auto;">
+            <button type="button" class="btn btn-ghost btn-sm" style="flex:1;" onclick="exportActiveThread()">Export .md</button>
+            <button type="button" class="btn btn-ghost btn-sm" style="flex:1;" onclick="clearActiveThread()">Clear</button>
+          </div>
+        </aside>
+
+        <div class="card chat-main">
+          <div class="chat-toolbar">
+            <div>
+              <strong id="active-thread-name" style="font-size:13.5px;">New Session</strong>
+              <span class="mono muted" id="chat-status-hint" style="font-size:11.5px;margin-left:8px;">Ready • Cloud-first routing</span>
+            </div>
+            <div class="chips">
+              <button type="button" class="chip" onclick="useChatStarter('Write a clean Python async rate limiter with token bucket and unit tests.')">Python Rate Limiter</button>
+              <button type="button" class="chip" onclick="useChatStarter('Explain the top 3 causes of high memory usage in Electron/Node apps and concrete fixes.')">Debug RAM</button>
+              <button type="button" class="chip" onclick="useChatStarter('Build a self-contained dark HTML dashboard status widget with interactive toggle switches and live charts.', 'ui')">Build UI Widget</button>
+            </div>
+          </div>
+
+          <div class="chat-messages" id="chat-messages"></div>
+
+          <div class="chat-composer">
+            <div class="composer-row">
+              <textarea id="chat-input" rows="2" placeholder="Ask anything, paste code to debug/refactor, or build an interactive HTML component... (Cmd/Ctrl + Enter to send)"></textarea>
+              <button type="button" class="btn" id="chat-send-btn" style="height:44px;padding:0 18px;" onclick="sendChatMessage()">Send</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: WORKSPACES & OPS RUNNER -->
+    <section class="tab-panel" id="panel-workspaces">
+      <div class="split-2">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Registered Antigravity Workspaces</span>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="loadWorkspaces(true)">Reload</button>
+          </div>
+          <div class="list-box" id="workspace-list">
+            <div class="muted" style="font-size:12.5px;">Loading workspaces...</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title" id="ops-selected-title">Select a workspace</div>
+              <div class="mono muted" style="font-size:11px;" id="ops-selected-path">Choose a project on the left to run safe ops</div>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-ghost btn-sm" onclick="runWorkspaceOp('git_status')">Git Status</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="runWorkspaceOp('verify_ast')">Verify AST</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="runWorkspaceOp('scan_secrets')">Scan Secrets</button>
+              <button type="button" class="btn btn-sm" onclick="runWorkspaceOp('sync_graph')">Sync Graphify</button>
+            </div>
+          </div>
+          <div class="terminal-out" id="ops-output">Select a workspace and click any action above to run diagnostics without leaving the browser.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: SKILLS & RUNBOOK READER -->
+    <section class="tab-panel" id="panel-skills">
+      <div class="card" style="margin-bottom:14px;">
+        <div class="card-header" style="margin-bottom:8px;">
+          <span class="card-title">Zero-Name Prompt Router Tester</span>
+          <span class="mono muted" style="font-size:11.5px;">Tests exact tier, model, and word-boundary skill matching</span>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <input type="text" id="router-test-input" style="flex:1;min-width:240px;" value="Audit PostgreSQL RLS policies and Supabase edge function security" placeholder="Type any natural-language developer prompt..." />
+          <button type="button" class="btn" onclick="runSkillRouterTest()">Test Route</button>
+        </div>
+        <div id="router-test-result" style="margin-top:10px;font-size:12.5px;color:var(--text-secondary);"></div>
+      </div>
+
+      <div class="split-2">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Indexed Skills Browser</span>
+            <span class="mono muted" id="skills-match-count" style="font-size:11.5px;">Loading...</span>
+          </div>
+          <input type="search" id="skill-search-input" placeholder="Search 693+ skills (e.g. supabase, react, apple, security, go, video)..." style="margin-bottom:10px;" />
+          <div class="list-box" id="skills-index-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title" id="reader-skill-name">SKILL.md Runbook Reader</div>
+              <div class="mono muted" style="font-size:11px;" id="reader-skill-path">Click any skill on the left to inspect its full runbook</div>
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button type="button" class="btn btn-ghost btn-sm" onclick="copyReaderSkill()">Copy</button>
+              <button type="button" class="btn btn-sm" onclick="sendSkillToChat()">Use in AI Chat</button>
+            </div>
+          </div>
+          <div class="terminal-out" id="reader-skill-content">Select a skill from the list to view its instructions, scripts, and constraints.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: UI SANDBOX & OPENDOTS -->
+    <section class="tab-panel" id="panel-sandbox">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Live HTML/CSS/JS Component Sandbox &amp; OpenDots</div>
+            <div class="muted" style="font-size:12px;">Preview HTML generated in AI Workbench or generate a component directly below.</div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-ghost btn-sm" onclick="setSandboxViewport('desktop')">Desktop</button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="setSandboxViewport('mobile')">Mobile (390px)</button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="toggleSandboxCode()">Toggle Source</button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="copySandboxCode()">Copy HTML</button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="downloadSandboxHtml()">Download</button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="startOpenDots()">Launch OpenDots :5173</button>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+          <input type="text" id="sandbox-prompt" style="flex:1;min-width:240px;" placeholder="Describe a UI component to generate & render live (e.g. 'Apple HIG dark battery & CPU monitor card with live controls')..." />
+          <button type="button" class="btn" id="sandbox-gen-btn" onclick="generateSandboxComponent()">Generate UI</button>
+        </div>
+        <div class="sandbox-frame-wrap" id="sandbox-preview-wrap">
+          <iframe id="sandbox-iframe" class="sandbox-frame" sandbox="allow-scripts allow-forms allow-modals" title="Component Preview"></iframe>
+        </div>
+        <pre id="sandbox-code-view" class="terminal-out" style="display:none;margin-top:10px;"></pre>
+      </div>
+    </section>
+
+    <!-- TAB 5: MAC, PROVIDERS & SPEND DIAGNOSTICS -->
+    <section class="tab-panel" id="panel-diagnostics">
+      <div class="split-2" style="margin-bottom:14px;">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Live Cloud Provider Health &amp; Circuit Breakers</span>
+            <button type="button" class="btn btn-sm" id="btn-run-prov-test" onclick="runProviderTests()">Ping All Providers</button>
+          </div>
+          <table>
+            <thead>
+              <tr><th>Provider</th><th>Status</th><th>Latency</th><th>Details</th></tr>
+            </thead>
+            <tbody id="providers-tbody">
+              <tr><td colspan="4" class="muted">Click "Ping All Providers" to run live latency &amp; billing diagnostics.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Top Mac Memory Consumers</span>
+            <span class="mono muted" style="font-size:11.5px;" id="diag-ag-summary">--</span>
+          </div>
+          <table>
+            <thead>
+              <tr><th>PID</th><th>Process</th><th>CPU %</th><th>RAM (MB)</th></tr>
+            </thead>
+            <tbody id="procs-tbody">
+              <tr><td colspan="4" class="muted">Loading live process telemetry...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="split-2">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Model Spend &amp; Token Breakdown</span>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="resetUsageStats()">Reset Usage</button>
+          </div>
+          <table>
+            <thead>
+              <tr><th>Model</th><th>Reqs</th><th>Tokens</th><th>Est. Cost</th></tr>
+            </thead>
+            <tbody id="spend-tbody">
+              <tr><td colspan="4" class="muted">Loading usage stats...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Graphify AST Query &amp; Post-Mortems</span>
+            <a class="btn btn-ghost btn-sm" href="/graphify/report" target="_blank" rel="noopener">Full Report ↗</a>
+          </div>
+          <div style="display:flex;gap:8px;margin-bottom:10px;">
+            <input type="text" id="ast-query-input" value="invoke_model_with_fallback" placeholder="Query symbol or function in graphify-out/graph.json..." />
+            <button type="button" class="btn btn-ghost btn-sm" onclick="runAstQuery()">Query</button>
+          </div>
+          <div class="terminal-out" id="ast-query-out" style="min-height:150px;max-height:220px;margin-bottom:12px;">Click Query to trace symbols in Graphify AST.</div>
+          <div style="font-size:12px;font-weight:700;color:var(--text-secondary);margin-bottom:6px;">Recent Post-Mortems</div>
+          <div id="pm-list" style="font-size:12px;color:var(--text-muted);max-height:140px;overflow-y:auto;">Zero active regressions recorded.</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- API Keys & Cloud Config Modal -->
+  <dialog class="app-dialog" id="keys-modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:10px;margin-bottom:12px;">
+      <div>
+        <div style="font-size:15px;font-weight:700;">API Keys, Cloud &amp; Local Engine Settings</div>
+        <div class="muted" style="font-size:12px;">Saved strictly to local git-ignored <code>.env</code> (0600) • Hot-reloads instantly &amp; resets circuit breakers</div>
+      </div>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="closeKeysModal()">✕</button>
+    </div>
+
+    <div style="background:var(--surface-inset);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 12px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+      <div style="font-size:12px;color:var(--text-secondary);">Auto-detect local <code>~/.aws</code> credentials for Amazon Bedrock (Claude 4.6, DeepSeek R1, Llama 3.3).</div>
+      <button type="button" class="btn btn-sm" id="aws-auto-btn" onclick="autoConfigureAws()">Auto-Setup AWS</button>
+    </div>
+
+    <form autocomplete="off" onsubmit="event.preventDefault(); saveApiKeys();">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;">
+        <div>
+          <label class="field-label" for="cfg-nvidia">NVIDIA NIM ($0 Free) <span class="mono" id="mask-nvidia">not set</span></label>
+          <input type="password" id="cfg-nvidia" autocomplete="new-password" placeholder="nvapi-... (blank keeps current)" />
+        </div>
+        <div>
+          <label class="field-label" for="cfg-gemini">Google Gemini <span class="mono" id="mask-gemini">not set</span></label>
+          <input type="password" id="cfg-gemini" autocomplete="new-password" placeholder="AIzaSy... (blank keeps current)" />
+        </div>
+        <div>
+          <label class="field-label" for="cfg-openrouter">OpenRouter <span class="mono" id="mask-openrouter">not set</span></label>
+          <input type="password" id="cfg-openrouter" autocomplete="new-password" placeholder="sk-or-v1-..." />
+        </div>
+        <div>
+          <label class="field-label" for="cfg-deepseek">DeepSeek Direct <span class="mono" id="mask-deepseek">not set</span></label>
+          <input type="password" id="cfg-deepseek" autocomplete="new-password" placeholder="sk-..." />
+        </div>
+        <div>
+          <label class="field-label" for="cfg-groq">Groq <span class="mono" id="mask-groq">not set</span></label>
+          <input type="password" id="cfg-groq" autocomplete="new-password" placeholder="gsk_..." />
+        </div>
+        <div>
+          <label class="field-label" for="cfg-openai">OpenAI <span class="mono" id="mask-openai">not set</span></label>
+          <input type="password" id="cfg-openai" autocomplete="new-password" placeholder="sk-proj-..." />
+        </div>
+        <div>
+          <label class="field-label" for="cfg-aws-profile">AWS Profile <span class="mono" id="mask-aws">not set</span></label>
+          <input type="text" id="cfg-aws-profile" placeholder="antigravity-workstation or default" />
+        </div>
+        <div>
+          <label class="field-label" for="cfg-gcp-project">GCP Project <span class="mono" id="mask-gcp-project">not set</span></label>
+          <input type="text" id="cfg-gcp-project" placeholder="my-gcp-project" />
+        </div>
+      </div>
+
+      <label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:12.5px;color:var(--text-secondary);cursor:pointer;">
+        <input type="checkbox" id="cfg-ollama-enabled" />
+        Enable local Ollama engine on this machine (Not recommended on 8 GB Macs)
+      </label>
+
+      <div id="keys-save-msg" class="mono" style="font-size:12px;color:var(--success);margin-top:8px;min-height:18px;"></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px;">
+        <button type="button" class="btn btn-ghost" onclick="closeKeysModal()">Cancel</button>
+        <button type="submit" class="btn">Save &amp; Hot-Reload</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const ROLE_PROMPTS = {
+      general: "You are a concise, accurate technical assistant.",
+      coder: "You are a Principal Software Engineer. Provide complete, typed, production-ready code with defensive error handling and zero placeholders.",
+      debugger: "You are a Staff Reliability & Debugging Engineer. Identify root causes, race conditions, memory/CPU bottlenecks, and provide exact minimal fixes.",
+      architect: "You are a Distinguished Systems Architect. Analyze trade-offs, module boundaries, scalability, and security risks clearly.",
+      ui: "You are a Principal Design Engineer. Deliver a complete, self-contained runnable HTML5 + CSS3 + vanilla JS component wrapped in a ```html code block with dark-mode styling and real interactive controls."
+    };
+
+    const STORAGE_KEY = 'agy_workstation_threads_v4';
+    let pollingActive = true;
+    let pollTimer = null;
+    let ollamaEnabled = false;
+    let selectedWorkspace = null;
+    let activeReaderSkill = null;
+    let currentSandboxHtml = '';
+    let threads = [];
+    let activeThreadId = null;
+
+    function showToast(msg, duration = 2800) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(el._t);
+      el._t = setTimeout(() => { el.style.display = 'none'; }, duration);
+    }
+
+    function escapeHtml(s) {
+      return String(s || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function switchMainTab(tabName) {
+      document.querySelectorAll('.nav-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + tabName));
+      if (tabName === 'workspaces') loadWorkspaces(false);
+      if (tabName === 'skills' && !document.getElementById('skills-index-list').dataset.loaded) loadSkillsIndex('');
+    }
+
+    /* ==================== THREADS & MULTI-TURN AI CHAT ==================== */
+    function loadThreads() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        threads = raw ? JSON.parse(raw) : [];
+      } catch { threads = []; }
+      if (!Array.isArray(threads) || threads.length === 0) {
+        threads = [{ id: 't-' + Date.now(), title: 'New Session', messages: [] }];
+      }
+      activeThreadId = threads[0].id;
+      renderThreadList();
+      renderMessages();
+    }
+
+    function saveThreads() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(threads.slice(0, 20))); } catch {}
+    }
+
+    function getActiveThread() {
+      return threads.find(t => t.id === activeThreadId) || threads[0];
+    }
+
+    function createNewThread() {
+      const th = { id: 't-' + Date.now(), title: 'New Session', messages: [] };
+      threads.unshift(th);
+      activeThreadId = th.id;
+      saveThreads();
+      renderThreadList();
+      renderMessages();
+      document.getElementById('chat-input').focus();
+    }
+
+    function deleteThread(id, ev) {
+      ev.stopPropagation();
+      threads = threads.filter(t => t.id !== id);
+      if (threads.length === 0) threads = [{ id: 't-' + Date.now(), title: 'New Session', messages: [] }];
+      if (activeThreadId === id) activeThreadId = threads[0].id;
+      saveThreads();
+      renderThreadList();
+      renderMessages();
+    }
+
+    function selectThread(id) {
+      activeThreadId = id;
+      renderThreadList();
+      renderMessages();
+    }
+
+    function clearActiveThread() {
+      const th = getActiveThread();
+      th.messages = [];
+      th.title = 'New Session';
+      saveThreads();
+      renderThreadList();
+      renderMessages();
+    }
+
+    function exportActiveThread() {
+      const th = getActiveThread();
+      const md = th.messages.map(m => `## ${m.role.toUpperCase()}\n\n${m.content}\n`).join('\n---\n\n');
+      const blob = new Blob([md || '# Empty Thread\n'], { type: 'text/markdown' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${(th.title || 'chat').replace(/[^a-z0-9_-]+/gi, '-').toLowerCase()}.md`;
+      a.click();
+    }
+
+    function renderThreadList() {
+      const box = document.getElementById('thread-list');
+      box.innerHTML = threads.map(t => `
+        <div class="thread-item ${t.id === activeThreadId ? 'active' : ''}" onclick="selectThread('${t.id}')">
+          <span class="thread-title">${escapeHtml(t.title || 'New Session')}</span>
+          <button type="button" class="thread-del" title="Delete thread" onclick="deleteThread('${t.id}', event)">✕</button>
+        </div>
+      `).join('');
+      const active = getActiveThread();
+      document.getElementById('active-thread-name').textContent = active.title || 'New Session';
+    }
+
+    function renderMarkdownSafe(md) {
+      const text = String(md || '');
+      const parts = text.split(/(```[\s\S]*?```)/g);
+      return parts.map(part => {
+        if (part.startsWith('```') && part.endsWith('```')) {
+          const inner = part.slice(3, -3);
+          const nl = inner.indexOf('\n');
+          const lang = nl >= 0 ? inner.slice(0, nl).trim() : 'text';
+          const code = nl >= 0 ? inner.slice(nl + 1) : inner;
+          const b64 = btoa(unescape(encodeURIComponent(code)));
+          const isHtml = lang.toLowerCase() === 'html' || code.includes('<!DOCTYPE html>') || code.includes('<html');
+          return `
+            <div class="code-wrap">
+              <div class="code-head">
+                <span class="mono">${escapeHtml(lang || 'code')}</span>
+                <div style="display:flex;gap:6px;">
+                  ${isHtml ? `<button type="button" class="btn btn-sm" onclick="previewB64InSandbox('${b64}')">Preview Live</button>` : ''}
+                  <button type="button" class="btn btn-ghost btn-sm" onclick="copyB64Code('${b64}')">Copy</button>
+                </div>
+              </div>
+              <pre>${escapeHtml(code)}</pre>
+            </div>
+          `;
+        }
+        let safe = escapeHtml(part);
+        safe = safe.replace(/`([^`]+)`/g, '<span class="inline-code">$1</span>');
+        safe = safe.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+        safe = safe.replace(/^###\s+(.+)$/gm, '<div style="font-weight:700;margin:8px 0 3px;color:var(--accent);">$1</div>');
+        safe = safe.replace(/^##\s+(.+)$/gm, '<div style="font-weight:700;font-size:14.5px;margin:10px 0 4px;">$1</div>');
+        safe = safe.replace(/\n/g, '<br>');
+        return safe;
+      }).join('');
+    }
+
+    window.copyB64Code = function(b64) {
+      const code = decodeURIComponent(escape(atob(b64)));
+      navigator.clipboard.writeText(code);
+      showToast('Code copied to clipboard');
+    };
+
+    window.previewB64InSandbox = function(b64) {
+      const code = decodeURIComponent(escape(atob(b64)));
+      loadIntoSandbox(code);
+      switchMainTab('sandbox');
+      showToast('Loaded component into Live UI Sandbox');
+    };
+
+    function renderMessages() {
+      const box = document.getElementById('chat-messages');
+      const th = getActiveThread();
+      if (!th.messages.length) {
+        box.innerHTML = `
+          <div style="margin:auto;text-align:center;max-width:460px;color:var(--text-secondary);padding:24px;">
+            <div style="font-size:16px;font-weight:700;color:var(--text);margin-bottom:6px;">Cloud-First AI Workbench</div>
+            <div style="font-size:13px;line-height:1.6;">
+              Multi-turn chat routed through your local gateway with <strong>$0 NVIDIA NIM</strong> &amp; <strong>AWS Bedrock</strong> fallback,
+              optional automatic <strong>SKILL.md</strong> context injection, and <strong>zero local Ollama RAM usage</strong>.
+            </div>
+          </div>
+        `;
+        return;
+      }
+      box.innerHTML = th.messages.map(m => {
+        if (m.role === 'user') {
+          return `<div class="msg user">${escapeHtml(m.content)}</div>`;
+        }
+        const meta = m.meta || {};
+        const skillsBadge = (meta.routed_skills && meta.routed_skills.length)
+          ? `<span class="badge badge-info">Skills: ${escapeHtml(meta.routed_skills.join(', '))}</span>`
+          : '';
+        return `
+          <div class="msg assistant">
+            <div>${renderMarkdownSafe(m.content)}</div>
+            <div class="msg-meta mono">
+              <span>${escapeHtml(meta.model || 'auto')} (${escapeHtml(meta.provider || 'gateway')})</span>
+              ${meta.latency_ms ? `<span>${meta.latency_ms}ms</span>` : ''}
+              ${meta.tokens ? `<span>${meta.tokens.toLocaleString()} tokens</span>` : ''}
+              ${skillsBadge}
+            </div>
+          </div>
+        `;
+      }).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function useChatStarter(text, role) {
+      document.getElementById('chat-input').value = text;
+      if (role) document.getElementById('chat-role').value = role;
+      document.getElementById('chat-input').focus();
+    }
+
+    async function sendChatMessage() {
+      const input = document.getElementById('chat-input');
+      const text = input.value.trim();
+      if (!text) return;
+
+      const th = getActiveThread();
+      if (th.messages.length === 0) th.title = text.slice(0, 42);
+      th.messages.push({ role: 'user', content: text });
+      input.value = '';
+      saveThreads();
+      renderThreadList();
+      renderMessages();
+
+      const btn = document.getElementById('chat-send-btn');
+      const hint = document.getElementById('chat-status-hint');
+      const model = document.getElementById('chat-model').value;
+      const role = document.getElementById('chat-role').value;
+      const injectSkills = document.getElementById('opt-inject-skills').checked;
+      const enhanceQuality = document.getElementById('opt-quality').checked;
+
+      btn.disabled = true;
+      btn.textContent = 'Running...';
+      hint.textContent = `Dispatching to ${model}...`;
+
+      const apiMessages = [{ role: 'system', content: ROLE_PROMPTS[role] || ROLE_PROMPTS.coder }];
+      th.messages.slice(-12).forEach(m => apiMessages.push({ role: m.role, content: m.content }));
+
+      const t0 = performance.now();
+      try {
+        const resp = await fetch('/v1/chat/completions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model,
+            messages: apiMessages,
+            enhance_quality: enhanceQuality,
+            inject_skills: injectSkills
+          })
+        });
+        const data = await resp.json();
+        const elapsed = Math.round(performance.now() - t0);
+        if (!resp.ok || !data.choices || !data.choices[0]) {
+          th.messages.push({
+            role: 'assistant',
+            content: `**Gateway Error**: ${data.detail || JSON.stringify(data)}`,
+            meta: { model, provider: 'error', latency_ms: elapsed }
+          });
+        } else {
+          const content = data.choices[0].message?.content || '';
+          const tok = (data.usage?.prompt_tokens || 0) + (data.usage?.completion_tokens || 0);
+          th.messages.push({
+            role: 'assistant',
+            content,
+            meta: {
+              model: data.model || model,
+              provider: data.provider || 'gateway',
+              latency_ms: data.latency_ms || elapsed,
+              tokens: tok,
+              routed_skills: data.routed_skills || []
+            }
+          });
+          hint.textContent = `Done in ${data.latency_ms || elapsed}ms via ${data.model || model}`;
+        }
+      } catch (err) {
+        th.messages.push({
+          role: 'assistant',
+          content: `**Network Error**: ${err.message}`,
+          meta: { model, provider: 'offline' }
+        });
+        hint.textContent = 'Connection error';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Send';
+        saveThreads();
+        renderMessages();
+        fetchSnapshot(false);
+      }
+    }
+
+    document.getElementById('chat-input').addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+        e.preventDefault();
+        sendChatMessage();
+      }
+    });
+
+    /* ==================== TELEMETRY, MAC HEALTH & OLLAMA CONTROL ==================== */
+    function setPill(id, isOn, isWarn = false) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.remove('ok', 'warn', 'off');
+      el.classList.add(isWarn ? 'warn' : (isOn ? 'ok' : 'off'));
+    }
+
+    async function fetchSnapshot(manual = false) {
+      if (document.hidden && !manual) return;
+      const t0 = performance.now();
+      try {
+        const resp = await fetch('/v1/telemetry/snapshot');
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+        const snap = await resp.json();
+        const ping = Math.round(performance.now() - t0);
+
+        // Header status & providers
+        const h = snap.health || {};
+        const prov = h.providers || {};
+        const cooldowns = h.provider_cooldowns || {};
+        ollamaEnabled = !!h.ollama_enabled;
+
+        document.getElementById('status-text').textContent = `ONLINE • ${ping}ms`;
+        setPill('pill-nvidia', !!prov.nvidia, !!cooldowns.nvidia);
+        setPill('pill-bedrock', !!prov.bedrock, !!cooldowns.bedrock);
+        setPill('pill-gemini', !!prov.gemini, !!cooldowns.gemini);
+
+        const sys = snap.system || {};
+        const ol = sys.ollama || {};
+        const olPill = document.getElementById('pill-ollama');
+        const olText = document.getElementById('pill-ollama-text');
+        if (!ollamaEnabled && !ol.running) {
+          setPill('pill-ollama', false, false);
+          olText.textContent = 'Ollama: OFF';
+          document.getElementById('kpi-ollama-state').textContent = 'DISABLED';
+          document.getElementById('kpi-ollama-state').style.color = 'var(--success)';
+          document.getElementById('kpi-ollama-main').textContent = '0 MB Local RAM';
+          document.getElementById('kpi-ollama-main').style.color = 'var(--success)';
+          document.getElementById('btn-ollama-action').textContent = 'Enable';
+          document.getElementById('btn-ollama-action').className = 'btn btn-sm btn-ghost';
+          document.getElementById('kpi-tier1-engine').textContent = 'Tier 1: NVIDIA Bolt ($0 Cloud)';
+        } else {
+          setPill('pill-ollama', true, ol.running);
+          olText.textContent = ol.running ? `Ollama: ${ol.ram_mb} MB` : 'Ollama: ON';
+          document.getElementById('kpi-ollama-state').textContent = ol.running ? 'RUNNING' : 'ENABLED';
+          document.getElementById('kpi-ollama-state').style.color = 'var(--warning)';
+          document.getElementById('kpi-ollama-main').textContent = ol.running ? `${ol.ram_mb} MB RAM` : 'Enabled (Idle)';
+          document.getElementById('kpi-ollama-main').style.color = 'var(--warning)';
+          document.getElementById('btn-ollama-action').textContent = 'Stop & Disable';
+          document.getElementById('btn-ollama-action').className = 'btn btn-sm btn-danger';
+          document.getElementById('kpi-tier1-engine').textContent = 'Tier 1: Local Ollama';
+        }
+
+        // Mac RAM & Antigravity
+        if (sys.ram_total_gb) {
+          document.getElementById('kpi-ram-val').textContent = `${sys.ram_used_gb} / ${sys.ram_total_gb} GB`;
+          document.getElementById('kpi-load-val').textContent = `Load ${sys.load_1m}`;
+          document.getElementById('kpi-swap-val').textContent = `Swap: ${sys.swap_used_mb} MB`;
+          const ramBar = document.getElementById('kpi-ram-bar');
+          ramBar.style.width = `${sys.ram_used_pct}%`;
+          ramBar.style.background = sys.memory_status === 'pressure' ? 'var(--danger)' : (sys.memory_status === 'elevated' ? 'var(--warning)' : 'var(--success)');
+          const memBadge = document.getElementById('kpi-mem-badge');
+          memBadge.textContent = `${sys.ram_used_pct}%`;
+          memBadge.style.color = ramBar.style.background;
+          const ag = sys.antigravity || {};
+          document.getElementById('kpi-ag-ram').textContent = `Antigravity: ${Math.round(ag.total_ram_mb || 0)} MB (${ag.processes || 0} procs)`;
+          document.getElementById('diag-ag-summary').textContent = `Antigravity ${Math.round(ag.total_ram_mb || 0)} MB • LS ${Math.round(ag.language_server_mb || 0)} MB • MCP ${ag.mcp_sidecars || 0}`;
+
+          const ptbody = document.getElementById('procs-tbody');
+          const procs = sys.top_processes || [];
+          ptbody.innerHTML = procs.map(p => `
+            <tr>
+              <td class="mono muted">${p.pid}</td>
+              <td class="mono" style="color:${p.name.toLowerCase().includes('ollama') ? 'var(--danger)' : 'var(--text)'};">${escapeHtml(p.name)}</td>
+              <td class="tabular">${p.cpu.toFixed(1)}%</td>
+              <td class="tabular mono" style="font-weight:600;">${p.ram_mb.toFixed(1)} MB</td>
+            </tr>
+          `).join('');
+        }
+
+        // Hardware line
+        const hw = snap.hardware || {};
+        if (hw.os) {
+          document.getElementById('hw-line').textContent = `${hw.gpu_name || hw.os} • ${hw.cpu_cores || 8} Cores • ${hw.ram_gb || 8} GB RAM`;
+        }
+
+        // Usage & Spend
+        const u = snap.usage || {};
+        const tot = u.totals || {};
+        const usd = tot.estimated_usd || 0;
+        const pTok = tot.prompt_tokens || 0;
+        const cTok = tot.completion_tokens || 0;
+        const opusEq = (pTok * 15 / 1e6) + (cTok * 75 / 1e6);
+        const saved = Math.max(0, opusEq - usd);
+        const pct = opusEq > 0 ? Math.min(99.9, (saved / opusEq) * 100) : 99.0;
+
+        document.getElementById('kpi-spend-usd').textContent = `$${usd.toFixed(4)}`;
+        document.getElementById('kpi-saved-usd').textContent = `Saved $${saved.toFixed(3)}`;
+        document.getElementById('kpi-savings-pct').textContent = `${pct.toFixed(1)}% saved`;
+        document.getElementById('kpi-reqs').textContent = `${tot.requests || 0} requests`;
+        document.getElementById('kpi-tokens').textContent = `${(pTok + cTok).toLocaleString()} toks`;
+
+        const byModel = u.by_model || {};
+        const stbody = document.getElementById('spend-tbody');
+        const entries = Object.entries(byModel);
+        if (!entries.length) {
+          stbody.innerHTML = '<tr><td colspan="4" class="muted">No requests logged yet.</td></tr>';
+        } else {
+          stbody.innerHTML = entries.map(([m, st]) => `
+            <tr>
+              <td class="mono" style="color:var(--accent);">${escapeHtml(m.replace('us.anthropic.','').replace('us.meta.',''))}</td>
+              <td class="tabular">${st.requests || 0}</td>
+              <td class="tabular">${((st.prompt_tokens || 0) + (st.completion_tokens || 0)).toLocaleString()}</td>
+              <td class="tabular mono" style="color:var(--success);">$${(st.estimated_usd || 0).toFixed(4)}</td>
+            </tr>
+          `).join('');
+        }
+
+        // Graph & Skills
+        const g = snap.graph || {};
+        const cat = snap.catalog || {};
+        document.getElementById('kpi-skills-total').textContent = `${(cat.indexed_skills || 0).toLocaleString()} Skills`;
+        document.getElementById('kpi-graph-nodes').textContent = `${(g.nodes || 0).toLocaleString()} Nodes`;
+        const lr = snap.last_route || {};
+        if (lr.tier) {
+          const sk = (lr.matched_skill_names || []).slice(0, 2).join(', ') || 'auto-router';
+          document.getElementById('kpi-last-route').textContent = `Last: ${String(lr.tier).toUpperCase()} • ${sk}`;
+        }
+
+        // Post-mortems
+        const pms = (snap.postmortems && snap.postmortems.postmortems) || [];
+        const pmBox = document.getElementById('pm-list');
+        if (!pms.length) {
+          pmBox.innerHTML = '<span style="color:var(--success);">Zero active regressions recorded.</span>';
+        } else {
+          pmBox.innerHTML = pms.slice().reverse().slice(0, 6).map(it => `
+            <div style="padding:6px 0;border-bottom:1px solid var(--border);">
+              <span class="mono" style="color:var(--warning);font-size:11px;">${escapeHtml(it.timestamp)}</span>
+              <div style="color:var(--text);font-weight:600;">${escapeHtml(it.task)}</div>
+              <div class="mono muted" style="font-size:11px;">${escapeHtml(it.error)}</div>
+            </div>
+          `).join('');
+        }
+      } catch (e) {
+        document.getElementById('status-text').textContent = 'OFFLINE';
+      }
+    }
+
+    async function toggleOllamaFromHeader() {
+      const targetEnable = !ollamaEnabled;
+      const msg = targetEnable
+        ? 'Enable local Ollama routing in gateway? (Note: uses 1.3–5 GB RAM on 8 GB Macs)'
+        : 'Disable local Ollama and stop any running Ollama process to save RAM?';
+      if (!confirm(msg)) return;
+      try {
+        const r = await fetch('/v1/system/ollama', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ enabled: targetEnable })
+        });
+        const d = await r.json();
+        showToast(d.message || 'Updated Ollama state');
+        await fetchSnapshot(true);
+      } catch (e) {
+        showToast('Error: ' + e.message);
+      }
+    }
+
+    async function runSystemCleanup() {
+      try {
+        const r = await fetch('/v1/system/cleanup', { method: 'POST' });
+        const d = await r.json();
+        showToast(d.message || 'Cleanup complete');
+        await fetchSnapshot(true);
+      } catch (e) {
+        showToast('Cleanup error: ' + e.message);
+      }
+    }
+
+    async function runProviderTests() {
+      switchMainTab('diagnostics');
+      const btn = document.getElementById('btn-run-prov-test');
+      const tbody = document.getElementById('providers-tbody');
+      if (btn) { btn.disabled = true; btn.textContent = 'Pinging...'; }
+      tbody.innerHTML = '<tr><td colspan="4" class="muted mono">Probing configured providers in parallel...</td></tr>';
+      try {
+        const r = await fetch('/v1/providers/test', { method: 'POST' });
+        const d = await r.json();
+        const provs = d.providers || {};
+        tbody.innerHTML = Object.entries(provs).map(([name, info]) => {
+          let cls = 'badge-muted';
+          if (info.status === 'ok') cls = 'badge-ok';
+          else if (info.status === 'error') cls = 'badge-err';
+          else if (info.status === 'disabled') cls = 'badge-info';
+          return `
+            <tr>
+              <td class="mono" style="font-weight:700;">${escapeHtml(name)}</td>
+              <td><span class="badge ${cls}">${escapeHtml(info.status.toUpperCase())}</span></td>
+              <td class="mono tabular">${info.latency_ms ? info.latency_ms + 'ms' : '—'}</td>
+              <td style="color:var(--text-secondary);">${escapeHtml(info.detail)}</td>
+            </tr>
+          `;
+        }).join('');
+        showToast('Provider diagnostics complete');
+        fetchSnapshot(false);
+      } catch (e) {
+        tbody.innerHTML = `<tr><td colspan="4" style="color:var(--danger);">${escapeHtml(e.message)}</td></tr>`;
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Ping All Providers'; }
+      }
+    }
+
+    /* ==================== WORKSPACES & OPS RUNNER ==================== */
+    async function loadWorkspaces(force = false) {
+      const box = document.getElementById('workspace-list');
+      if (!force && box.dataset.loaded) return;
+      box.innerHTML = '<div class="muted" style="font-size:12.5px;">Scanning registered workspaces...</div>';
+      try {
+        const r = await fetch('/v1/workspaces');
+        const d = await r.json();
+        const list = d.workspaces || [];
+        box.dataset.loaded = '1';
+        if (!list.length) {
+          box.innerHTML = '<div class="muted">No workspaces found.</div>';
+          return;
+        }
+        box.innerHTML = list.map((w, idx) => `
+          <div class="list-row ${selectedWorkspace && selectedWorkspace.path === w.path ? 'selected' : ''}" onclick='selectWorkspace(${JSON.stringify(w).replace(/'/g, "&#39;")}, this)'>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <strong style="font-size:13px;">${escapeHtml(w.name)}</strong>
+              <div style="display:flex;gap:5px;">
+                ${w.git_branch ? `<span class="badge badge-info">${escapeHtml(w.git_branch)}</span>` : ''}
+                ${w.dirty_count > 0 ? `<span class="badge badge-warn">${w.dirty_count} modified</span>` : (w.is_git ? '<span class="badge badge-ok">clean</span>' : '')}
+                ${w.has_graphify ? '<span class="badge badge-muted">AST</span>' : ''}
+              </div>
+            </div>
+            <div class="mono muted" style="font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(w.path)}</div>
+          </div>
+        `).join('');
+        if (!selectedWorkspace && list[0]) {
+          selectWorkspace(list[0], box.firstElementChild);
+        }
+      } catch (e) {
+        box.innerHTML = `<div style="color:var(--danger);">${escapeHtml(e.message)}</div>`;
+      }
+    }
+
+    window.selectWorkspace = function(ws, el) {
+      selectedWorkspace = ws;
+      document.querySelectorAll('#workspace-list .list-row').forEach(n => n.classList.remove('selected'));
+      if (el) el.classList.add('selected');
+      document.getElementById('ops-selected-title').textContent = ws.name;
+      document.getElementById('ops-selected-path').textContent = ws.path;
+    };
+
+    async function runWorkspaceOp(action) {
+      if (!selectedWorkspace) { showToast('Select a workspace first'); return; }
+      const out = document.getElementById('ops-output');
+      out.textContent = `[RUNNING ${action.toUpperCase()}] on ${selectedWorkspace.name}...`;
+      try {
+        const r = await fetch('/v1/ops/run', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ workspace_path: selectedWorkspace.path, action })
+        });
+        const d = await r.json();
+        out.textContent = `[${(d.status || 'done').toUpperCase()} • ${d.duration_ms || 0}ms • exit ${d.exit_code ?? 0}]\n\n${d.output || d.detail || ''}`;
+      } catch (e) {
+        out.textContent = `[ERROR] ${e.message}`;
+      }
+    }
+
+    /* ==================== SKILLS ROUTER & RUNBOOK READER ==================== */
+    async function runSkillRouterTest() {
+      const q = document.getElementById('router-test-input').value.trim();
+      const box = document.getElementById('router-test-result');
+      if (!q) return;
+      box.textContent = 'Routing...';
+      try {
+        const r = await fetch('/v1/skills/route?q=' + encodeURIComponent(q));
+        const d = await r.json();
+        const mt = d.model_telemetry || {};
+        const repos = d.matched_repos || [];
+        const skills = d.matched_skills || [];
+        const names = d.matched_skill_names || [];
+        let html = `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">`;
+        if (mt.tier) html += `<span class="badge badge-info">Tier: ${escapeHtml(mt.tier.toUpperCase())}</span>`;
+        if (mt.display) html += `<span class="badge badge-ok">${escapeHtml(mt.display)}</span>`;
+        repos.forEach(rp => { html += `<span class="badge badge-muted">${escapeHtml(rp)}</span>`; });
+        html += `</div>`;
+        if (skills.length) {
+          html += skills.map((rel, i) => `
+            <button type="button" class="chip" style="margin:2px 4px 2px 0;" onclick="openSkillRunbook('${escapeHtml(rel)}', '${escapeHtml(names[i] || rel)}')">
+              📄 Read ${escapeHtml(names[i] || rel)}
+            </button>
+          `).join('');
+        } else {
+          html += '<span class="muted">No specialized domain skill matched — stays lean on default Core Engine.</span>';
+        }
+        box.innerHTML = html;
+      } catch (e) {
+        box.textContent = 'Error: ' + e.message;
+      }
+    }
+
+    let skillSearchTimer = null;
+    document.getElementById('skill-search-input').addEventListener('input', (e) => {
+      clearTimeout(skillSearchTimer);
+      skillSearchTimer = setTimeout(() => loadSkillsIndex(e.target.value), 160);
+    });
+
+    async function loadSkillsIndex(q) {
+      const list = document.getElementById('skills-index-list');
+      list.dataset.loaded = '1';
+      try {
+        const r = await fetch('/v1/skills/index?limit=90&q=' + encodeURIComponent(q || ''));
+        const d = await r.json();
+        document.getElementById('skills-match-count').textContent = `${d.matched} / ${d.total} skills`;
+        const items = d.items || [];
+        if (!items.length) {
+          list.innerHTML = '<div class="muted" style="font-size:12.5px;">No matching skills.</div>';
+          return;
+        }
+        list.innerHTML = items.map(it => `
+          <div class="list-row" onclick="openSkillRunbook('${escapeHtml(it.rel_path)}', '${escapeHtml(it.name)}')">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <strong style="font-size:12.5px;color:var(--accent);">${escapeHtml(it.name)}</strong>
+              <span class="badge badge-muted">${escapeHtml(it.repo)}</span>
+            </div>
+            <div style="font-size:11.5px;color:var(--text-secondary);">${escapeHtml((it.description || '').slice(0, 140))}</div>
+          </div>
+        `).join('');
+      } catch (e) {
+        list.innerHTML = `<div style="color:var(--danger);">${escapeHtml(e.message)}</div>`;
+      }
+    }
+
+    async function openSkillRunbook(relPath, name) {
+      document.getElementById('reader-skill-name').textContent = name || relPath;
+      document.getElementById('reader-skill-path').textContent = 'tools/' + relPath;
+      const box = document.getElementById('reader-skill-content');
+      box.textContent = 'Loading runbook...';
+      try {
+        const r = await fetch('/v1/skills/read?path=' + encodeURIComponent(relPath));
+        const d = await r.json();
+        activeReaderSkill = { name: name || relPath, relPath, content: d.content || '' };
+        box.textContent = d.content || 'Empty file.';
+      } catch (e) {
+        box.textContent = 'Error loading skill: ' + e.message;
+      }
+    }
+
+    function copyReaderSkill() {
+      if (!activeReaderSkill || !activeReaderSkill.content) return;
+      navigator.clipboard.writeText(activeReaderSkill.content);
+      showToast('Copied SKILL.md to clipboard');
+    }
+
+    function sendSkillToChat() {
+      if (!activeReaderSkill) return;
+      switchMainTab('workbench');
+      const input = document.getElementById('chat-input');
+      input.value = `Apply the "${activeReaderSkill.name}" skill guidelines to help me with: `;
+      input.focus();
+    }
+
+    /* ==================== UI SANDBOX & OPENDOTS ==================== */
+    function loadIntoSandbox(html) {
+      currentSandboxHtml = html;
+      document.getElementById('sandbox-iframe').srcdoc = html;
+      document.getElementById('sandbox-code-view').textContent = html;
+    }
+
+    function setSandboxViewport(mode) {
+      document.getElementById('sandbox-iframe').classList.toggle('mobile', mode === 'mobile');
+    }
+
+    function toggleSandboxCode() {
+      const codeEl = document.getElementById('sandbox-code-view');
+      codeEl.style.display = codeEl.style.display === 'none' ? 'block' : 'none';
+    }
+
+    function copySandboxCode() {
+      if (!currentSandboxHtml) { showToast('Nothing in sandbox yet'); return; }
+      navigator.clipboard.writeText(currentSandboxHtml);
+      showToast('Copied HTML source');
+    }
+
+    function downloadSandboxHtml() {
+      if (!currentSandboxHtml) return;
+      const blob = new Blob([currentSandboxHtml], { type: 'text/html' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `workstation-component-${Date.now()}.html`;
+      a.click();
+    }
+
+    async function generateSandboxComponent() {
+      const prompt = document.getElementById('sandbox-prompt').value.trim();
+      if (!prompt) { showToast('Enter a UI component prompt'); return; }
+      const btn = document.getElementById('sandbox-gen-btn');
+      btn.disabled = true;
+      btn.textContent = 'Generating...';
+      try {
+        const r = await fetch('/v1/agents/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ agent: 'claude', message: prompt, model: 'nemotron-lightning', mode: 'design' })
+        });
+        const d = await r.json();
+        if (d.code) {
+          loadIntoSandbox(d.code);
+          showToast(`Rendered in ${d.duration_seconds}s via ${d.model}`);
+        } else {
+          showToast(d.detail || 'Model returned text without HTML block');
+        }
+      } catch (e) {
+        showToast('Error: ' + e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Generate UI';
+      }
+    }
+
+    async function startOpenDots() {
+      try {
+        const r = await fetch('/v1/opendots/start', { method: 'POST' });
+        const d = await r.json();
+        showToast(d.message || 'OpenDots triggered');
+        if (d.url) window.open(d.url, '_blank');
+      } catch (e) {
+        showToast('OpenDots error: ' + e.message);
+      }
+    }
+
+    /* ==================== DIAGNOSTICS & KEYS MODAL ==================== */
+    async function runAstQuery() {
+      const q = document.getElementById('ast-query-input').value.trim();
+      const out = document.getElementById('ast-query-out');
+      out.textContent = 'Querying Graphify AST...';
+      try {
+        const r = await fetch('/v1/graphify/query?q=' + encodeURIComponent(q));
+        const d = await r.json();
+        out.textContent = d.output || 'No matching AST nodes.';
+      } catch (e) {
+        out.textContent = 'Error: ' + e.message;
+      }
+    }
+
+    async function resetUsageStats() {
+      if (!confirm('Reset gateway token & spend counters to zero?')) return;
+      await fetch('/v1/usage/reset', { method: 'POST' });
+      showToast('Usage counters reset');
+      fetchSnapshot(true);
+    }
+
+    async function openKeysModal() {
+      const dlg = document.getElementById('keys-modal');
+      document.getElementById('keys-save-msg').textContent = '';
+      if (!dlg.open) dlg.showModal();
+      try {
+        const r = await fetch('/v1/config/status');
+        const d = await r.json();
+        document.getElementById('mask-nvidia').textContent = d.nvidia || 'not set';
+        document.getElementById('mask-gemini').textContent = d.gemini || 'not set';
+        document.getElementById('mask-openrouter').textContent = d.openrouter || 'not set';
+        document.getElementById('mask-deepseek').textContent = d.deepseek || 'not set';
+        document.getElementById('mask-groq').textContent = d.groq || 'not set';
+        document.getElementById('mask-openai').textContent = d.openai || 'not set';
+        document.getElementById('mask-aws').textContent = d.aws_profile || 'not set';
+        document.getElementById('mask-gcp-project').textContent = d.gcp_project || 'not set';
+        document.getElementById('cfg-aws-profile').value = d.aws_profile || '';
+        document.getElementById('cfg-gcp-project').value = d.gcp_project || '';
+        document.getElementById('cfg-ollama-enabled').checked = !!d.ollama_enabled;
+      } catch {}
+    }
+
+    function closeKeysModal() {
+      const dlg = document.getElementById('keys-modal');
+      if (dlg.open) dlg.close();
+    }
+
+    async function saveApiKeys() {
+      const msg = document.getElementById('keys-save-msg');
+      msg.textContent = 'Saving...';
+      try {
+        const payload = {
+          nvidia_api_key: document.getElementById('cfg-nvidia').value.trim(),
+          gemini_api_key: document.getElementById('cfg-gemini').value.trim(),
+          openrouter_api_key: document.getElementById('cfg-openrouter').value.trim(),
+          deepseek_api_key: document.getElementById('cfg-deepseek').value.trim(),
+          groq_api_key: document.getElementById('cfg-groq').value.trim(),
+          openai_api_key: document.getElementById('cfg-openai').value.trim(),
+          aws_profile: document.getElementById('cfg-aws-profile').value.trim(),
+          gcp_project: document.getElementById('cfg-gcp-project').value.trim(),
+          ollama_enabled: document.getElementById('cfg-ollama-enabled').checked
+        };
+        const r = await fetch('/v1/config/keys', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const d = await r.json();
+        msg.textContent = d.message || 'Saved!';
+        ['cfg-nvidia','cfg-gemini','cfg-openrouter','cfg-deepseek','cfg-groq','cfg-openai'].forEach(id => {
+          document.getElementById(id).value = '';
+        });
+        fetchSnapshot(true);
+      } catch (e) {
+        msg.style.color = 'var(--danger)';
+        msg.textContent = 'Error: ' + e.message;
+      }
+    }
+
+    async function autoConfigureAws() {
+      const msg = document.getElementById('keys-save-msg');
+      msg.textContent = 'Detecting ~/.aws profile...';
+      try {
+        const r = await fetch('/v1/config/aws-auto', { method: 'POST' });
+        const d = await r.json();
+        msg.textContent = d.message || 'Done';
+        fetchSnapshot(true);
+      } catch (e) {
+        msg.textContent = 'Error: ' + e.message;
+      }
+    }
+
+    /* ==================== POLLING LIFECYCLE ==================== */
+    function startPolling() {
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = setInterval(() => {
+        if (pollingActive && !document.hidden) fetchSnapshot(false);
+      }, 15000);
+    }
+
+    function togglePolling() {
+      pollingActive = !pollingActive;
+      document.getElementById('poll-btn').textContent = pollingActive ? 'Live: 15s' : 'Paused';
+      if (pollingActive) { fetchSnapshot(true); startPolling(); }
+      else if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+      } else if (pollingActive) {
+        fetchSnapshot(false);
+        startPolling();
+      }
+    });
+
+    loadThreads();
+    loadIntoSandbox('<!DOCTYPE html><html><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#090d16;color:#94a3b8;font-family:-apple-system,system-ui,sans-serif;text-align:center;padding:24px;"><div><div style="color:#eef2f7;font-size:16px;font-weight:700;margin-bottom:6px;">Live UI Sandbox Ready</div><div style="font-size:13px;">Generate a component above or click <strong>Preview Live</strong> on any HTML code block in AI Workbench.</div></div></body></html>');
+    fetchSnapshot(true);
+    startPolling();
+  </script>
+</body>
+</html>

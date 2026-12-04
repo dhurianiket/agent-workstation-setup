@@ -321,16 +321,34 @@ def configure_opendots(gateway_url: str = "http://127.0.0.1:8000/v1") -> Dict[st
 
 def configure_hardware_ollama(pull_model: bool = False) -> Dict[str, Any]:
     """
-    Detects machine hardware and selects the tier-optimal Ollama model.
+    Detects machine hardware and checks whether local Ollama is enabled.
+    When OLLAMA_ENABLED=false (default on <= 8 GB RAM Macs), skips probing port 11434.
     """
+    env_vars = _read_local_env()
+    ollama_enabled = env_vars.get("OLLAMA_ENABLED", "false").strip().lower() in ("1", "true", "yes", "on")
+
     ram_gb = 8
     try:
-        import psutil
-        ram_gb = int(psutil.virtual_memory().total / (1024 ** 3))
+        if platform.system() == "Darwin":
+            res = subprocess.run(["sysctl", "-n", "hw.memsize"], capture_output=True, text=True, timeout=3, check=False)
+            if res.returncode == 0 and res.stdout.strip().isdigit():
+                ram_gb = round(int(res.stdout.strip()) / (1024 ** 3))
+        else:
+            import psutil
+            ram_gb = int(psutil.virtual_memory().total / (1024 ** 3))
     except Exception:
         pass
 
-    # Model tier based on RAM
+    if not ollama_enabled:
+        return {
+            "status": "disabled",
+            "ram_gb": ram_gb,
+            "recommended_model": "nemotron-bolt (Cloud $0)",
+            "ollama_enabled": False,
+            "ollama_online": False,
+        }
+
+    # Model tier based on RAM when enabled
     if ram_gb >= 32:
         recommended = "qwen2.5-coder:14b"
     elif ram_gb >= 16:
@@ -341,7 +359,7 @@ def configure_hardware_ollama(pull_model: bool = False) -> Dict[str, Any]:
     ollama_online = False
     try:
         import urllib.request
-        with urllib.request.urlopen("http://127.0.0.1:11434/api/tags", timeout=1.5) as r:
+        with urllib.request.urlopen("http://127.0.0.1:11434/api/tags", timeout=1.0) as r:
             ollama_online = (r.status == 200)
     except Exception:
         pass
@@ -350,17 +368,39 @@ def configure_hardware_ollama(pull_model: bool = False) -> Dict[str, Any]:
         "status": "detected",
         "ram_gb": ram_gb,
         "recommended_model": recommended,
+        "ollama_enabled": True,
         "ollama_online": ollama_online
     }
+
+
+def _find_cli_binary(name: str) -> Optional[str]:
+    found = shutil.which(name)
+    if found:
+        return found
+    if platform.system() == "Windows":
+        candidates = [
+            HOME_DIR / "AppData" / "Roaming" / "npm" / f"{name}.cmd",
+            HOME_DIR / ".local" / "bin" / f"{name}.exe",
+        ]
+    else:
+        candidates = [
+            HOME_DIR / ".local" / "bin" / name,
+            Path("/opt/homebrew/bin") / name,
+            Path("/usr/local/bin") / name,
+        ]
+    for c in candidates:
+        if c.exists():
+            return str(c)
+    return None
 
 
 def get_agents_status() -> Dict[str, Any]:
     """
     Returns a unified status report for all agent harnesses across the workstation.
     """
-    claude_bin = shutil.which("claude") or str(HOME_DIR / "AppData" / "Roaming" / "npm" / "claude.cmd")
-    codex_bin = shutil.which("codex") or str(HOME_DIR / "AppData" / "Roaming" / "npm" / "codex.cmd")
-    aider_bin = shutil.which("aider") or str(HOME_DIR / ".local" / "bin" / "aider.exe")
+    claude_bin = _find_cli_binary("claude")
+    codex_bin = _find_cli_binary("codex")
+    aider_bin = _find_cli_binary("aider")
 
     claude_settings = HOME_DIR / ".claude" / "settings.json"
     codex_config = HOME_DIR / ".codex" / "config.toml"
@@ -370,23 +410,23 @@ def get_agents_status() -> Dict[str, Any]:
 
     return {
         "claude": {
-            "installed": Path(claude_bin).exists() if claude_bin else False,
-            "bin": claude_bin,
+            "installed": bool(claude_bin and Path(claude_bin).exists()),
+            "bin": claude_bin or "",
             "configured": claude_settings.exists(),
             "use_bedrock": os.environ.get("CLAUDE_CODE_USE_BEDROCK") == "1",
-            "model": os.environ.get("ANTHROPIC_MODEL", "us.anthropic.claude-opus-4-6-v1"),
-            "profile": os.environ.get("AWS_PROFILE", os.environ.get("AWS_PROFILE", "default"))
+            "model": os.environ.get("ANTHROPIC_MODEL", "us.anthropic.claude-sonnet-4-6"),
+            "profile": os.environ.get("AWS_PROFILE", "default")
         },
         "codex": {
-            "installed": Path(codex_bin).exists() if codex_bin else False,
-            "bin": codex_bin,
+            "installed": bool(codex_bin and Path(codex_bin).exists()),
+            "bin": codex_bin or "",
             "configured": codex_config.exists(),
             "authenticated": codex_auth.exists(),
             "model": "gpt-5.6-terra"
         },
         "aider": {
-            "installed": Path(aider_bin).exists() if aider_bin else False,
-            "bin": aider_bin,
+            "installed": bool(aider_bin and Path(aider_bin).exists()),
+            "bin": aider_bin or "",
             "configured": aider_conf.exists(),
             "endpoint": "http://127.0.0.1:8000/v1"
         },
