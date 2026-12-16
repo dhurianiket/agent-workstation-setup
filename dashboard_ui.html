@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Antigravity Workstation v4.0 — Control Center</title>
+  <title>Antigravity Workstation v4.2 — Control Center</title>
   <style>
     :root {
       --bg: #0b0e14;
@@ -629,9 +629,9 @@
       <div>
         <div class="brand-title">
           Antigravity Workstation
-          <span class="version-tag mono">v4.0</span>
+          <span class="version-tag mono">v4.2</span>
         </div>
-        <div class="brand-sub">Cloud-First 5-Tier AI Gateway • Mac Optimizer • Workspace Ops • Skill Runbook Browser</div>
+        <div class="brand-sub">Cloud-First 5-Tier AI Gateway • Cross-PC Bundled Skills &amp; MCP • Mac Optimizer • Workspace Ops</div>
       </div>
     </div>
 
@@ -855,9 +855,17 @@
         <div class="card">
           <div class="card-header">
             <span class="card-title">Indexed Skills Browser</span>
-            <span class="mono muted" id="skills-match-count" style="font-size:11.5px;">Loading...</span>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <span class="mono muted" id="skills-match-count" style="font-size:11.5px;">Loading...</span>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-sync-skills" onclick="syncLocalSkills()" title="Harvest ~/.gemini/config/skills into portable repo skills/ and rebuild index">🔄 Sync Local Skills</button>
+            </div>
           </div>
-          <input type="search" id="skill-search-input" placeholder="Search 693+ skills (e.g. supabase, react, apple, security, go, video)..." style="margin-bottom:10px;" />
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;" id="skill-source-filters">
+            <button type="button" class="chip" id="filter-src-all" onclick="setSkillSourceFilter('all')" style="border-color:var(--accent);color:var(--accent);">All Skills</button>
+            <button type="button" class="chip" id="filter-src-bundled" onclick="setSkillSourceFilter('bundled')">Bundled (77)</button>
+            <button type="button" class="chip" id="filter-src-repo" onclick="setSkillSourceFilter('repo')">47-Repo Skills</button>
+          </div>
+          <input type="search" id="skill-search-input" placeholder="Search 760+ skills (e.g. aegis, exa, tavily, podcast, pptx, indian, supabase, react)..." style="margin-bottom:10px;" />
           <div class="list-box" id="skills-index-list"></div>
         </div>
 
@@ -1053,6 +1061,7 @@
     let ollamaEnabled = false;
     let selectedWorkspace = null;
     let activeReaderSkill = null;
+    let activeSkillSource = 'all';
     let currentSandboxHtml = '';
     let threads = [];
     let activeThreadId = null;
@@ -1459,8 +1468,11 @@
         // Graph & Skills
         const g = snap.graph || {};
         const cat = snap.catalog || {};
+        const bundledN = cat.bundled_skills_count || 0;
         document.getElementById('kpi-skills-total').textContent = `${(cat.indexed_skills || 0).toLocaleString()} Skills`;
-        document.getElementById('kpi-graph-nodes').textContent = `${(g.nodes || 0).toLocaleString()} Nodes`;
+        document.getElementById('kpi-graph-nodes').textContent = bundledN ? `${bundledN} Bundled • ${(g.nodes || 0).toLocaleString()} Nodes` : `${(g.nodes || 0).toLocaleString()} Nodes`;
+        const bBtn = document.getElementById('filter-src-bundled');
+        if (bBtn && bundledN) bBtn.textContent = `Bundled (${bundledN})`;
         const lr = snap.last_route || {};
         if (lr.tier) {
           const sk = (lr.matched_skill_names || []).slice(0, 2).join(', ') || 'auto-router';
@@ -1649,42 +1661,86 @@
       skillSearchTimer = setTimeout(() => loadSkillsIndex(e.target.value), 160);
     });
 
+    function setSkillSourceFilter(src) {
+      activeSkillSource = src;
+      ['all', 'bundled', 'repo'].forEach(k => {
+        const el = document.getElementById('filter-src-' + k);
+        if (!el) return;
+        const active = k === src;
+        el.style.borderColor = active ? 'var(--accent)' : '';
+        el.style.color = active ? 'var(--accent)' : '';
+      });
+      loadSkillsIndex(document.getElementById('skill-search-input').value || '');
+    }
+
+    async function syncLocalSkills() {
+      const btn = document.getElementById('btn-sync-skills');
+      if (btn) { btn.disabled = true; btn.textContent = 'Syncing...'; }
+      try {
+        const r = await fetch('/v1/skills/sync-local', { method: 'POST' });
+        const d = await r.json();
+        showToast(d.message || 'Local skills synced');
+        await fetchSnapshot(true);
+        await loadSkillsIndex(document.getElementById('skill-search-input').value || '');
+      } catch (e) {
+        showToast('Sync error: ' + e.message);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '🔄 Sync Local Skills'; }
+      }
+    }
+
     async function loadSkillsIndex(q) {
       const list = document.getElementById('skills-index-list');
       list.dataset.loaded = '1';
       try {
-        const r = await fetch('/v1/skills/index?limit=90&q=' + encodeURIComponent(q || ''));
+        const url = '/v1/skills/index?limit=120&source=' + encodeURIComponent(activeSkillSource) + '&q=' + encodeURIComponent(q || '');
+        const r = await fetch(url);
         const d = await r.json();
         document.getElementById('skills-match-count').textContent = `${d.matched} / ${d.total} skills`;
+        if (d.bundled_total !== undefined) {
+          const bBtn = document.getElementById('filter-src-bundled');
+          if (bBtn) bBtn.textContent = `Bundled (${d.bundled_total})`;
+        }
         const items = d.items || [];
         if (!items.length) {
           list.innerHTML = '<div class="muted" style="font-size:12.5px;">No matching skills.</div>';
           return;
         }
-        list.innerHTML = items.map(it => `
-          <div class="list-row" onclick="openSkillRunbook('${escapeHtml(it.rel_path)}', '${escapeHtml(it.name)}')">
+        list.innerHTML = items.map(it => {
+          const isBundled = it.source === 'bundled';
+          const dispPath = it.display_path || (isBundled ? it.rel_path.replace(/^\.\.\//, '') : 'tools/' + it.rel_path);
+          return `
+          <div class="list-row" onclick="openSkillRunbook('${escapeHtml(dispPath)}', '${escapeHtml(it.name)}', '${escapeHtml(dispPath)}')">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
               <strong style="font-size:12.5px;color:var(--accent);">${escapeHtml(it.name)}</strong>
-              <span class="badge badge-muted">${escapeHtml(it.repo)}</span>
+              <div style="display:flex;gap:5px;align-items:center;">
+                <span class="badge ${isBundled ? 'badge-ok' : 'badge-muted'}">${isBundled ? 'BUNDLED' : 'REPO'}</span>
+                <span class="badge badge-muted">${escapeHtml(it.repo)}</span>
+              </div>
             </div>
             <div style="font-size:11.5px;color:var(--text-secondary);">${escapeHtml((it.description || '').slice(0, 140))}</div>
           </div>
-        `).join('');
+          `;
+        }).join('');
       } catch (e) {
         list.innerHTML = `<div style="color:var(--danger);">${escapeHtml(e.message)}</div>`;
       }
     }
 
-    async function openSkillRunbook(relPath, name) {
+    async function openSkillRunbook(relPath, name, displayPath) {
+      const cleanPath = displayPath || (relPath.startsWith('../skills/') ? relPath.slice(3) : (relPath.startsWith('skills/') || relPath.startsWith('tools/') ? relPath : 'tools/' + relPath));
       document.getElementById('reader-skill-name').textContent = name || relPath;
-      document.getElementById('reader-skill-path').textContent = 'tools/' + relPath;
+      document.getElementById('reader-skill-path').textContent = cleanPath;
       const box = document.getElementById('reader-skill-content');
       box.textContent = 'Loading runbook...';
       try {
         const r = await fetch('/v1/skills/read?path=' + encodeURIComponent(relPath));
         const d = await r.json();
-        activeReaderSkill = { name: name || relPath, relPath, content: d.content || '' };
-        box.textContent = d.content || 'Empty file.';
+        if (d.display_path) {
+          document.getElementById('reader-skill-path').textContent = d.display_path;
+        }
+        activeReaderSkill = { name: name || relPath, relPath: d.display_path || cleanPath, content: d.content || '' };
+        box.textContent = d.content || d.detail || 'Empty file.';
       } catch (e) {
         box.textContent = 'Error loading skill: ' + e.message;
       }

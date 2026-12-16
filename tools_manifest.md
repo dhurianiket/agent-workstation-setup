@@ -1,10 +1,13 @@
-# Curated Tool Repositories Manifest (47 Repositories)
+# Curated Tool Repositories & Bundled Skills Manifest (47 Repos + 77 Bundled Skills)
 
-A unified catalog of all 47 curated GitHub repositories powering full-stack development, AI agent workflows, UI/UX engineering, modern web compliance, database/React mastery, and programmatic cinema across your machines. Automatically cloned and indexed into **749 indexed `SKILL.md` runbooks** (including `21` native sub-skills and `55` curated sub-skills across Antigravity, Claude Code, Codex, and `.agents`) by `python3 tools/setup_wizard.py` and `python3 tools/manage_tools.py sync`.
+A unified catalog of all **47 curated GitHub repositories** and **77 bundled first-party portable skills** powering full-stack development, AI agent workflows, live Exa/Tavily research, 9:16 Reels & 16:9 documentary production, Indian legal forensics, UI/UX engineering, modern web compliance, and programmatic cinema across your machines. Automatically cloned, registered, and indexed into **764 indexed `SKILL.md` runbooks** by `python3 tools/setup_wizard.py` and `python3 tools/manage_tools.py sync`.
 
 ```bash
-# Audit installation status across all 47 repos:
+# Audit installation status across all 47 repos & bundled skills:
 python3 tools/manage_tools.py audit
+
+# Harvest & sanitize newly created/updated local skills (~/.gemini/config/skills -> skills/):
+python3 tools/manage_tools.py sync-local-skills
 
 # Clone or update all 47 repositories in parallel & sync global skill symlinks:
 python3 tools/manage_tools.py sync
@@ -12,7 +15,7 @@ python3 tools/manage_tools.py sync
 # Parallel auto-fetch latest upstream updates across all 47 curated repositories:
 python3 tools/manage_tools.py fetch
 
-# Re-register all 47 repos + 21 native + 55 curated sub-skills globally across Antigravity, Claude & Codex:
+# Re-register all 47 repo skills + 77 bundled first-party skills globally (zero-duplication):
 python3 tools/manage_tools.py register-skills
 ```
 
@@ -67,3 +70,25 @@ All 47 repositories reside exclusively inside `tools/` (isolated from your perso
 | 45 | [**`supabase/agent-skills`**](https://github.com/supabase/agent-skills) | Supabase official agent skills for PostgreSQL schema design, Row Level Security (RLS), query/index optimization, Auth, and Edge Functions. | Installed (`tools/supabase-agent-skills`) |
 | 46 | [**`anthropics/skills`**](https://github.com/anthropics/skills) | Anthropic official agent skills suite covering Playwright `webapp-testing`, `mcp-builder`, `skill-creator`, `frontend-design`, `algorithmic-art`, and document skills (`pdf`, `docx`, `xlsx`, `pptx`). | Installed (`tools/anthropic-skills`) |
 | 47 | [**`remotion-dev/skills`**](https://github.com/remotion-dev/skills) | Remotion official programmatic React video engineering skills (`remotion-best-practices`, `remotion-captions`, `remotion-render`). | Installed (`tools/remotion-skills`) |
+
+---
+
+## Bundled First-Party & Custom Workstation Skills (`skills/` — 77 Portable Skills)
+
+All 77 skills stored in `skills/` are automatically sanitized for cross-PC portability (zero hardcoded machine paths or credentials) and auto-registered on any fresh Windows/macOS/Linux machine into `~/.gemini/config/plugins/antigravity-workstation/skills/` (skipping duplicates if a local override exists in `~/.gemini/config/skills/`).
+
+### Featured Custom & Newly Bundled Skills (`v4.2`)
+
+| Skill | Version / Scope | Purpose | Location |
+| :--- | :---: | :--- | :--- |
+| **`aegis-health-ai-reels-engine`** | `v3.1` (7 files) | Autonomous 9:16 Hindi-Hinglish edutainment Reels & Shorts engine with multi-engine deep fact-checking (Exa + Tavily + Serper + GitHub/PubMed/arXiv), Remotion feature cards, Google Flow ULTRA `Omni 1.2 Flash`, and multi-platform publishing. | `skills/aegis-health-ai-reels-engine/` |
+| **`cinematic-marathi-podcast-production`** | `v6.2` (2 files) | Natural-skin 1080p Marathi documentary & two-host podcast automation engine on Google Flow with Nano Banana 3 character sheets, Credit-Optimal Hybrid `10s / 15s` duration switching, 3-camera + B-Roll switching, and 4-gate QA. | `skills/cinematic-marathi-podcast-production/` |
+| **`build-with-exa`** | `v0.3.0` (14 files) | Canonical Exa neural web search, contents/highlights extraction, agentic search patterns, and `exa-cli` integration. | `skills/build-with-exa/` |
+| **`tavily-search`** / **`tavily-research`** / **`tavily-monitor`** | Suite (8 files) | Tavily real-time web search, primary-source URL extraction, deep multi-step research synthesis, and continuous web monitoring. | `skills/tavily-*/` |
+| **`cpp-presentation-generator`** | Full Suite (16 files) | Academic and technical `.pptx` slide-deck generator with layout rules, diagrams, and clean typography. | `skills/cpp-presentation-generator/` |
+| **`indian-legal-case-analyzer`** + 5 Legal Skills | 6-Skill Suite | Indian High Court/Supreme Court case analysis, Arbitration Act 1996 strategy, Copyright/Trademark IP litigation, BSA 2023 Sec 63 / Sec 65B digital forensics, red-team forensics, and CPC/Limitation procedural checks. | `skills/indian-*/` |
+| **`prp-context-engineering`** | 6 files | Product Requirement Prompt (PRP) framework for one-pass, high-accuracy AI implementation. | `skills/prp-context-engineering/` |
+| **`vibe-workflow-5-stage`** | 6 files | Structured 5-stage PRD → Architecture → Tech Design → Implementation → Verification MVP engineering workflow. | `skills/vibe-workflow-5-stage/` |
+| **`android-cli`** | 3 files | Android SDK, `sdkmanager`, `avdmanager`, emulator automation, and `adb` / `logcat` CLI workflows. | `skills/android-cli/` |
+
+In addition, `skills/` bundles 61 core engineering, SDLC, security, UI/UX, architecture, and curriculum skills (including `agent-orchestrator`, `workstation-auto-router`, `frontend-design`, `apple-design`, `supabase-postgres-best-practices`, `vercel-react-best-practices`, `cloudflare-security-audit`, `egm-*`, `remotion-*`, and `aie-*`) so every new installation is immediately productive out of the box.

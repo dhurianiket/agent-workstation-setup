@@ -1,17 +1,21 @@
 #!/usr/bin/env python3
 """
 agent_workstation_mcp.py
-Antigravity Autonomous Developer Workstation - Model Context Protocol (MCP) Server.
+Antigravity Autonomous Developer Workstation - Model Context Protocol (MCP) Server (v4.2).
 
-Exposes native tools for Cursor, Windsurf, Claude Code, and Antigravity:
+Exposes native tools & skill:// resources for Cursor, Windsurf, Claude Code, and Antigravity:
   - workstation_health: Gateway health, active models, latency.
   - workstation_spend: Real-time token metrics and USD budget guardrails.
   - workstation_orchestrate: Autonomous 5-tier task execution with AST sensors.
   - workstation_judge: Frontier critic consensus review on git diffs.
   - workstation_scan_secrets: GitGuardian (ggshield) zero-leakage secret audit.
-  - workstation_list_tools: Inspection and status of all curated tools.
+  - workstation_sync_graph / workstation_query_graph: Graphify AST knowledge graph tools.
+  - workstation_list_tools: Inspection and status of all curated repos & bundled skills.
   - workstation_complete: Live inference through the Unified AI Gateway (NVIDIA/Gemini/Bedrock/Ollama).
-  - workstation_auto_route_skills: Natural language tool & runbook routing.
+  - workstation_auto_route_skills: Natural language tool & runbook routing (47 repos + 77 bundled skills).
+  - workstation_read_skill: Read any bundled or repo SKILL.md runbook directly.
+  - workstation_sync_local_skills: Harvest & sanitize local skills into portable repo skills/.
+  - skill://{skill_name} (MCP Resource): Direct MCP-Skills convergence resource access.
 """
 
 import os
@@ -287,12 +291,48 @@ async def workstation_complete(
     except Exception as e:
         return f"[GATEWAY ERROR] Failed calling {target_model}: {e}"
 
+def _resolve_skill_file(skill_name: str) -> Optional[Path]:
+    """Safely resolves a skill name to its SKILL.md file across bundled, local, plugin, and repo directories."""
+    raw = skill_name.strip().strip("/")
+    if not raw or ".." in raw or "/" in raw or "\\" in raw:
+        return None
+
+    bundled_root = (WORKSPACE_DIR / "skills").resolve()
+    local_root = (Path.home() / ".gemini" / "config" / "skills").resolve()
+    plugin_root = (Path.home() / ".gemini" / "config" / "plugins" / "antigravity-workstation" / "skills").resolve()
+    tools_root = TOOLS_DIR.resolve()
+
+    for root in (bundled_root, local_root, plugin_root):
+        cand = (root / raw / "SKILL.md").resolve()
+        try:
+            if cand.is_relative_to(root) and cand.is_file():
+                return cand
+        except ValueError:
+            continue
+
+    # Fallback: search indexed skills by exact name or repo match
+    try:
+        if str(TOOLS_DIR) not in sys.path:
+            sys.path.insert(0, str(TOOLS_DIR))
+        import skill_router
+        target_low = raw.lower()
+        for entry in skill_router.build_or_load_skill_index():
+            if entry.get("name", "").lower() == target_low or entry.get("repo", "").lower() == target_low:
+                rel_p = str(entry.get("rel_path", "")).replace("\\", "/")
+                cand = (TOOLS_DIR / rel_p).resolve()
+                if (cand.is_relative_to(tools_root) or cand.is_relative_to(bundled_root)) and cand.is_file():
+                    return cand
+    except Exception:
+        return None
+    return None
+
+
 @mcp.tool()
 async def workstation_auto_route_skills(prompt: str) -> str:
     """
     Automatically match any natural-language user prompt (from any project on the laptop)
-    against the 32 installed repositories and 456+ indexed SKILL.md files without needing
-    to know the repository or skill names.
+    against the 47 installed repositories, 77 bundled first-party skills, and 760+ indexed
+    SKILL.md files without needing to know the repository or skill names.
     """
     router_py = TOOLS_DIR / "skill_router.py"
     if not router_py.exists():
@@ -305,6 +345,57 @@ async def workstation_auto_route_skills(prompt: str) -> str:
     stdout, stderr = await proc.communicate()
     out = stdout.decode("utf-8", errors="replace")
     return out if out.strip() else stderr.decode("utf-8", errors="replace")
+
+
+@mcp.tool()
+async def workstation_read_skill(skill_name: str) -> str:
+    """
+    Read the full SKILL.md runbook for any bundled workstation skill or indexed repository skill
+    (for example: 'aegis-health-ai-reels-engine', 'cinematic-marathi-podcast-production',
+    'build-with-exa', 'tavily-search', 'cpp-presentation-generator', 'indian-legal-case-analyzer').
+    """
+    path = _resolve_skill_file(skill_name)
+    if path is None:
+        return f"Skill '{skill_name}' not found. Run workstation_auto_route_skills to discover matching skill names."
+    try:
+        content = path.read_text(encoding="utf-8", errors="replace")[:32000]
+        return f"# Skill Source: {path}\n\n{content}"
+    except Exception as exc:
+        return f"Error reading skill '{skill_name}': {exc}"
+
+
+@mcp.tool()
+async def workstation_sync_local_skills() -> str:
+    """
+    Harvest newly created or updated skills from ~/.gemini/config/skills/ into the portable
+    workstation skills/ directory (with automatic path/PII sanitization), register zero-duplication
+    plugin skills, and rebuild the workstation skill index.
+    """
+    manage_py = TOOLS_DIR / "manage_tools.py"
+    if not manage_py.exists():
+        return "manage_tools.py not found in tools/."
+    proc = await asyncio.create_subprocess_exec(
+        sys.executable, str(manage_py), "sync-local-skills",
+        cwd=str(WORKSPACE_DIR),
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.PIPE,
+    )
+    stdout, stderr = await proc.communicate()
+    out = stdout.decode("utf-8", errors="replace").strip()
+    err = stderr.decode("utf-8", errors="replace").strip()
+    if proc.returncode != 0:
+        return f"[SKILL SYNC FAILED (code {proc.returncode})]\n{err}\n{out}"
+    return out or "[SKILL SYNC COMPLETE]"
+
+
+@mcp.resource("skill://{skill_name}")
+def skill_resource(skill_name: str) -> str:
+    """MCP Resource exposing any bundled or indexed workstation SKILL.md runbook as skill://<name>."""
+    path = _resolve_skill_file(skill_name)
+    if path is None:
+        return f"Skill '{skill_name}' not found in workstation skills index."
+    return path.read_text(encoding="utf-8", errors="replace")[:32000]
+
 
 if __name__ == "__main__":
     mcp.run()

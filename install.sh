@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Universal AI Agent Workstation Installer for macOS & Linux (v3.6)
+# Universal AI Agent Workstation Installer for macOS & Linux (v4.2)
 # Zero-friction 1-step setup — works via remote 1-liner OR inside a cloned repository:
 #   Remote: curl -fsSL https://raw.githubusercontent.com/dhurianiket/agent-workstation-setup/main/install.sh | bash
 #   Local : ./install.sh
@@ -25,14 +25,19 @@ fi
 
 if [ "$OS" = "Darwin" ]; then
     if command -v brew &>/dev/null; then
-        echo "[+] Ensuring Git, uv, and Ollama via Homebrew..."
-        brew install git uv ollama 2>/dev/null || true
+        echo "[+] Ensuring Git and uv via Homebrew (cloud-first mode; set INSTALL_OLLAMA=1 to install Ollama)..."
+        brew install git uv 2>/dev/null || true
+        if [ "${INSTALL_OLLAMA:-0}" = "1" ]; then
+            echo "[+] INSTALL_OLLAMA=1 detected — installing Ollama via Homebrew..."
+            brew install ollama 2>/dev/null || true
+        fi
     fi
 elif [ "$OS" = "Linux" ]; then
     if ! command -v git &>/dev/null && command -v apt-get &>/dev/null; then
         sudo apt-get update && sudo apt-get install -y git curl python3-venv || true
     fi
-    if ! command -v ollama &>/dev/null; then
+    if [ "${INSTALL_OLLAMA:-0}" = "1" ] && ! command -v ollama &>/dev/null; then
+        echo "[+] INSTALL_OLLAMA=1 detected — installing Ollama..."
         curl -fsSL https://ollama.com/install.sh | sh || true
     fi
 fi
@@ -86,8 +91,8 @@ else
     "$VENV_PY" -m pip install fastapi uvicorn boto3 pydantic requests "mcp<2" graphifyy ggshield
 fi
 
-# 5. Launch All-In-One Setup Wizard (prompts for API keys/AWS via /dev/tty, clones 32 repos, registers hooks/MCP, starts port 8000 daemon)
-echo "[5/5] Running All-In-One Setup Wizard (Hardware Detection + Personal API Keys + 32 Repos + Daemon)..."
+# 5. Launch All-In-One Setup Wizard (prompts for API keys/AWS via /dev/tty, clones 47 repos, bundles 77 skills, registers hooks/MCP, starts port 8000 daemon)
+echo "[5/5] Running All-In-One Setup Wizard (Hardware Detection + Personal API Keys + 47 Repos + 77 Bundled Skills + Daemon)..."
 "$VENV_PY" "$CANONICAL_REPO/tools/setup_wizard.py" "$@"
 
 mkdir -p "$HOME/.local/bin"

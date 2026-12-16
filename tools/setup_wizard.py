@@ -70,8 +70,13 @@ def ensure_python_venv_and_deps() -> None:
                     for tf in item.glob("*.py"):
                         if not tf.name.startswith("._"):
                             shutil.copy2(tf, dest / tf.name)
-                elif not dest.exists():
-                    shutil.copytree(item, dest, dirs_exist_ok=True)
+                elif item.name in ("skills", "rules", ".agents") or not dest.exists():
+                    shutil.copytree(
+                        item,
+                        dest,
+                        dirs_exist_ok=True,
+                        ignore=shutil.ignore_patterns("._*", "__pycache__", ".pytest_cache", ".DS_Store", "*.pyc"),
+                    )
             else:
                 shutil.copy2(item, dest)
         REPO_ROOT = central_repo
@@ -584,9 +589,9 @@ def configure_global_agent_integrations() -> None:
 
     (plugin_root / "plugin.json").write_text(json.dumps({
         "name": "antigravity-workstation",
-        "displayName": "Antigravity Autonomous Workstation & 32-Repo Skill Router",
-        "version": "3.5.0",
-        "description": "Global autonomous orchestration, 5-tier Smart Credit Guard, Graphify AST sync, GitGuardian secret shield, and automatic zero-name routing across 32 installed developer tool repositories."
+        "displayName": "Antigravity Autonomous Workstation & 47-Repo + Bundled Skill Router",
+        "version": "4.2.0",
+        "description": "Global autonomous orchestration, 5-tier Smart Credit Guard, Graphify AST sync, GitGuardian secret shield, and automatic zero-name routing across 47 curated developer repositories and 77 bundled first-party skills."
     }, indent=2), encoding="utf-8")
 
     (plugin_root / "mcp_config.json").write_text(json.dumps({
@@ -643,13 +648,13 @@ def configure_global_agent_integrations() -> None:
 These rules apply globally across **EVERY project and workspace** on this machine.
 
 ## 1. Mandatory Step 0: Automatic Request Routing & Telemetry Banner
-- On **EVERY** prompt in this chat, automatic 5-Tier Model Routing and 32-Repo Skill Routing are active via `PreInvocation` hook and `{router_py}`.
+- On **EVERY** prompt in this chat, automatic 5-Tier Model Routing and 47-Repo + Bundled Skill Routing are active via `PreInvocation` hook and `{router_py}`.
 - Always begin your response with a concise 1-line routing status banner:
   `> ⚡ **Auto-Router**: Tier = <tier> (<model>) | Auto Skill = <skill> | Activated Repos = <matched_repos> | Graphify AST = Synced`
 - Enforce Principal Engineer standards: **zero placeholders** (`# rest unchanged` / `// TODO` are forbidden), explicit type annotations, defensive error handling, and closed-loop verification (`py_compile` / `tsc` / tests) before completion.
 
-## 2. Zero-Name Automatic Repository & Skill Routing (32 Installed Repos)
-- All 32 curated repositories and **537+ indexed `SKILL.md` runbooks** are installed centrally at `{TOOLS_DIR}`.
+## 2. Zero-Name Automatic Repository & Skill Routing (47 Repos + 77 Bundled Skills)
+- All 47 curated repositories, 77 bundled first-party skills, and **760+ indexed `SKILL.md` runbooks** are installed centrally at `{TOOLS_DIR}` and `{REPO_ROOT / "skills"}`.
 - **The user NEVER needs to call out repository or skill names in any project.**
 - The workstation never installs its files into the user's personal or private project repositories.
 
@@ -664,9 +669,10 @@ name: workstation-auto-router
 description: >-
   Automatically routes any coding, UI/UX, Apple HIG design, web animation, Go (Golang),
   SEO/copywriting, security pentesting, architecture simplification, memory recall,
-  time-series forecasting, video/avatar, or multi-agent task to the 32 installed
-  workstation repositories and 537+ indexed SKILL.md runbooks without requiring the
-  user to name the repository or skill.
+  time-series forecasting, video/avatar, Aegis Health AI Reels, Exa/Tavily research,
+  academic PPTX decks, Indian legal forensics, PRP/Vibe workflows, Android CLI, or
+  multi-agent task to the 47 installed workstation repositories, 77 bundled skills, and
+  760+ indexed SKILL.md runbooks without requiring the user to name the repository or skill.
 ---
 
 # Workstation Zero-Name Skill & Repository Auto-Router
@@ -678,12 +684,26 @@ description: >-
 """
     (plugin_root / "skills" / "workstation-auto-router" / "SKILL.md").write_text(skill_md, encoding="utf-8")
 
-    # Bundle repository skills into ONE canonical plugin directory (avoid duplicating into ~/.gemini/config/skills)
+    # Bundle repository skills into ONE canonical plugin directory (zero-duplication: skip if user has local copy in ~/.gemini/config/skills)
     repo_skills_dir = REPO_ROOT / "skills"
+    global_skills_dir = HOME_DIR / ".gemini" / "config" / "skills"
     if repo_skills_dir.exists():
-        for sdir in repo_skills_dir.iterdir():
-            if sdir.is_dir() and not sdir.name.startswith((".", "_")):
-                shutil.copytree(sdir, plugin_root / "skills" / sdir.name, dirs_exist_ok=True)
+        for sdir in sorted(repo_skills_dir.iterdir()):
+            if not sdir.is_dir() or sdir.name.startswith((".", "_")):
+                continue
+            if not (sdir / "SKILL.md").exists():
+                continue
+            target_dir = plugin_root / "skills" / sdir.name
+            if (global_skills_dir / sdir.name / "SKILL.md").exists():
+                if target_dir.exists():
+                    shutil.rmtree(target_dir, ignore_errors=True)
+                continue
+            shutil.copytree(
+                sdir,
+                target_dir,
+                dirs_exist_ok=True,
+                ignore=shutil.ignore_patterns("._*", "__pycache__", ".pytest_cache", ".DS_Store", "*.pyc"),
+            )
 
     # Enable plugin in ~/.gemini/config/config.json
     cfg_path = HOME_DIR / ".gemini" / "config" / "config.json"

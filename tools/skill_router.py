@@ -319,6 +319,99 @@ DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
             "9router/skills/9router/SKILL.md",
             "ruflo/SKILL.md"
         ]
+    },
+    {
+        "domain": "Aegis Health AI 9:16 Reels & Short-Form Video Production",
+        "repos": ["aegis-health-ai-reels-engine", "remotion-skills", "build-with-exa", "tavily-search"],
+        "keywords": [
+            "aegis", "aegis health", "health reel", "health reels", "hinglish", "9:16",
+            "vertical reel", "instagram reel", "youtube shorts", "short-form", "reels engine",
+            "medical reel", "ayurveda reel", "health fact", "reel script"
+        ],
+        "priority_files": [
+            "../skills/aegis-health-ai-reels-engine/SKILL.md",
+            "../skills/build-with-exa/SKILL.md",
+            "../skills/tavily-search/SKILL.md"
+        ]
+    },
+    {
+        "domain": "Live Web Search, Deep Research & Web Monitoring (Exa & Tavily)",
+        "repos": ["build-with-exa", "tavily-search", "tavily-research", "tavily-monitor", "agent-reach"],
+        "keywords": [
+            "exa", "exa-cli", "tavily", "web search", "deep research", "fact check",
+            "fact checking", "fact-check", "web monitor", "monitor web", "search news",
+            "extract url", "site crawl", "neural search", "verify online"
+        ],
+        "priority_files": [
+            "../skills/build-with-exa/SKILL.md",
+            "../skills/tavily-search/SKILL.md",
+            "../skills/tavily-research/SKILL.md",
+            "../skills/tavily-monitor/SKILL.md"
+        ]
+    },
+    {
+        "domain": "Academic & Technical PowerPoint Presentation Engineering",
+        "repos": ["cpp-presentation-generator", "OpenMAIC", "anthropic-skills"],
+        "keywords": [
+            "pptx", "powerpoint", "presentation", "slide deck", "slides",
+            "thesis defense", "academic presentation", "deck generator",
+            "cpp presentation", "keynote"
+        ],
+        "priority_files": [
+            "../skills/cpp-presentation-generator/SKILL.md",
+            "OpenMAIC/README.md",
+            "anthropic-skills/skills/pptx/SKILL.md"
+        ]
+    },
+    {
+        "domain": "Indian Legal, Arbitration, IP & Digital Forensics Analysis",
+        "repos": [
+            "indian-legal-case-analyzer",
+            "indian-arbitration-strategy",
+            "indian-copyright-ip-litigation",
+            "indian-evidence-digital-forensics",
+            "indian-litigation-redteam-forensics",
+            "indian-procedural-limitation-toolkit"
+        ],
+        "keywords": [
+            "indian law", "supreme court", "high court", "arbitration", "section 65b",
+            "section 63", "bsa 2023", "cpc", "commercial courts", "limitation act",
+            "copyright act", "trademarks act", "petition", "judgment", "litigation",
+            "redteam forensics", "digital forensics", "court fee"
+        ],
+        "priority_files": [
+            "../skills/indian-legal-case-analyzer/SKILL.md",
+            "../skills/indian-arbitration-strategy/SKILL.md",
+            "../skills/indian-evidence-digital-forensics/SKILL.md",
+            "../skills/indian-copyright-ip-litigation/SKILL.md",
+            "../skills/indian-litigation-redteam-forensics/SKILL.md",
+            "../skills/indian-procedural-limitation-toolkit/SKILL.md"
+        ]
+    },
+    {
+        "domain": "PRP Context Engineering & 5-Stage Vibe MVP Workflow",
+        "repos": ["prp-context-engineering", "vibe-workflow-5-stage", "elephant-goldfish-model"],
+        "keywords": [
+            "prp", "product requirement prompt", "vibe coding", "vibe workflow",
+            "5-stage", "mvp workflow", "prd to mvp", "context engineering",
+            "one-pass implementation", "tech design"
+        ],
+        "priority_files": [
+            "../skills/prp-context-engineering/SKILL.md",
+            "../skills/vibe-workflow-5-stage/SKILL.md",
+            "elephant-goldfish-model/skills/egm-draft/SKILL.md"
+        ]
+    },
+    {
+        "domain": "Android CLI, Emulator & SDK Automation",
+        "repos": ["android-cli"],
+        "keywords": [
+            "android cli", "android emulator", "avd", "adb", "sdkmanager",
+            "avdmanager", "android sdk", "android studio", "apk", "logcat"
+        ],
+        "priority_files": [
+            "../skills/android-cli/SKILL.md"
+        ]
     }
 ]
 
@@ -366,6 +459,16 @@ def _extract_frontmatter_and_summary(md_path: Path) -> Dict[str, str]:
     }
 
 
+def _format_display_path(rel_path: str) -> str:
+    """Formats relative skill path cleanly without redundant tools/../skills prefixes."""
+    norm = str(rel_path).replace("\\", "/")
+    if norm.startswith("../skills/"):
+        return norm[3:]
+    if norm.startswith("skills/"):
+        return norm
+    return f"tools/{norm}"
+
+
 def _current_tools_repo_count() -> int:
     if not TOOLS_DIR.exists():
         return 0
@@ -375,12 +478,24 @@ def _current_tools_repo_count() -> int:
     )
 
 
+def _current_bundled_skill_count() -> int:
+    bundled = WORKSPACE_ROOT / "skills"
+    if not bundled.exists():
+        return 0
+    return sum(
+        1 for d in bundled.iterdir()
+        if d.is_dir() and not d.name.startswith((".", "_")) and (d / "SKILL.md").exists()
+    )
+
+
 def build_or_load_skill_index(force_rebuild: bool = False) -> List[Dict[str, str]]:
     """
-    Builds or loads a fast cached index of all indexed SKILL.md files across curated tool repos in tools/.
-    Completes in <1ms when in-memory cached and auto-invalidates when tool directories change.
+    Builds or loads a fast cached index of all indexed SKILL.md files across curated tool repos in tools/
+    and bundled first-party skills in skills/.
+    Completes in <1ms when in-memory cached and auto-invalidates when tool or bundled skill directories change.
     """
     repo_count = _current_tools_repo_count()
+    bundled_count = _current_bundled_skill_count()
     if not force_rebuild and SKILL_INDEX_CACHE.exists():
         try:
             cache_stat = SKILL_INDEX_CACHE.stat()
@@ -390,15 +505,18 @@ def build_or_load_skill_index(force_rebuild: bool = False) -> List[Dict[str, str
                     _MEM_INDEX_CACHE["entries"] is not None
                     and _MEM_INDEX_CACHE["mtime"] == cache_stat.st_mtime
                     and _MEM_INDEX_CACHE["repo_count"] == repo_count
+                    and _MEM_INDEX_CACHE.get("bundled_count") == bundled_count
                 ):
                     return _MEM_INDEX_CACHE["entries"]
 
                 entries_disk = json.loads(SKILL_INDEX_CACHE.read_text(encoding="utf-8"))
                 indexed_repos = {e.get("repo") for e in entries_disk if not str(e.get("rel_path", "")).startswith("../")}
-                if abs(len(indexed_repos) - repo_count) <= 2:
+                indexed_bundled = sum(1 for e in entries_disk if str(e.get("rel_path", "")).startswith("../skills/"))
+                if abs(len(indexed_repos) - repo_count) <= 2 and indexed_bundled == bundled_count:
                     _MEM_INDEX_CACHE["entries"] = entries_disk
                     _MEM_INDEX_CACHE["mtime"] = cache_stat.st_mtime
                     _MEM_INDEX_CACHE["repo_count"] = repo_count
+                    _MEM_INDEX_CACHE["bundled_count"] = bundled_count
                     return entries_disk
         except Exception:
             pass
@@ -469,6 +587,7 @@ def build_or_load_skill_index(force_rebuild: bool = False) -> List[Dict[str, str
         _MEM_INDEX_CACHE["entries"] = entries
         _MEM_INDEX_CACHE["mtime"] = SKILL_INDEX_CACHE.stat().st_mtime
         _MEM_INDEX_CACHE["repo_count"] = repo_count
+        _MEM_INDEX_CACHE["bundled_count"] = bundled_count
     except Exception:
         pass
     return entries
@@ -512,19 +631,21 @@ def auto_route_domain_tools(task: str, max_skills: int = 3, max_chars: int = 160
     for rule in matched_rules:
         matched_domains.append(rule["domain"])
         for r in rule["repos"]:
-            if r not in matched_repos and (TOOLS_DIR / r).exists():
+            if r not in matched_repos and (
+                (TOOLS_DIR / r).exists() or (WORKSPACE_ROOT / "skills" / r).exists()
+            ):
                 matched_repos.append(r)
 
     # First pass: pick top priority file from each matched domain
     for rule in matched_rules:
         for rel_f in rule["priority_files"]:
-            full_f = TOOLS_DIR / rel_f
+            full_f = (TOOLS_DIR / rel_f).resolve()
             if full_f.exists() and rel_f not in matched_skills and len(matched_skills) < max_skills:
                 meta = _extract_frontmatter_and_summary(full_f)
                 matched_skills.append(rel_f)
                 matched_skill_names.append(meta.get("name") or full_f.parent.name)
                 selected_excerpts.append(
-                    f"### [{meta['name']}] (from `tools/{rel_f}`)\n{meta['excerpt'][:480]}"
+                    f"### [{meta['name']}] (from `{_format_display_path(rel_f)}`)\n{meta['excerpt'][:480]}"
                 )
                 break
 
@@ -532,13 +653,13 @@ def auto_route_domain_tools(task: str, max_skills: int = 3, max_chars: int = 160
     if len(matched_skills) < max_skills:
         for rule in matched_rules:
             for rel_f in rule["priority_files"]:
-                full_f = TOOLS_DIR / rel_f
+                full_f = (TOOLS_DIR / rel_f).resolve()
                 if full_f.exists() and rel_f not in matched_skills and len(matched_skills) < max_skills:
                     meta = _extract_frontmatter_and_summary(full_f)
                     matched_skills.append(rel_f)
                     matched_skill_names.append(meta.get("name") or full_f.parent.name)
                     selected_excerpts.append(
-                        f"### [{meta['name']}] (from `tools/{rel_f}`)\n{meta['excerpt'][:480]}"
+                        f"### [{meta['name']}] (from `{_format_display_path(rel_f)}`)\n{meta['excerpt'][:480]}"
                     )
 
     # 2. Dynamic Whole-Word Scoring across indexed SKILL.md ONLY if no strong domain rule already filled slots
@@ -598,7 +719,7 @@ def auto_route_domain_tools(task: str, max_skills: int = 3, max_chars: int = 160
                 if winner["repo"] not in matched_repos:
                     matched_repos.append(winner["repo"])
                 selected_excerpts.append(
-                    f"### [{winner['name']}] (from `tools/{winner['rel_path']}`)\n{winner['excerpt'][:450]}"
+                    f"### [{winner['name']}] (from `{_format_display_path(winner['rel_path'])}`)\n{winner['excerpt'][:450]}"
                 )
 
     if not matched_skills and not matched_repos:
@@ -614,8 +735,9 @@ def auto_route_domain_tools(task: str, max_skills: int = 3, max_chars: int = 160
     matched_skill_abs_paths: List[str] = []
     plugin_skills_root = Path.home() / ".gemini" / "config" / "plugins" / "antigravity-workstation" / "skills"
     global_skills_root = Path.home() / ".gemini" / "config" / "skills"
+    bundled_skills_root = WORKSPACE_ROOT / "skills"
     for r in matched_repos[:3]:
-        for base_root in (plugin_skills_root, global_skills_root):
+        for base_root in (plugin_skills_root, global_skills_root, bundled_skills_root):
             cand = base_root / r / "SKILL.md"
             if cand.exists():
                 resolved = str(cand.resolve())

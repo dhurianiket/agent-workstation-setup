@@ -8,6 +8,7 @@ Automated Manager, Skill Registrar & Auditor for Master AI Developer Tools.
    and `.agents/skills/` so Antigravity IDE natively discovers and activates all 32 repos.
 """
 
+import json
 import os
 import re
 import sys
@@ -512,13 +513,238 @@ def register_curated_subskills(extra_skill_roots: List[Path] = None) -> int:
     return registered
 
 
-PERSONAL_REPOS: List[Tuple[str, str, Path]] = [
-    ("Aegis-health-ai-", "https://github.com/dhurianiket/Aegis-health-ai-", Path("E:/Aegis-health-ai-")),
-    ("chate-prep-plus", "https://github.com/dhurianiket/chate-prep-plus", Path("C:/Users/dhuri/Downloads/antigravity ai workspace/CHATE PREP PLUS")),
-    ("aniket-living-cv", "https://github.com/dhurianiket/aniket-living-cv", Path("E:/aniket-living-cv")),
-    ("case-management-system", "https://github.com/dhurianiket/case-management-system", Path("C:/Users/dhuri/Downloads/case-management-system")),
-    ("agent-workstation-setup", "https://github.com/dhurianiket/agent-workstation-setup", REPO_ROOT / "agent-workstation-setup"),
-]
+def _load_extra_repos_from_env() -> List[Tuple[str, str, Path]]:
+    """Optional opt-in extra repos via WORKSTATION_EXTRA_REPOS JSON env var (never hardcoded in git)."""
+    raw = os.environ.get("WORKSTATION_EXTRA_REPOS", "").strip()
+    if not raw:
+        return []
+    out: List[Tuple[str, str, Path]] = []
+    try:
+        items = json.loads(raw)
+        if isinstance(items, list):
+            for entry in items:
+                if isinstance(entry, dict) and entry.get("name") and entry.get("url") and entry.get("path"):
+                    out.append((str(entry["name"]), str(entry["url"]), Path(os.path.expanduser(str(entry["path"])))))
+    except Exception:
+        pass
+    return out
+
+
+def sanitize_skill_text_for_portability(text: str, is_python: bool = False) -> str:
+    """
+    Rewrites machine-specific absolute paths and personal email literals into portable
+    cross-platform environment/Path expressions so bundled skills work on any Windows,
+    macOS, or Linux PC and never leak personal paths to public git repositories.
+    """
+    out = text
+    if is_python:
+        needs_shutil = False
+
+        if re.search(r'FFMPEG_BIN\s*=\s*["\']/[^"\']+/ffmpeg["\']', out):
+            out = re.sub(
+                r'FFMPEG_BIN\s*=\s*["\']/[^"\']+/ffmpeg["\']',
+                'FFMPEG_BIN = os.environ.get("FFMPEG_BIN") or shutil.which("ffmpeg") or (os.path.expanduser("~/.miniforge_ssd_link/bin/ffmpeg") if os.path.exists(os.path.expanduser("~/.miniforge_ssd_link/bin/ffmpeg")) else "ffmpeg")',
+                out,
+            )
+            needs_shutil = True
+
+        if re.search(r'FFPROBE_BIN\s*=\s*["\']/[^"\']+/ffprobe["\']', out):
+            out = re.sub(
+                r'FFPROBE_BIN\s*=\s*["\']/[^"\']+/ffprobe["\']',
+                'FFPROBE_BIN = os.environ.get("FFPROBE_BIN") or shutil.which("ffprobe") or (os.path.expanduser("~/.miniforge_ssd_link/bin/ffprobe") if os.path.exists(os.path.expanduser("~/.miniforge_ssd_link/bin/ffprobe")) else "ffprobe")',
+                out,
+            )
+            needs_shutil = True
+
+        out = re.sub(
+            r'PY_BIN\s*=\s*["\']/[^"\']+/python3?["\']',
+            'PY_BIN = os.environ.get("PYTHON_BIN") or (os.path.expanduser("~/.miniforge_ssd_link/bin/python3") if os.path.exists(os.path.expanduser("~/.miniforge_ssd_link/bin/python3")) else sys.executable)',
+            out,
+        )
+        out = re.sub(
+            r'SKILL_SCRIPTS\s*=\s*["\']/[^"\']+/scripts["\']',
+            'SKILL_SCRIPTS = os.path.dirname(os.path.abspath(__file__))',
+            out,
+        )
+        out = re.sub(
+            r'STUDIO_ROOT\s*=\s*["\']/Volumes/[^"\']+["\']',
+            'STUDIO_ROOT = os.environ.get("AEGIS_REELS_STUDIO", os.path.abspath("./aegis-reels-studio"))',
+            out,
+        )
+        out = re.sub(
+            r'["\']/Volumes/[^"\']*aegis-reels-studio["\']',
+            'os.path.abspath("./aegis-reels-studio")',
+            out,
+        )
+        out = re.sub(
+            r'["\']/Volumes/[^"\']*Aegis-health-ai-?["\']',
+            'os.path.abspath("./aegis-health-ai")',
+            out,
+        )
+        out = re.sub(
+            r'["\']/Volumes/[^"\']*script-\d+["\']',
+            'os.path.abspath("./episode-output")',
+            out,
+        )
+        out = re.sub(
+            r'glob\.glob\(["\']/Users/[^/]+/Downloads/\*\.mp4["\']\)',
+            'glob.glob(os.path.join(os.path.expanduser(os.environ.get("DOWNLOADS_DIR", "~/Downloads")), "*.mp4"))',
+            out,
+        )
+        out = re.sub(
+            r"f'/Users/[^']+/python3 '\s*\n\s*f'/Users/[^']+/publish_reel_multiplatform\.py '",
+            'f\'{sys.executable} "{os.path.abspath(__file__)}" \'',
+            out,
+        )
+        out = re.sub(
+            r'EXPECTED_FLOW_EMAIL\s*=\s*os\.environ\.get\("AEGIS_FLOW_EMAIL",\s*"[^"]+@gmail\.com"\)',
+            'EXPECTED_FLOW_EMAIL = os.environ.get("AEGIS_FLOW_EMAIL", os.environ.get("FLOW_ACCOUNT_EMAIL", ""))',
+            out,
+        )
+        out = re.sub(r'[A-Za-z0-9._%+-]+@gmail\.com', '<your-google-ultra-account>', out)
+        out = re.sub(r'/Users/[A-Za-z0-9._-]+/', '~/', out)
+        out = re.sub(r'/Volumes/[^/"\'\s`]+', '$STUDIO_VOLUME', out)
+
+        if needs_shutil and not re.search(r'^\s*import shutil\b', out, re.MULTILINE):
+            if re.search(r'^\s*import os\b', out, re.MULTILINE):
+                out = re.sub(r'^(\s*import os\b[^\n]*\n)', r'\1import shutil\n', out, count=1, flags=re.MULTILINE)
+            else:
+                out = "import shutil\n" + out
+        return out
+
+    # Markdown / JSON / Shell portability cleanup
+    out = re.sub(r'/Users/[^/\s`"]+/\.miniforge_ssd_link/bin/python3?', 'python3', out)
+    out = re.sub(r'/Users/[^/\s`"]+/\.gemini/config/skills/', '~/.gemini/config/plugins/antigravity-workstation/skills/', out)
+    out = re.sub(r'/Users/[^/\s`"]+/\.agent-workstation/', '~/.agent-workstation/', out)
+    out = re.sub(r'/Users/[^/\s`"]+/Downloads/', '~/Downloads/', out)
+    out = re.sub(r'/Users/[^/\s`"]+/', '~/', out)
+    out = re.sub(
+        r'/Volumes/[^`\n)]+/flow_1080p_2shot_production_engine\.py',
+        'skills/cinematic-marathi-podcast-production/scripts/flow_1080p_2shot_production_engine.py',
+        out,
+    )
+    out = re.sub(r'/Volumes/[^`\n)]+/script-X/', '$EPISODE_DIR/', out)
+    out = re.sub(r'/Volumes/[^`\n)]+/male host pic\s*', '$HOST_REF_DIR', out)
+    out = re.sub(r'/Volumes/[^/\s`"\')]+', '$STUDIO_VOLUME', out)
+    out = re.sub(r'[A-Za-z0-9._%+-]+@gmail\.com', '<your-google-ultra-account>', out)
+    return out
+
+
+def harvest_local_skills_to_repo(source_dirs: Optional[List[Path]] = None) -> Dict[str, Any]:
+    """
+    Syncs newly created or updated local skills from ~/.gemini/config/skills/ into
+    <REPO_ROOT>/skills/ with cross-PC portability sanitization, excludes caches/AppleDouble
+    junk, and mirrors into ~/.agent-workstation/repo/skills/ so every skill travels with Git.
+    """
+    home = Path.home()
+    if source_dirs is None:
+        source_dirs = [home / ".gemini" / "config" / "skills"]
+
+    repo_skills_dir = REPO_ROOT / "skills"
+    repo_skills_dir.mkdir(parents=True, exist_ok=True)
+    ignore_fn = shutil.ignore_patterns("._*", "__pycache__", ".pytest_cache", ".DS_Store", "*.pyc", "*.pyo")
+    text_exts = {".py", ".md", ".json", ".sh", ".txt", ".yml", ".yaml", ".toml"}
+
+    added: List[str] = []
+    updated: List[str] = []
+    skipped: List[str] = []
+
+    for src_root in source_dirs:
+        if not src_root.exists() or not src_root.is_dir():
+            continue
+        for skill_dir in sorted(src_root.iterdir()):
+            if not skill_dir.is_dir() or skill_dir.name.startswith((".", "_")):
+                continue
+            if not (skill_dir / "SKILL.md").exists():
+                continue
+
+            dest_dir = repo_skills_dir / skill_dir.name
+            existed = dest_dir.exists()
+            if existed:
+                # Clear stale caches inside destination before syncing fresh files
+                for cache_d in list(dest_dir.rglob("__pycache__")) + list(dest_dir.rglob(".pytest_cache")):
+                    if cache_d.is_dir():
+                        shutil.rmtree(cache_d, ignore_errors=True)
+
+            shutil.copytree(skill_dir, dest_dir, dirs_exist_ok=True, ignore=ignore_fn)
+
+            # Sanitize all copied text files inside REPO_ROOT/skills/<skill_name> (never modifies source)
+            for fpath in dest_dir.rglob("*"):
+                if not fpath.is_file() or fpath.name.startswith("._"):
+                    continue
+                if fpath.suffix.lower() in text_exts:
+                    try:
+                        raw = fpath.read_text(encoding="utf-8", errors="replace")
+                        cleaned = sanitize_skill_text_for_portability(raw, is_python=(fpath.suffix.lower() == ".py"))
+                        if cleaned != raw:
+                            fpath.write_text(cleaned, encoding="utf-8")
+                    except Exception:
+                        continue
+
+            if existed:
+                updated.append(skill_dir.name)
+            else:
+                added.append(skill_dir.name)
+
+    # Mirror REPO_ROOT/skills -> ~/.agent-workstation/repo/skills when running from another path
+    central_skills = home / ".agent-workstation" / "repo" / "skills"
+    if (home / ".agent-workstation" / "repo").exists() and central_skills.resolve() != repo_skills_dir.resolve():
+        shutil.copytree(repo_skills_dir, central_skills, dirs_exist_ok=True, ignore=ignore_fn)
+
+    total_bundled = sum(
+        1 for d in repo_skills_dir.iterdir()
+        if d.is_dir() and not d.name.startswith((".", "_")) and (d / "SKILL.md").exists()
+    )
+    print(
+        f"  [OK] Harvested local skills -> {repo_skills_dir}: "
+        f"{len(added)} added, {len(updated)} updated, {total_bundled} total bundled skills."
+    )
+    return {
+        "added": added,
+        "updated": updated,
+        "skipped": skipped,
+        "total_bundled": total_bundled,
+    }
+
+
+def register_bundled_first_party_skills() -> int:
+    """
+    Installs all bundled first-party skills from <REPO_ROOT>/skills/ into the canonical
+    Antigravity plugin skill directory (and Claude/Codex if present) so fresh PC installs
+    automatically list every custom skill created here.
+    Skips plugin-dir copy when ~/.gemini/config/skills/<name>/SKILL.md already exists on
+    the authoring machine so Antigravity never shows duplicate entries.
+    """
+    home = Path.home()
+    repo_skills_dir = REPO_ROOT / "skills"
+    if not repo_skills_dir.exists():
+        return 0
+
+    plugin_skills_dir = home / ".gemini" / "config" / "plugins" / "antigravity-workstation" / "skills"
+    global_skills_dir = home / ".gemini" / "config" / "skills"
+    plugin_skills_dir.mkdir(parents=True, exist_ok=True)
+    optional_roots = [r for r in (home / ".claude" / "skills", home / ".codex" / "skills") if r.parent.exists()]
+    for r in optional_roots:
+        r.mkdir(parents=True, exist_ok=True)
+
+    ignore_fn = shutil.ignore_patterns("._*", "__pycache__", ".pytest_cache", ".DS_Store", "*.pyc", "*.pyo")
+    registered = 0
+
+    for sdir in sorted(repo_skills_dir.iterdir()):
+        if not sdir.is_dir() or sdir.name.startswith((".", "_")):
+            continue
+        if not (sdir / "SKILL.md").exists():
+            continue
+
+        # Only copy into plugin skills if the host doesn't already have an authoring copy in ~/.gemini/config/skills
+        if not (global_skills_dir / sdir.name / "SKILL.md").exists():
+            shutil.copytree(sdir, plugin_skills_dir / sdir.name, dirs_exist_ok=True, ignore=ignore_fn)
+        for opt_root in optional_roots:
+            shutil.copytree(sdir, opt_root / sdir.name, dirs_exist_ok=True, ignore=ignore_fn)
+        registered += 1
+
+    print(f"  [OK] Registered {registered} bundled first-party workstation skills (zero-duplication mode).")
+    return registered
 
 
 def _fetch_or_clone_single_repo(name: str, url: str, target_path: Optional[Path] = None) -> Tuple[str, str, str]:
@@ -559,7 +785,7 @@ def fetch_all_repositories(repo_names: Optional[List[str]] = None, parallel_work
     plus personal ecosystem repositories in parallel. If repo_names is specified, only fetches those.
     """
     all_targets = [(name, url, TOOLS_DIR / name) for name, url in CURATED_REPOS]
-    for name, url, p in PERSONAL_REPOS:
+    for name, url, p in _load_extra_repos_from_env():
         if p.exists():
             all_targets.append((name, url, p))
 
@@ -595,6 +821,7 @@ def fetch_all_repositories(repo_names: Optional[List[str]] = None, parallel_work
 
     register_all_32_repo_skills()
     register_curated_subskills()
+    register_bundled_first_party_skills()
 
 
 def clone_missing_tools() -> None:
@@ -635,6 +862,7 @@ def clone_missing_tools() -> None:
     print("-" * 65)
     register_all_32_repo_skills()
     register_curated_subskills()
+    register_bundled_first_party_skills()
 
 
 def audit_tools() -> None:
@@ -675,6 +903,18 @@ if __name__ == "__main__":
     elif action == "register-skills":
         register_all_32_repo_skills()
         register_curated_subskills()
+        register_bundled_first_party_skills()
+    elif action in ("sync-local-skills", "harvest"):
+        harvest_local_skills_to_repo()
+        register_bundled_first_party_skills()
+        try:
+            if str(TOOLS_DIR) not in sys.path:
+                sys.path.insert(0, str(TOOLS_DIR))
+            import skill_router
+            idx = skill_router.build_or_load_skill_index(force_rebuild=True)
+            print(f"  [OK] Rebuilt workstation skill index: {len(idx)} total indexed skills.")
+        except Exception as exc:
+            print(f"  [WARN] Could not rebuild skill index: {exc}")
     elif action in ("fetch", "auto-fetch", "pull"):
         repo_filter = sys.argv[2:] if len(sys.argv) > 2 else None
         fetch_all_repositories(repo_names=repo_filter)

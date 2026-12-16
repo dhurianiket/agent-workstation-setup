@@ -4,14 +4,15 @@ This document provides the foundational, high-fidelity context for any AI coding
 
 ---
 
-## 1. System Architecture & Gateway
+## 1. System Architecture & Gateway (`v4.2`)
 
 * **Unified Local AI API Gateway**: `http://127.0.0.1:8000/v1`
-  * OpenAI-compatible `/v1/chat/completions` (with `model="auto"` and SSE streaming) & `/v1/models`.
-  * **Interactive Web Dashboard**: `http://127.0.0.1:8000/dashboard` (real-time telemetry, model latencies, token spend, 1-click Graphify AST viewer).
+  * OpenAI-compatible `/v1/chat/completions` (with `model="auto"`, SSE streaming, optional `inject_skills`, and 5-minute provider circuit breakers) & `/v1/models`.
+  * **Interactive Control Center (`dashboard_ui.html`)**: `http://127.0.0.1:8000/dashboard` (5-tab workbench: AI Chat, Registered Workspaces & Ops Runner, Bundled & Repo Skills Browser + 1-click Local Skill Sync, UI Sandbox, and Mac/Provider/Spend Diagnostics).
   * **Interactive Graphify AST Viewer**: `http://127.0.0.1:8000/graphify` & `/graphify/report`.
-  * **Hardware-Adaptive Local GPU Daemon**: Ollama (`http://127.0.0.1:11434`) running hardware-matched models (`llama3.2:1b`, `qwen2.5-coder:7b/14b/32b`) on Apple Metal, NVIDIA CUDA, or AMD Vulkan (**$0.00 / free**).
-  * **Bring Your Own Keys (BYOK) & AWS Bedrock**: Native 5-tier fallback across OpenRouter, NVIDIA NIM, DeepSeek, Groq, OpenAI, and optional AWS Bedrock (`$AWS_PROFILE`).
+  * **Cloud-First Tier 1 & Opt-In Ollama**: `OLLAMA_ENABLED=false` by default on ≤ 8 GB RAM machines (`0 MB` local RAM, routing Tier 1 to `$0.00` NVIDIA NIM cloud); optional hardware-adaptive Ollama (`http://127.0.0.1:11434`) toggleable in 1 click via `/v1/system/ollama` or `INSTALL_OLLAMA=1`.
+  * **Bring Your Own Keys (BYOK) & AWS Bedrock**: Native 5-tier fallback across NVIDIA NIM, AWS Bedrock (`$AWS_PROFILE`), Google Gemini, OpenRouter, DeepSeek, Groq, and OpenAI.
+  * **FastMCP Server (`agent_workstation_mcp.py`)**: Exposes **11 MCP tools** (including `workstation_read_skill` and `workstation_sync_local_skills`) plus **`skill://{skill_name}` MCP resources** for native skill access from any MCP client.
 
 ---
 
@@ -59,16 +60,18 @@ When orchestrating multi-step workflows or autonomous browser/desktop actions, l
 
 ---
 
-## 5. Master Curated Tools Index (32 Curated Tools & 456+ Skills)
+## 5. Master Curated Tools & Bundled Skills Index (47 Repos + 77 Bundled Skills = 764 Runbooks)
 
-All 32 repositories in `tools/` are automatically cloned and indexed by `python tools/setup_wizard.py`:
-* **Harnesses**: `9router`, `ruflo`, `openclaude`, `jcode`, `agent-reach`, `agentmemory`, `hindsight`, `OpenDots`, `radiant`
-* **Media & Video**: `auto-editor`, `open-higgsfield`, `higgsfield-video`, `LongCat-Video`, `bible-strong-avatar-lab`
-* **UI/UX & Design**: `graphify`, `archify`, `ui-ux-pro-max-skill`, `emilkowalski-skills`, `dickwu-apple-design-skill`, `open-design`, `pretext`, `reimagine-it`, `hairline`
-* **Security & Research**: `strix`, `open-seo`, `rea`, `timesfm`, `scientific-agent-skills`, `OpenMAIC`, `minimind`, `RuView`, `gods-eye-view`, `go-modern-guidelines`
+All **47 curated repositories** in `tools/` and **77 portable bundled skills** in `skills/` are automatically synced, registered (zero-duplication mode), and indexed by `python3 tools/setup_wizard.py` and `python3 tools/manage_tools.py`:
+* **Custom & Production Bundled Skills (`skills/`)**: `aegis-health-ai-reels-engine` (`v3.1`), `cinematic-marathi-podcast-production` (`v6.2`), `build-with-exa` (`v0.3.0`), `tavily-search`, `tavily-research`, `tavily-monitor`, `cpp-presentation-generator`, 6 Indian Legal/Forensics skills (`indian-*`), `prp-context-engineering`, `vibe-workflow-5-stage`, `android-cli`, plus 61 core SDLC/UI/security skills.
+* **Harnesses & Spec Workflows (`tools/`)**: `9router`, `ruflo`, `openclaude`, `jcode`, `agent-reach`, `agentmemory`, `hindsight`, `OpenDots`, `radiant`, `agent-skills`, `anthropic-skills`, `elephant-goldfish-model`, `context7`, `ai-engineering-from-scratch`, `TradingAgents`.
+* **Media, Video & Code Cinema (`tools/`)**: `lemo-opuscar`, `remotion-skills`, `open-higgsfield`, `higgsfield-video`, `LongCat-Video`, `bible-strong-avatar-lab`.
+* **Modern Web, UI/UX, Data & AST (`tools/`)**: `modern-web-guidance`, `vercel-agent-skills`, `supabase-agent-skills`, `magic-mcp`, `graphify`, `archify`, `ui-ux-pro-max-skill`, `emilkowalski-skills`, `dickwu-apple-design-skill`, `open-design`, `pretext`, `reimagine-it`, `hairline`.
+* **Security, Research, Science & Go (`tools/`)**: `strix`, `cloudflare-security-audit-skill`, `scrapling`, `open-seo`, `rea`, `timesfm`, `scientific-agent-skills`, `OpenMAIC`, `minimind`, `RuView`, `gods-eye-view`, `go-modern-guidelines`, `MiroFish`.
 
-Tool verification & zero-name skill router commands:
+Tool verification, cross-PC local skill harvesting, and zero-name skill router commands:
 ```bash
-python tools/manage_tools.py audit
-python tools/skill_router.py "<any task description>"
+python3 tools/manage_tools.py audit
+python3 tools/manage_tools.py sync-local-skills
+python3 tools/skill_router.py "<any task description>"
 ```

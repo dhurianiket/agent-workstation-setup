@@ -1,0 +1,88 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "CPPPipelineState",
+  "description": "State tracking schema for the 5-stage gated CPP Presentation Generator pipeline",
+  "type": "object",
+  "required": [
+    "chapter_id",
+    "chapter_number",
+    "chapter_title",
+    "subject",
+    "current_stage",
+    "stage_status",
+    "gate_decisions"
+  ],
+  "properties": {
+    "chapter_id": {
+      "type": "string",
+      "description": "Unique identifier, e.g., CPP_SCI01_CHAP06_REFRACTION"
+    },
+    "chapter_number": {
+      "type": ["integer", "string"]
+    },
+    "chapter_title": {
+      "type": "string"
+    },
+    "subject": {
+      "type": "string",
+      "default": "SCIENCE"
+    },
+    "standard": {
+      "type": "string",
+      "default": "STD 10 SSC"
+    },
+    "source_documents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "filename": { "type": "string" },
+          "type": { "type": "string", "enum": ["textbook_pdf", "teacher_notes", "syllabus_text"] },
+          "page_range": { "type": "string" },
+          "sha256": { "type": "string" }
+        }
+      }
+    },
+    "current_stage": {
+      "type": "string",
+      "enum": [
+        "STAGE_1_EXTRACTION_AND_SKELETON",
+        "GATE_1_SKELETON_APPROVAL",
+        "STAGE_2_VISUAL_SPECIFICATION",
+        "STAGE_3_VISUAL_AUDIT",
+        "GATE_2_ASSET_APPROVAL",
+        "STAGE_4_PPTX_CONSTRUCTION",
+        "STAGE_5_RENDER_AND_QA",
+        "COMPLETED"
+      ]
+    },
+    "stage_status": {
+      "type": "string",
+      "enum": ["NOT_STARTED", "IN_PROGRESS", "AWAITING_APPROVAL", "APPROVED", "FAILED"]
+    },
+    "gate_decisions": {
+      "type": "object",
+      "properties": {
+        "gate_1_skeleton_approved": { "type": "boolean", "default": false },
+        "gate_1_approval_timestamp": { "type": ["string", "null"] },
+        "gate_2_assets_approved": { "type": "boolean", "default": false },
+        "gate_2_approval_timestamp": { "type": ["string", "null"] }
+      }
+    },
+    "slide_budget": {
+      "type": "integer",
+      "description": "Total proposed slides (typically 18 to 28)"
+    },
+    "artifacts": {
+      "type": "object",
+      "properties": {
+        "skeleton_table_path": { "type": "string" },
+        "visual_specs_path": { "type": "string" },
+        "asset_manifest_path": { "type": "string" },
+        "pptx_path": { "type": "string" },
+        "pdf_path": { "type": "string" },
+        "qa_report_path": { "type": "string" }
+      }
+    }
+  }
+}

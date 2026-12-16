@@ -1,6 +1,6 @@
 """
-Laptop Unified AI Agent & Model API Server (v4.0 — Cloud-First, Mac-Optimized Control Center)
-=============================================================================================
+Laptop Unified AI Agent & Model API Server (v4.2 — Cloud-First, Cross-PC Skill & MCP Control Center)
+====================================================================================================
 Key capabilities:
 - Multi-Provider BYOK + AWS Bedrock Gateway:
     * NVIDIA NIM Developer Free Tier ($0.00 — zero local RAM usage)
@@ -53,7 +53,7 @@ _env_path = _REPO_DIR / ".env"
 if _env_path.exists():
     load_dotenv(_env_path)
 
-app = FastAPI(title="Antigravity Autonomous Workstation Gateway", version="4.0.0")
+app = FastAPI(title="Antigravity Autonomous Workstation Gateway", version="4.2.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -892,12 +892,13 @@ def root(req: Request):
         return dashboard()
     return {
         "status": "online",
-        "version": "4.0.0",
+        "version": "4.2.0",
         "description": "Antigravity Autonomous Workstation Unified AI Gateway & Control Center",
         "ollama_enabled": is_ollama_enabled(),
         "endpoints": [
             "/dashboard", "/health", "/v1/models", "/v1/chat/completions",
             "/v1/usage", "/v1/system/metrics", "/v1/providers/test", "/v1/workspaces",
+            "/v1/skills/index", "/v1/skills/read", "/v1/skills/route", "/v1/skills/sync-local",
         ],
     }
 
@@ -930,7 +931,7 @@ def health():
     active_count = sum(1 for info in MODEL_MAP.values() if ollama_on or info["provider"] != "ollama")
     return {
         "status": "healthy",
-        "version": "4.0.0",
+        "version": "4.2.0",
         "ollama_enabled": ollama_on,
         "providers": {
             "bedrock": bedrock is not None,
@@ -1406,13 +1407,14 @@ def get_last_route_endpoint():
 
 
 def get_tools_catalog_summary() -> Dict[str, Any]:
-    """Returns 60s-cached inventory of all curated repositories and indexed SKILL.md runbooks."""
+    """Returns 60s-cached inventory of all curated repositories, bundled first-party skills, and indexed SKILL.md runbooks."""
     now = time.time()
     with _FILE_CACHE_LOCK:
         if _CATALOG_CACHE["data"] is not None and (now - _CATALOG_CACHE["ts"]) < 60.0:
             return _CATALOG_CACHE["data"]
 
     items: List[Dict[str, Any]] = []
+    bundled_items: List[Dict[str, Any]] = []
     ready_count = 0
     indexed_skills = 0
     try:
@@ -1424,9 +1426,14 @@ def get_tools_catalog_summary() -> Dict[str, Any]:
         idx = skill_router.build_or_load_skill_index()
         indexed_skills = len(idx)
         skill_counts: Dict[str, int] = {}
+        bundled_desc_map: Dict[str, str] = {}
         for entry in idx:
             rname = entry.get("repo", "")
-            skill_counts[rname] = skill_counts.get(rname, 0) + 1
+            rel_p = str(entry.get("rel_path", ""))
+            if rel_p.startswith("../skills/"):
+                bundled_desc_map[rname] = entry.get("description", "")
+            else:
+                skill_counts[rname] = skill_counts.get(rname, 0) + 1
 
         for name, url in manage_tools.CURATED_REPOS:
             repo_dir = manage_tools.TOOLS_DIR / name
@@ -1440,20 +1447,37 @@ def get_tools_catalog_summary() -> Dict[str, Any]:
                 "skills": skill_counts.get(name, 1 if is_ready else 0),
                 "description": manage_tools.REPO_SKILL_DESCRIPTIONS.get(name, ""),
             })
+
+        bundled_dir = _REPO_DIR / "skills"
+        if bundled_dir.exists():
+            for sdir in sorted(bundled_dir.iterdir()):
+                if not sdir.is_dir() or sdir.name.startswith((".", "_")):
+                    continue
+                if (sdir / "SKILL.md").exists():
+                    bundled_items.append({
+                        "name": sdir.name,
+                        "rel_path": f"../skills/{sdir.name}/SKILL.md",
+                        "display_path": f"skills/{sdir.name}/SKILL.md",
+                        "description": bundled_desc_map.get(sdir.name, ""),
+                    })
     except Exception as exc:
         return {
             "repo_count": len(items),
             "ready_repos": ready_count,
+            "bundled_skills_count": len(bundled_items),
             "indexed_skills": indexed_skills,
             "items": items,
+            "bundled_items": bundled_items,
             "error": str(exc),
         }
 
     result = {
         "repo_count": len(items),
         "ready_repos": ready_count,
+        "bundled_skills_count": len(bundled_items),
         "indexed_skills": indexed_skills,
         "items": items,
+        "bundled_items": bundled_items,
     }
     with _FILE_CACHE_LOCK:
         _CATALOG_CACHE["ts"] = now
@@ -1506,39 +1530,64 @@ def route_skills_endpoint(q: str = ""):
 
 
 @app.get("/v1/skills/index")
-def list_skills_index_endpoint(q: str = "", limit: int = 80):
-    """Returns searchable indexed skills so the dashboard can browse and open any SKILL.md."""
+def list_skills_index_endpoint(q: str = "", source: str = "all", limit: int = 120):
+    """Returns searchable indexed skills with bundled/repo source tagging so the dashboard can browse and filter."""
     try:
         if str(TOOLS_DIR) not in sys.path:
             sys.path.insert(0, str(TOOLS_DIR))
         import skill_router
         idx = skill_router.build_or_load_skill_index()
+        source_norm = source.strip().lower()
         query = q.strip().lower()
-        if query:
-            filtered = [
-                it for it in idx
-                if query in it.get("name", "").lower()
-                or query in it.get("repo", "").lower()
-                or query in it.get("description", "").lower()
-            ]
-        else:
-            filtered = idx
-        capped = min(max(1, limit), 200)
+
+        bundled_total = 0
+        repo_total = 0
+        enriched: List[Dict[str, str]] = []
+        for it in idx:
+            rel_p = str(it.get("rel_path", "")).replace("\\", "/")
+            is_bundled = rel_p.startswith("../skills/") or rel_p.startswith("skills/")
+            src_tag = "bundled" if is_bundled else "repo"
+            if is_bundled:
+                bundled_total += 1
+                display_path = rel_p[3:] if rel_p.startswith("../skills/") else rel_p
+            else:
+                repo_total += 1
+                display_path = f"tools/{rel_p}"
+
+            if source_norm in ("bundled", "repo") and src_tag != source_norm:
+                continue
+            if query:
+                if not (
+                    query in it.get("name", "").lower()
+                    or query in it.get("repo", "").lower()
+                    or query in it.get("description", "").lower()
+                    or query in display_path.lower()
+                ):
+                    continue
+            enriched.append({
+                "name": it.get("name", ""),
+                "repo": it.get("repo", ""),
+                "source": src_tag,
+                "rel_path": rel_p,
+                "display_path": display_path,
+                "description": it.get("description", ""),
+            })
+
+        # Surface bundled skills first when browsing unfiltered 'all' so user-created skills are immediately visible
+        if source_norm == "all" and not query:
+            enriched.sort(key=lambda x: (0 if x["source"] == "bundled" else 1, x["name"].lower()))
+
+        capped = min(max(1, limit), 300)
         return {
             "total": len(idx),
-            "matched": len(filtered),
-            "items": [
-                {
-                    "name": it.get("name", ""),
-                    "repo": it.get("repo", ""),
-                    "rel_path": it.get("rel_path", ""),
-                    "description": it.get("description", ""),
-                }
-                for it in filtered[:capped]
-            ],
+            "bundled_total": bundled_total,
+            "repo_total": repo_total,
+            "matched": len(enriched),
+            "source": source_norm,
+            "items": enriched[:capped],
         }
     except Exception as exc:
-        return {"total": 0, "matched": 0, "items": [], "error": str(exc)}
+        return {"total": 0, "bundled_total": 0, "repo_total": 0, "matched": 0, "items": [], "error": str(exc)}
 
 
 @app.get("/v1/skills/read")
@@ -1547,14 +1596,75 @@ def read_skill_file_endpoint(path: str = ""):
     rel = path.strip().replace("\\", "/")
     if not rel:
         raise HTTPException(status_code=400, detail="Missing skill path.")
-    allowed_roots = [TOOLS_DIR.resolve(), (_REPO_DIR / "skills").resolve()]
-    candidate = (TOOLS_DIR / rel).resolve()
-    if not any(str(candidate).startswith(str(root)) for root in allowed_roots):
+    tools_root = TOOLS_DIR.resolve()
+    skills_root = (_REPO_DIR / "skills").resolve()
+    allowed_roots = (tools_root, skills_root)
+
+    if rel.startswith("skills/"):
+        candidate = (_REPO_DIR / rel).resolve()
+    elif rel.startswith("tools/"):
+        candidate = (_REPO_DIR / rel).resolve()
+    else:
+        candidate = (TOOLS_DIR / rel).resolve()
+
+    if not any(candidate.is_relative_to(root) for root in allowed_roots):
         raise HTTPException(status_code=403, detail="Path outside allowed skill directories.")
     if not candidate.exists() or not candidate.is_file():
         raise HTTPException(status_code=404, detail="Skill file not found.")
+
+    if candidate.is_relative_to(skills_root):
+        display_path = "skills/" + str(candidate.relative_to(skills_root)).replace("\\", "/")
+    else:
+        display_path = "tools/" + str(candidate.relative_to(tools_root)).replace("\\", "/")
+
     content = candidate.read_text(encoding="utf-8", errors="replace")[:32000]
-    return {"status": "ok", "rel_path": rel, "abs_path": str(candidate), "content": content}
+    return {
+        "status": "ok",
+        "rel_path": rel,
+        "display_path": display_path,
+        "abs_path": str(candidate),
+        "content": content,
+    }
+
+
+@app.post("/v1/skills/sync-local")
+async def sync_local_skills_endpoint():
+    """Harvests local ~/.gemini/config/skills into portable repo skills/, refreshes plugin links, and rebuilds skill index."""
+    def _run_sync() -> Dict[str, Any]:
+        if str(TOOLS_DIR) not in sys.path:
+            sys.path.insert(0, str(TOOLS_DIR))
+        import manage_tools
+        import skill_router
+
+        harvest = manage_tools.harvest_local_skills_to_repo()
+        registered = manage_tools.register_bundled_first_party_skills()
+        idx = skill_router.build_or_load_skill_index(force_rebuild=True)
+        return {
+            "harvest": harvest,
+            "registered": registered,
+            "indexed_skills": len(idx),
+        }
+
+    try:
+        res = await asyncio.to_thread(_run_sync)
+        with _FILE_CACHE_LOCK:
+            _CATALOG_CACHE["ts"] = 0.0
+            _CATALOG_CACHE["data"] = None
+        h = res["harvest"]
+        added = len(h.get("added", []))
+        updated = len(h.get("updated", []))
+        total_bundled = int(h.get("total_bundled", 0))
+        return {
+            "status": "ok",
+            "added": h.get("added", []),
+            "updated": h.get("updated", []),
+            "total_bundled": total_bundled,
+            "registered": res["registered"],
+            "indexed_skills": res["indexed_skills"],
+            "message": f"Synced local skills: {added} added, {updated} updated, {total_bundled} bundled, {res['indexed_skills']} indexed.",
+        }
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Skill sync failed: {exc}")
 
 
 @app.get("/v1/models")
