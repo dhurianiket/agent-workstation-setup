@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Antigravity Workstation v4.2 — Control Center</title>
+  <title>Antigravity Workstation v4.3 — Control Center</title>
   <style>
     :root {
       --bg: #0b0e14;
@@ -629,9 +629,9 @@
       <div>
         <div class="brand-title">
           Antigravity Workstation
-          <span class="version-tag mono">v4.2</span>
+          <span class="version-tag mono">v4.3</span>
         </div>
-        <div class="brand-sub">Cloud-First 5-Tier AI Gateway • Cross-PC Bundled Skills &amp; MCP • Mac Optimizer • Workspace Ops</div>
+        <div class="brand-sub">Cloud-First 5-Tier AI Gateway • Exa + Tavily + Serper Multi-Search • 55 Repos &amp; 78 Bundled Skills</div>
       </div>
     </div>
 
@@ -837,8 +837,26 @@
       </div>
     </section>
 
-    <!-- TAB 3: SKILLS & RUNBOOK READER -->
+    <!-- TAB 3: SKILLS, LIVE SEARCH & RUNBOOK READER -->
     <section class="tab-panel" id="panel-skills">
+      <div class="card" style="margin-bottom:14px;">
+        <div class="card-header" style="margin-bottom:8px;">
+          <span class="card-title">Multi-Engine Live Search &amp; Gate 0b Fact-Checker</span>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <span class="badge badge-muted" id="badge-search-exa">EXA</span>
+            <span class="badge badge-muted" id="badge-search-tavily">TAVILY</span>
+            <span class="badge badge-muted" id="badge-search-serper">SERPER</span>
+            <span class="badge badge-muted" id="badge-search-perplexity">PERPLEXITY</span>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <input type="text" id="multi-search-input" style="flex:1;min-width:240px;" placeholder="Enter a topic to search across Exa + Tavily + Serper, or a claim to fact-check (>= 2 primary domains)..." />
+          <button type="button" class="btn" id="btn-multi-search" onclick="runMultiSearch('search')">Search (Exa+Tavily+Serper)</button>
+          <button type="button" class="btn btn-ghost" id="btn-fact-check" onclick="runMultiSearch('verify')">Gate 0b Fact-Check</button>
+        </div>
+        <div id="multi-search-result" style="margin-top:10px;font-size:12.5px;color:var(--text-secondary);"></div>
+      </div>
+
       <div class="card" style="margin-bottom:14px;">
         <div class="card-header" style="margin-bottom:8px;">
           <span class="card-title">Zero-Name Prompt Router Tester</span>
@@ -862,10 +880,10 @@
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;" id="skill-source-filters">
             <button type="button" class="chip" id="filter-src-all" onclick="setSkillSourceFilter('all')" style="border-color:var(--accent);color:var(--accent);">All Skills</button>
-            <button type="button" class="chip" id="filter-src-bundled" onclick="setSkillSourceFilter('bundled')">Bundled (77)</button>
-            <button type="button" class="chip" id="filter-src-repo" onclick="setSkillSourceFilter('repo')">47-Repo Skills</button>
+            <button type="button" class="chip" id="filter-src-bundled" onclick="setSkillSourceFilter('bundled')">Bundled (78)</button>
+            <button type="button" class="chip" id="filter-src-repo" onclick="setSkillSourceFilter('repo')">55-Repo Skills</button>
           </div>
-          <input type="search" id="skill-search-input" placeholder="Search 760+ skills (e.g. aegis, exa, tavily, podcast, pptx, indian, supabase, react)..." style="margin-bottom:10px;" />
+          <input type="search" id="skill-search-input" placeholder="Search 800+ skills (e.g. aegis, exa, tavily, serper, explainer, sculta, 0security, freefall)..." style="margin-bottom:10px;" />
           <div class="list-box" id="skills-index-list"></div>
         </div>
 
@@ -1028,6 +1046,22 @@
         <div>
           <label class="field-label" for="cfg-gcp-project">GCP Project <span class="mono" id="mask-gcp-project">not set</span></label>
           <input type="text" id="cfg-gcp-project" placeholder="my-gcp-project" />
+        </div>
+        <div>
+          <label class="field-label" for="cfg-exa">Exa Search API <span class="mono" id="mask-exa">not set</span></label>
+          <input type="password" id="cfg-exa" autocomplete="new-password" placeholder="Exa API key (blank keeps current)" />
+        </div>
+        <div>
+          <label class="field-label" for="cfg-tavily">Tavily Search/Extract <span class="mono" id="mask-tavily">not set</span></label>
+          <input type="password" id="cfg-tavily" autocomplete="new-password" placeholder="tvly-... (blank keeps current)" />
+        </div>
+        <div>
+          <label class="field-label" for="cfg-serper">Serper Google News <span class="mono" id="mask-serper">not set</span></label>
+          <input type="password" id="cfg-serper" autocomplete="new-password" placeholder="Serper X-API-KEY (blank keeps current)" />
+        </div>
+        <div>
+          <label class="field-label" for="cfg-perplexity">Perplexity Sonar <span class="mono" id="mask-perplexity">not set</span></label>
+          <input type="password" id="cfg-perplexity" autocomplete="new-password" placeholder="pplx-... (optional)" />
         </div>
       </div>
 
@@ -1468,6 +1502,13 @@
         // Graph & Skills
         const g = snap.graph || {};
         const cat = snap.catalog || {};
+        const se = (snap.health && snap.health.search_engines) || {};
+        ['exa', 'tavily', 'serper', 'perplexity'].forEach(k => {
+          const el = document.getElementById('badge-search-' + k);
+          if (!el) return;
+          el.className = 'badge ' + (se[k] ? 'badge-ok' : 'badge-muted');
+          el.textContent = k.toUpperCase() + (se[k] ? ' ON' : ' OFF');
+        });
         const bundledN = cat.bundled_skills_count || 0;
         document.getElementById('kpi-skills-total').textContent = `${(cat.indexed_skills || 0).toLocaleString()} Skills`;
         document.getElementById('kpi-graph-nodes').textContent = bundledN ? `${bundledN} Bundled • ${(g.nodes || 0).toLocaleString()} Nodes` : `${(g.nodes || 0).toLocaleString()} Nodes`;
@@ -1622,7 +1663,66 @@
       }
     }
 
-    /* ==================== SKILLS ROUTER & RUNBOOK READER ==================== */
+    /* ==================== MULTI-ENGINE SEARCH & SKILLS ROUTER ==================== */
+    async function runMultiSearch(kind) {
+      const q = document.getElementById('multi-search-input').value.trim();
+      const box = document.getElementById('multi-search-result');
+      if (!q) { showToast('Enter a search query or claim first'); return; }
+      const sBtn = document.getElementById('btn-multi-search');
+      const vBtn = document.getElementById('btn-fact-check');
+      if (sBtn) sBtn.disabled = true;
+      if (vBtn) vBtn.disabled = true;
+      box.textContent = kind === 'verify'
+        ? 'Running Gate 0b Fact-Check across Exa + Tavily + Serper...'
+        : 'Searching Exa + Tavily + Serper in parallel...';
+      try {
+        const endpoint = kind === 'verify' ? '/v1/search/verify' : '/v1/search/multi';
+        const body = kind === 'verify' ? { claim: q } : { query: q, days: 7, mode: 'news' };
+        const r = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        const d = await r.json();
+        const counts = d.engine_counts || {};
+        const items = kind === 'verify' ? (d.top_evidence || []) : (d.items || []);
+        let html = '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">';
+        if (kind === 'verify') {
+          html += `<span class="badge ${d.meets_two_source_rule ? 'badge-ok' : 'badge-warn'}">${d.meets_two_source_rule ? 'VERIFIED (>=2 DOMAINS)' : 'NEEDS MORE SOURCES'} (${d.independent_source_domains || 0} domains)</span>`;
+        } else {
+          html += `<span class="badge badge-info">${d.merged_count || 0} merged • ${d.unique_domains_count || 0} domains</span>`;
+        }
+        Object.entries(counts).forEach(([eng, n]) => {
+          html += `<span class="badge badge-muted">${escapeHtml(eng.toUpperCase())}: ${n}</span>`;
+        });
+        html += '</div>';
+        if (!items.length) {
+          html += '<span class="muted">No results returned. Check EXA/TAVILY/SERPER keys in API Keys.</span>';
+        } else {
+          html += '<div style="display:flex;flex-direction:column;gap:6px;max-height:260px;overflow-y:auto;">' + items.slice(0, 8).map(it => {
+            const engs = (it.engines || it.corroborating_engines || []).map(e => e.toUpperCase()).join('+');
+            const summary = it.excerpt || it.summary || '';
+            return `
+              <div style="padding:7px 9px;background:var(--surface-inset);border:1px solid var(--border);border-radius:var(--radius-sm);">
+                <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;">
+                  <a href="${escapeHtml(it.url)}" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600;text-decoration:none;">${escapeHtml(it.title || it.url)}</a>
+                  <span class="badge ${it.multi_engine_consensus ? 'badge-ok' : 'badge-muted'}">${escapeHtml(engs || 'WEB')}</span>
+                </div>
+                <div class="mono muted" style="font-size:10.5px;">${escapeHtml(it.domain || '')} ${it.published ? '• ' + escapeHtml(it.published) : ''}</div>
+                <div style="font-size:11.5px;color:var(--text-secondary);margin-top:2px;">${escapeHtml(summary.slice(0, 200))}</div>
+              </div>
+            `;
+          }).join('') + '</div>';
+        }
+        box.innerHTML = html;
+      } catch (e) {
+        box.textContent = 'Search error: ' + e.message;
+      } finally {
+        if (sBtn) sBtn.disabled = false;
+        if (vBtn) vBtn.disabled = false;
+      }
+    }
+
     async function runSkillRouterTest() {
       const q = document.getElementById('router-test-input').value.trim();
       const box = document.getElementById('router-test-result');
@@ -1865,6 +1965,10 @@
         document.getElementById('mask-openai').textContent = d.openai || 'not set';
         document.getElementById('mask-aws').textContent = d.aws_profile || 'not set';
         document.getElementById('mask-gcp-project').textContent = d.gcp_project || 'not set';
+        document.getElementById('mask-exa').textContent = d.exa || 'not set';
+        document.getElementById('mask-tavily').textContent = d.tavily || 'not set';
+        document.getElementById('mask-serper').textContent = d.serper || 'not set';
+        document.getElementById('mask-perplexity').textContent = d.perplexity || 'not set';
         document.getElementById('cfg-aws-profile').value = d.aws_profile || '';
         document.getElementById('cfg-gcp-project').value = d.gcp_project || '';
         document.getElementById('cfg-ollama-enabled').checked = !!d.ollama_enabled;
@@ -1887,6 +1991,10 @@
           deepseek_api_key: document.getElementById('cfg-deepseek').value.trim(),
           groq_api_key: document.getElementById('cfg-groq').value.trim(),
           openai_api_key: document.getElementById('cfg-openai').value.trim(),
+          exa_api_key: document.getElementById('cfg-exa').value.trim(),
+          tavily_api_key: document.getElementById('cfg-tavily').value.trim(),
+          serper_api_key: document.getElementById('cfg-serper').value.trim(),
+          perplexity_api_key: document.getElementById('cfg-perplexity').value.trim(),
           aws_profile: document.getElementById('cfg-aws-profile').value.trim(),
           gcp_project: document.getElementById('cfg-gcp-project').value.trim(),
           ollama_enabled: document.getElementById('cfg-ollama-enabled').checked
@@ -1898,7 +2006,7 @@
         });
         const d = await r.json();
         msg.textContent = d.message || 'Saved!';
-        ['cfg-nvidia','cfg-gemini','cfg-openrouter','cfg-deepseek','cfg-groq','cfg-openai'].forEach(id => {
+        ['cfg-nvidia','cfg-gemini','cfg-openrouter','cfg-deepseek','cfg-groq','cfg-openai','cfg-exa','cfg-tavily','cfg-serper','cfg-perplexity'].forEach(id => {
           document.getElementById(id).value = '';
         });
         fetchSnapshot(true);

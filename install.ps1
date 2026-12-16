@@ -1,4 +1,4 @@
-# Universal AI Agent Workstation Installer for Windows (v3.6)
+﻿# Universal AI Agent Workstation Installer for Windows (v4.3)
 # Supports both 1-line remote install AND running inside a cloned repository:
 #   Remote: irm https://raw.githubusercontent.com/dhurianiket/agent-workstation-setup/main/install.ps1 | iex
 #   Local : .\install.ps1
@@ -7,9 +7,12 @@ Write-Host "====================================================================
 Write-Host "     ANTIGRAVITY AUTONOMOUS AI WORKSTATION — UNIVERSAL WINDOWS INSTALLER        " -ForegroundColor Cyan
 Write-Host "================================================================================" -ForegroundColor Cyan
 
-# 1. Package Management via Winget
-Write-Host "[1/5] Checking & installing developer CLI dependencies (Git, uv, Node, Ollama)..." -ForegroundColor Yellow
-$wingetPackages = @("Git.Git", "astral-sh.uv", "OpenJS.NodeJS.LTS", "pnpm.pnpm", "Ollama.Ollama", "GitHub.cli")
+# 1. Package Management via Winget (cloud-first mode; set $env:INSTALL_OLLAMA = "1" to install Ollama)
+Write-Host "[1/5] Checking & installing developer CLI dependencies (Git, uv, Node, GitHub CLI)..." -ForegroundColor Yellow
+$wingetPackages = @("Git.Git", "astral-sh.uv", "OpenJS.NodeJS.LTS", "pnpm.pnpm", "GitHub.cli")
+if ($env:INSTALL_OLLAMA -eq "1") {
+    $wingetPackages += "Ollama.Ollama"
+}
 foreach ($pkg in $wingetPackages) {
     winget install --id $pkg --silent --accept-package-agreements --accept-source-agreements --erroraction silentlycontinue | Out-Null
 }
@@ -51,10 +54,10 @@ if (-not (Test-Path "$repoDir\.venv")) {
     uv venv .venv
 }
 $venvPy = "$repoDir\.venv\Scripts\python.exe"
-uv pip install --python $venvPy fastapi uvicorn boto3 pydantic requests "mcp<2" graphifyy ggshield
+uv pip install --python $venvPy fastapi uvicorn boto3 pydantic requests "mcp<2" graphifyy ggshield exa-py tavily-python
 
-# 5. Run All-In-One Setup Wizard (Hardware Detection, Ollama Model, Interactive API Keys, 32 Repos, Antigravity Plugin & Gateway Daemon)
-Write-Host "[5/5] Launching All-In-One Setup Wizard (Ollama Model + Personal API Keys + 32 GitHub Repos + Gateway Daemon)..." -ForegroundColor Cyan
+# 5. Run All-In-One Setup Wizard (Hardware Detection, Interactive API Keys, 55 Repos, 78 Bundled Skills, Antigravity Plugin & Gateway Daemon)
+Write-Host "[5/5] Launching All-In-One Setup Wizard (Personal API Keys + 55 GitHub Repos + 78 Bundled Skills + Gateway Daemon)..." -ForegroundColor Cyan
 & $venvPy "$repoDir\tools\setup_wizard.py" $args
 
 Write-Host "`n================================================================================" -ForegroundColor Green

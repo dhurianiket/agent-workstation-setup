@@ -254,12 +254,19 @@ DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
         ]
     },
     {
-        "domain": "Security Auditing, Pentesting & Red-Teaming",
-        "repos": ["cloudflare-security-audit-skill", "strix"],
-        "keywords": ["security audit", "audit skill", "trust boundary", "pentest", "vulnerability", "xss", "sqli", "csrf", "owasp", "exploit", "security scan", "penetration test", "cve", "auth bypass", "idor", "attack classes", "reconnaissance", "threat model"],
+        "domain": "Security Auditing, Pentesting, Container Verification & Binary RE",
+        "repos": ["cloudflare-security-audit-skill", "0security", "strix", "zword", "rea"],
+        "keywords": [
+            "security audit", "audit skill", "trust boundary", "pentest", "vulnerability",
+            "xss", "sqli", "csrf", "owasp", "exploit", "security scan", "penetration test",
+            "cve", "auth bypass", "idor", "attack classes", "reconnaissance", "threat model",
+            "0security", "sbom", "container security", "mcp security", "zword", "decompile",
+            "binary reverse", "reverse engineer", "artex"
+        ],
         "priority_files": [
             "cloudflare-security-audit-skill/skills/security-audit/SKILL.md",
-            "cloudflare-security-audit-skill/skills/security-audit/ATTACK-CLASSES.md",
+            "0security/README.md",
+            "zword/README.md",
             "strix/README.md"
         ]
     },
@@ -300,29 +307,44 @@ DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
         ]
     },
     {
-        "domain": "AI Video, Podcast, Documentary & Avatar Generation",
-        "repos": ["cinematic-marathi-podcast-production", "open-higgsfield", "higgsfield-video", "LongCat-Video", "bible-strong-avatar-lab"],
-        "keywords": ["video generation", "avatar", "lip sync", "higgsfield", "longcat", "text-to-video", "image-to-video", "storyboard", "podcast", "documentary", "marathi", "multi-cam", "google flow", "2-shot", "b-roll", "episode", "omni flash"],
+        "domain": "AI Video, Podcast, Documentary, 3D Explainer & Avatar Generation",
+        "repos": ["cinematic-marathi-podcast-production", "explainer-video", "open-higgsfield", "higgsfield-video", "LongCat-Video", "bible-strong-avatar-lab"],
+        "keywords": [
+            "video generation", "avatar", "lip sync", "higgsfield", "longcat", "text-to-video",
+            "image-to-video", "storyboard", "podcast", "documentary", "marathi", "multi-cam",
+            "google flow", "2-shot", "b-roll", "episode", "omni flash", "explainer video",
+            "kurzgesagt", "3blue1brown", "vox style", "explainer-video"
+        ],
         "priority_files": [
             "../skills/cinematic-marathi-podcast-production/SKILL.md",
+            "explainer-video/skills/explainer-video/SKILL.md",
             "open-higgsfield/README.md",
-            "LongCat-Video/README.md",
-            "bible-strong-avatar-lab/README.md"
+            "LongCat-Video/README.md"
         ]
     },
     {
-        "domain": "Multi-Agent Swarms, Routers & Browser Automation",
-        "repos": ["ruflo", "radiant", "9router", "agent-reach", "openclaude", "jcode", "RuView", "gods-eye-view", "minimind"],
-        "keywords": ["multi-agent", "swarm", "browser automation", "scrape", "crawler", "playwright", "router", "subagent", "workflow automation", "spatial view", "wifi sensing"],
+        "domain": "Multi-Agent Swarms, Voice Computer-Use, Windows CLI & 3D CAD",
+        "repos": ["freefall", "sculta", "fastsh", "awesome-free-ai-apis", "pixelcore", "ruflo", "radiant", "9router", "agent-reach", "openclaude", "jcode", "RuView", "gods-eye-view", "minimind"],
+        "keywords": [
+            "multi-agent", "swarm", "browser automation", "scrape", "crawler", "playwright",
+            "router", "subagent", "workflow automation", "spatial view", "wifi sensing",
+            "freefall", "skydive", "voice agent", "computer-use", "sculta", "3d cad",
+            "b-rep", "blender alternative", "fastsh", "windows command runner",
+            "free ai api", "free ai apis", "pixelcore", "pixel art", "sprite animation"
+        ],
         "priority_files": [
+            "sculta/SKILL.md",
+            "pixelcore/skills/pixelcore/SKILL.md",
+            "freefall/README.md",
+            "awesome-free-ai-apis/README.md",
+            "fastsh/README.md",
             "agent-reach/agent_reach/skill/SKILL.md",
-            "9router/skills/9router/SKILL.md",
-            "ruflo/SKILL.md"
+            "9router/skills/9router/SKILL.md"
         ]
     },
     {
         "domain": "Aegis Health AI 9:16 Reels & Short-Form Video Production",
-        "repos": ["aegis-health-ai-reels-engine", "remotion-skills", "build-with-exa", "tavily-search"],
+        "repos": ["aegis-health-ai-reels-engine", "explainer-video", "exa-tavily-serper-search", "remotion-skills", "build-with-exa", "tavily-search"],
         "keywords": [
             "aegis", "aegis health", "health reel", "health reels", "hinglish", "9:16",
             "vertical reel", "instagram reel", "youtube shorts", "short-form", "reels engine",
@@ -330,19 +352,22 @@ DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
         ],
         "priority_files": [
             "../skills/aegis-health-ai-reels-engine/SKILL.md",
-            "../skills/build-with-exa/SKILL.md",
-            "../skills/tavily-search/SKILL.md"
+            "../skills/exa-tavily-serper-search/SKILL.md",
+            "explainer-video/skills/explainer-video/SKILL.md",
+            "../skills/build-with-exa/SKILL.md"
         ]
     },
     {
-        "domain": "Live Web Search, Deep Research & Web Monitoring (Exa & Tavily)",
-        "repos": ["build-with-exa", "tavily-search", "tavily-research", "tavily-monitor", "agent-reach"],
+        "domain": "Live Web Search, Deep Research & Fact-Checking (Exa, Tavily & Serper)",
+        "repos": ["exa-tavily-serper-search", "build-with-exa", "tavily-search", "tavily-research", "tavily-monitor", "agent-reach"],
         "keywords": [
-            "exa", "exa-cli", "tavily", "web search", "deep research", "fact check",
-            "fact checking", "fact-check", "web monitor", "monitor web", "search news",
-            "extract url", "site crawl", "neural search", "verify online"
+            "exa", "exa-cli", "tavily", "serper", "google news", "multi-search", "multi_search",
+            "consensus search", "perplexity", "gate 0b", "web search", "deep research",
+            "fact check", "fact checking", "fact-check", "web monitor", "monitor web",
+            "search news", "extract url", "site crawl", "neural search", "verify online"
         ],
         "priority_files": [
+            "../skills/exa-tavily-serper-search/SKILL.md",
             "../skills/build-with-exa/SKILL.md",
             "../skills/tavily-search/SKILL.md",
             "../skills/tavily-research/SKILL.md",

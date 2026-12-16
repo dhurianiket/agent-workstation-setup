@@ -117,9 +117,9 @@ def ensure_python_venv_and_deps() -> None:
     if venv_py.exists():
         pkgs = [
             "fastapi", "uvicorn", "boto3", "pydantic", "requests",
-            "mcp<2", "graphifyy", "ggshield"
+            "mcp<2", "graphifyy", "ggshield", "exa-py", "tavily-python"
         ]
-        print("  [*] Installing Gateway, FastMCP (<2), Graphify AST, and GitGuardian ggshield...")
+        print("  [*] Installing Gateway, FastMCP (<2), Graphify AST, ggshield, Exa & Tavily SDKs...")
         if uv_bin:
             subprocess.run([uv_bin, "pip", "install", "--python", str(venv_py)] + pkgs, cwd=str(REPO_ROOT), check=False)
         else:

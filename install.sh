@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Universal AI Agent Workstation Installer for macOS & Linux (v4.2)
+# Universal AI Agent Workstation Installer for macOS & Linux (v4.3)
 # Zero-friction 1-step setup — works via remote 1-liner OR inside a cloned repository:
 #   Remote: curl -fsSL https://raw.githubusercontent.com/dhurianiket/agent-workstation-setup/main/install.sh | bash
 #   Local : ./install.sh
@@ -83,16 +83,16 @@ if command -v uv &>/dev/null; then
         uv venv "$CANONICAL_REPO/.venv" --python 3.13 2>/dev/null || uv venv "$CANONICAL_REPO/.venv"
     fi
     VENV_PY="$CANONICAL_REPO/.venv/bin/python"
-    uv pip install --python "$VENV_PY" fastapi uvicorn boto3 pydantic requests "mcp<2" graphifyy ggshield
+    uv pip install --python "$VENV_PY" fastapi uvicorn boto3 pydantic requests "mcp<2" graphifyy ggshield exa-py tavily-python
 else
     python3 -m venv "$CANONICAL_REPO/.venv"
     VENV_PY="$CANONICAL_REPO/.venv/bin/python"
     "$VENV_PY" -m pip install --upgrade pip
-    "$VENV_PY" -m pip install fastapi uvicorn boto3 pydantic requests "mcp<2" graphifyy ggshield
+    "$VENV_PY" -m pip install fastapi uvicorn boto3 pydantic requests "mcp<2" graphifyy ggshield exa-py tavily-python
 fi
 
-# 5. Launch All-In-One Setup Wizard (prompts for API keys/AWS via /dev/tty, clones 47 repos, bundles 77 skills, registers hooks/MCP, starts port 8000 daemon)
-echo "[5/5] Running All-In-One Setup Wizard (Hardware Detection + Personal API Keys + 47 Repos + 77 Bundled Skills + Daemon)..."
+# 5. Launch All-In-One Setup Wizard (prompts for API keys/AWS via /dev/tty, clones 55 repos, bundles 78 skills, registers hooks/MCP, starts port 8000 daemon)
+echo "[5/5] Running All-In-One Setup Wizard (Hardware Detection + Personal API Keys + 55 Repos + 78 Bundled Skills + Daemon)..."
 "$VENV_PY" "$CANONICAL_REPO/tools/setup_wizard.py" "$@"
 
 mkdir -p "$HOME/.local/bin"

@@ -70,26 +70,32 @@ PILLAR_NEWS_QUERIES: Dict[str, Tuple[str, str]] = {
 
 
 def load_local_secrets_env() -> None:
-    """Loads owner-only ~/.config/aegis-reels/secrets.env into os.environ without overwriting existing env vars."""
-    if not os.path.isfile(SECRETS_ENV_PATH):
-        return
-    try:
-        with open(SECRETS_ENV_PATH, "r", encoding="utf-8") as fp:
-            for raw_line in fp:
-                line = raw_line.strip()
-                if not line or line.startswith("#"):
-                    continue
-                if line.startswith("export "):
-                    line = line[len("export ") :].strip()
-                if "=" not in line:
-                    continue
-                key, val = line.split("=", 1)
-                key = key.strip()
-                val = val.strip().strip('"').strip("'")
-                if key and val and not os.environ.get(key):
-                    os.environ[key] = val
-    except OSError:
-        pass
+    """Loads workstation .env and owner-only ~/.config/aegis-reels/secrets.env into os.environ without overwriting existing env vars."""
+    candidate_paths = [
+        os.path.expanduser("~/.agent-workstation/repo/.env"),
+        os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", ".env")),
+        SECRETS_ENV_PATH,
+    ]
+    for env_file in candidate_paths:
+        if not os.path.isfile(env_file):
+            continue
+        try:
+            with open(env_file, "r", encoding="utf-8") as fp:
+                for raw_line in fp:
+                    line = raw_line.strip()
+                    if not line or line.startswith("#"):
+                        continue
+                    if line.startswith("export "):
+                        line = line[len("export ") :].strip()
+                    if "=" not in line:
+                        continue
+                    key, val = line.split("=", 1)
+                    key = key.strip()
+                    val = val.strip().strip('"').strip("'")
+                    if key and val and not os.environ.get(key):
+                        os.environ[key] = val
+        except OSError:
+            pass
 
     # Reuse authenticated Tavily CLI credential if TAVILY_API_KEY env var is unset
     if not os.environ.get("TAVILY_API_KEY") and os.path.isfile(TAVILY_CLI_CONFIG_PATH):

@@ -78,6 +78,16 @@ CURATED_REPOS: List[Tuple[str, str]] = [
     ("supabase-agent-skills", "https://github.com/supabase/agent-skills"),
     ("anthropic-skills", "https://github.com/anthropics/skills"),
     ("remotion-skills", "https://github.com/remotion-dev/skills"),
+
+    # Dec 2026 AI Daily Brief Breakout Tools (Computer-Use, Container Security, 3D/Explainer Skills & Free APIs)
+    ("freefall", "https://github.com/walidboulanouar/freefall"),
+    ("0security", "https://github.com/0sec-labs/0security"),
+    ("explainer-video", "https://github.com/doorlessai/explainer-video"),
+    ("sculta", "https://github.com/wrong-nebula/sculta"),
+    ("zword", "https://github.com/sai2fast/zword"),
+    ("awesome-free-ai-apis", "https://github.com/RitOnchain/awesome-free-ai-apis"),
+    ("fastsh", "https://github.com/QwinkleTee/fastsh"),
+    ("pixelcore", "https://github.com/xikhar/pixelcore"),
 ]
 
 REPO_SKILL_DESCRIPTIONS: Dict[str, str] = {
@@ -128,6 +138,14 @@ REPO_SKILL_DESCRIPTIONS: Dict[str, str] = {
     "supabase-agent-skills": "Supabase official agent skills for PostgreSQL schema design, Row Level Security (RLS), query/index optimization, Auth, Edge Functions, and vector search.",
     "anthropic-skills": "Anthropic official agent skills suite covering Playwright webapp-testing, mcp-builder, skill-creator, frontend-design, algorithmic-art, and document generation (pdf, docx, xlsx, pptx).",
     "remotion-skills": "Remotion official programmatic React video engineering skills including remotion-best-practices, remotion-captions, and remotion-render.",
+    "freefall": "Open-source macOS voice + screen computer-use agent alternative to OpenAI Skydive working with any model and MCP server. Activate for hands-free voice computer control or macOS UI automation.",
+    "0security": "Open-source container-verified AI security agents auditing code, SBOMs, dependencies, LLMs, and MCP servers. Activate for security verification, CVE hunting, or MCP red-teaming.",
+    "explainer-video": "Three.js and Canvas agent skill + MCP server recreating 100+ viral YouTube 3D and animation explainer styles (Vox, Kurzgesagt, 3Blue1Brown, Fern) at $0 video cost. Activate for 3D B-Roll or explainer video synthesis.",
+    "sculta": "1.2 MB pure-Rust 3D B-rep CAD modeling engine and MCP server built for AI agents — lightweight alternative to headless Blender with minimal RAM usage.",
+    "zword": "Rust binary reverse-engineering engine built for AI agents that decompiles whole binaries in seconds with byte-backed answers.",
+    "awesome-free-ai-apis": "Curated, verified directory of 89 free AI API providers, 458 free models, and up to 200K free requests/month supporting $0 Cloud Credit Guard.",
+    "fastsh": "Standalone Rust native Windows 10/11 command runner, smart web distiller, and MCP server executable for fast cross-PC Windows workflows.",
+    "pixelcore": "Dedicated Agent Skill for building 2D pixel art games, palettes, and sprite animations.",
 }
 
 STANDALONE_SUBSKILL_SOURCES: List[Tuple[str, str]] = [
@@ -152,6 +170,8 @@ STANDALONE_SUBSKILL_SOURCES: List[Tuple[str, str]] = [
     ("remotion-best-practices", "skills/remotion-best-practices"),
     ("remotion-captions", "skills/remotion-captions"),
     ("remotion-render", "skills/remotion-render"),
+    ("explainer-video", "skills/explainer-video"),
+    ("pixelcore", "skills/pixelcore"),
 ]
 
 REPO_SUBSKILL_REPO_MAP: Dict[str, str] = {
@@ -176,6 +196,8 @@ REPO_SUBSKILL_REPO_MAP: Dict[str, str] = {
     "remotion-best-practices": "remotion-skills",
     "remotion-captions": "remotion-skills",
     "remotion-render": "remotion-skills",
+    "explainer-video": "explainer-video",
+    "pixelcore": "pixelcore",
 }
 
 
@@ -723,11 +745,17 @@ def register_bundled_first_party_skills() -> int:
     plugin_skills_dir = home / ".gemini" / "config" / "plugins" / "antigravity-workstation" / "skills"
     global_skills_dir = home / ".gemini" / "config" / "skills"
     plugin_skills_dir.mkdir(parents=True, exist_ok=True)
-    optional_roots = [r for r in (home / ".claude" / "skills", home / ".codex" / "skills") if r.parent.exists()]
+    optional_roots = [
+        r for r in (home / ".claude" / "skills", home / ".codex" / "skills", home / ".agents" / "skills")
+        if r.parent.exists()
+    ]
     for r in optional_roots:
         r.mkdir(parents=True, exist_ok=True)
 
     ignore_fn = shutil.ignore_patterns("._*", "__pycache__", ".pytest_cache", ".DS_Store", "*.pyc", "*.pyo")
+    ws_agents_skills = REPO_ROOT / ".agents" / "skills"
+    ws_agents_skills.mkdir(parents=True, exist_ok=True)
+    ws_priority_skills = {"aegis-health-ai-reels-engine", "exa-tavily-serper-search"}
     registered = 0
 
     for sdir in sorted(repo_skills_dir.iterdir()):
@@ -739,6 +767,8 @@ def register_bundled_first_party_skills() -> int:
         # Only copy into plugin skills if the host doesn't already have an authoring copy in ~/.gemini/config/skills
         if not (global_skills_dir / sdir.name / "SKILL.md").exists():
             shutil.copytree(sdir, plugin_skills_dir / sdir.name, dirs_exist_ok=True, ignore=ignore_fn)
+        if sdir.name in ws_priority_skills:
+            shutil.copytree(sdir, ws_agents_skills / sdir.name, dirs_exist_ok=True, ignore=ignore_fn)
         for opt_root in optional_roots:
             shutil.copytree(sdir, opt_root / sdir.name, dirs_exist_ok=True, ignore=ignore_fn)
         registered += 1

@@ -1,6 +1,6 @@
-# Curated Tool Repositories & Bundled Skills Manifest (47 Repos + 77 Bundled Skills)
+# Curated Tool Repositories & Bundled Skills Manifest (55 Repos + 78 Bundled Skills)
 
-A unified catalog of all **47 curated GitHub repositories** and **77 bundled first-party portable skills** powering full-stack development, AI agent workflows, live Exa/Tavily research, 9:16 Reels & 16:9 documentary production, Indian legal forensics, UI/UX engineering, modern web compliance, and programmatic cinema across your machines. Automatically cloned, registered, and indexed into **764 indexed `SKILL.md` runbooks** by `python3 tools/setup_wizard.py` and `python3 tools/manage_tools.py sync`.
+A unified catalog of all **55 curated GitHub repositories** and **78 bundled first-party portable skills** powering full-stack development, AI agent workflows, live Exa + Tavily + Serper multi-search & Gate 0b fact-checking, 9:16 Reels & 16:9 documentary production, 3D/explainer video generation, container-verified security auditing, Indian legal forensics, UI/UX engineering, and modern web compliance across your machines. Automatically cloned, registered, and indexed into **801 indexed `SKILL.md` runbooks** by `python3 tools/setup_wizard.py` and `python3 tools/manage_tools.py sync`.
 
 ```bash
 # Audit installation status across all 47 repos & bundled skills:
@@ -70,18 +70,27 @@ All 47 repositories reside exclusively inside `tools/` (isolated from your perso
 | 45 | [**`supabase/agent-skills`**](https://github.com/supabase/agent-skills) | Supabase official agent skills for PostgreSQL schema design, Row Level Security (RLS), query/index optimization, Auth, and Edge Functions. | Installed (`tools/supabase-agent-skills`) |
 | 46 | [**`anthropics/skills`**](https://github.com/anthropics/skills) | Anthropic official agent skills suite covering Playwright `webapp-testing`, `mcp-builder`, `skill-creator`, `frontend-design`, `algorithmic-art`, and document skills (`pdf`, `docx`, `xlsx`, `pptx`). | Installed (`tools/anthropic-skills`) |
 | 47 | [**`remotion-dev/skills`**](https://github.com/remotion-dev/skills) | Remotion official programmatic React video engineering skills (`remotion-best-practices`, `remotion-captions`, `remotion-render`). | Installed (`tools/remotion-skills`) |
+| 48 | [**`walidboulanouar/freefall`**](https://github.com/walidboulanouar/freefall) | Open-source macOS voice + screen computer-use agent alternative to OpenAI Skydive working with any model and MCP server. | Installed (`tools/freefall`) |
+| 49 | [**`0sec-labs/0security`**](https://github.com/0sec-labs/0security) | Open-source container-verified AI security agents auditing code, SBOMs, dependencies, LLMs, and MCP servers. | Installed (`tools/0security`) |
+| 50 | [**`doorlessai/explainer-video`**](https://github.com/doorlessai/explainer-video) | Three.js & Canvas agent skill + MCP server recreating 100+ viral 3D/animation explainer styles (Vox, Kurzgesagt, 3Blue1Brown, Fern) at `$0` video cost. | Installed (`tools/explainer-video`) |
+| 51 | [**`wrong-nebula/sculta`**](https://github.com/wrong-nebula/sculta) | 1.2 MB pure-Rust 3D B-rep CAD modeling engine & MCP server built for AI agents — lightweight alternative to headless Blender. | Installed (`tools/sculta`) |
+| 52 | [**`sai2fast/zword`**](https://github.com/sai2fast/zword) | Rust binary reverse-engineering engine built for AI agents — decompiles binaries in seconds with byte-backed answers. | Installed (`tools/zword`) |
+| 53 | [**`RitOnchain/awesome-free-ai-apis`**](https://github.com/RitOnchain/awesome-free-ai-apis) | Verified catalog of 89 free AI API providers, 458 free models, and up to 200K free requests/month for `$0` Cloud Credit Guard. | Installed (`tools/awesome-free-ai-apis`) |
+| 54 | [**`QwinkleTee/fastsh`**](https://github.com/QwinkleTee/fastsh) | Standalone Rust native Windows 10/11 command runner, smart web distiller, and MCP server `.exe` for cross-PC Windows installs. | Installed (`tools/fastsh`) |
+| 55 | [**`xikhar/pixelcore`**](https://github.com/xikhar/pixelcore) | Dedicated Agent Skill for building 2D pixel art games, palettes, and sprite animations. | Installed (`tools/pixelcore`) |
 
 ---
 
-## Bundled First-Party & Custom Workstation Skills (`skills/` — 77 Portable Skills)
+## Bundled First-Party & Custom Workstation Skills (`skills/` — 78 Portable Skills)
 
-All 77 skills stored in `skills/` are automatically sanitized for cross-PC portability (zero hardcoded machine paths or credentials) and auto-registered on any fresh Windows/macOS/Linux machine into `~/.gemini/config/plugins/antigravity-workstation/skills/` (skipping duplicates if a local override exists in `~/.gemini/config/skills/`).
+All 78 skills stored in `skills/` are automatically sanitized for cross-PC portability (zero hardcoded machine paths or credentials) and auto-registered on any fresh Windows/macOS/Linux machine into `~/.gemini/config/plugins/antigravity-workstation/skills/` (plus `~/.agents/skills`, `~/.claude/skills`, and `~/.codex/skills`, skipping duplicates if a local override exists in `~/.gemini/config/skills/`).
 
-### Featured Custom & Newly Bundled Skills (`v4.2`)
+### Featured Custom & Newly Bundled Skills (`v4.3` & `v4.2`)
 
 | Skill | Version / Scope | Purpose | Location |
 | :--- | :---: | :--- | :--- |
-| **`aegis-health-ai-reels-engine`** | `v3.1` (7 files) | Autonomous 9:16 Hindi-Hinglish edutainment Reels & Shorts engine with multi-engine deep fact-checking (Exa + Tavily + Serper + GitHub/PubMed/arXiv), Remotion feature cards, Google Flow ULTRA `Omni 1.2 Flash`, and multi-platform publishing. | `skills/aegis-health-ai-reels-engine/` |
+| **`exa-tavily-serper-search`** | `v4.3` (CLI + MCP + API) | First-class multi-engine live web search, Tavily URL extraction, live GitHub repo verifier, and Gate 0b fact-checker (`tools/multi_search.py`, `workstation_web_search`, `workstation_fact_check`, `/v1/search/*`). Also promoted in `.agents/skills/`. | `skills/exa-tavily-serper-search/` |
+| **`aegis-health-ai-reels-engine`** | `v3.1` (7 files) | Autonomous 9:16 Hindi-Hinglish edutainment Reels & Shorts engine with multi-engine deep fact-checking (Exa + Tavily + Serper + GitHub/PubMed/arXiv), Remotion feature cards, Google Flow ULTRA `Omni 1.2 Flash`, and multi-platform publishing. Promoted in `.agents/skills/`. | `skills/aegis-health-ai-reels-engine/` |
 | **`cinematic-marathi-podcast-production`** | `v6.2` (2 files) | Natural-skin 1080p Marathi documentary & two-host podcast automation engine on Google Flow with Nano Banana 3 character sheets, Credit-Optimal Hybrid `10s / 15s` duration switching, 3-camera + B-Roll switching, and 4-gate QA. | `skills/cinematic-marathi-podcast-production/` |
 | **`build-with-exa`** | `v0.3.0` (14 files) | Canonical Exa neural web search, contents/highlights extraction, agentic search patterns, and `exa-cli` integration. | `skills/build-with-exa/` |
 | **`tavily-search`** / **`tavily-research`** / **`tavily-monitor`** | Suite (8 files) | Tavily real-time web search, primary-source URL extraction, deep multi-step research synthesis, and continuous web monitoring. | `skills/tavily-*/` |

@@ -1,30 +1,30 @@
 <div align="center">
 
-# ⚡ Antigravity Autonomous AI Developer Workstation (`v4.2`)
+# ⚡ Antigravity Autonomous AI Developer Workstation (`v4.3`)
 
 ### **Cloud-First, Cross-PC Portable, Self-Routing Multi-Agent Engineering OS for Windows, macOS & Linux**
 
-*Wraps **Google Antigravity, Claude Code, Cursor, Aider, Codex, and OpenCode** inside a fast 5-tier AI gateway with live Mac/system telemetry, an interactive Control Center (`dashboard_ui.html`), a Tree-sitter AST knowledge graph, **77 bundled portable skills**, **47 curated repositories**, and **MCP `skill://` resources**.*
+*Wraps **Google Antigravity, Claude Code, Cursor, Aider, Codex, and OpenCode** inside a fast 5-tier AI gateway with live Mac/system telemetry, an interactive Control Center (`dashboard_ui.html`), a **first-class Exa + Tavily + Serper Multi-Search & Fact-Check Engine**, a Tree-sitter AST knowledge graph, **78 bundled portable skills**, **55 curated repositories**, and **13 FastMCP tools + `skill://` resources**.*
 
 <p align="center">
-  <a href="http://127.0.0.1:8000/dashboard"><img src="https://img.shields.io/badge/Gateway_v4.2-Port_8000_Online-10b981?style=for-the-badge&logo=fastapi&logoColor=white" alt="Gateway v4.2" /></a>
+  <a href="http://127.0.0.1:8000/dashboard"><img src="https://img.shields.io/badge/Gateway_v4.3-Port_8000_Online-10b981?style=for-the-badge&logo=fastapi&logoColor=white" alt="Gateway v4.3" /></a>
   <a href="#-5-tier-smart-auto-routing--credit-guard"><img src="https://img.shields.io/badge/Credit_Guard-97.8%25_Cost_Saved-f59e0b?style=for-the-badge&logo=lightning&logoColor=white" alt="Credit Guard" /></a>
-  <a href="#-1-click-graphify-ast-knowledge-graph-graphify"><img src="https://img.shields.io/badge/Graphify_AST-2%2C600%2B_Nodes-8b5cf6?style=for-the-badge&logo=graphql&logoColor=white" alt="Graphify AST" /></a>
-  <a href="#-zero-name-47-repo--77-bundled-skill-auto-router"><img src="https://img.shields.io/badge/Auto--Router-47_Repos_%7C_77_Bundled_%7C_764_Skills-ec4899?style=for-the-badge&logo=sparkles&logoColor=white" alt="Skill Router" /></a>
+  <a href="#-1-click-graphify-ast-knowledge-graph-graphify"><img src="https://img.shields.io/badge/Graphify_AST-3%2C486%2B_Nodes-8b5cf6?style=for-the-badge&logo=graphql&logoColor=white" alt="Graphify AST" /></a>
+  <a href="#-zero-name-55-repo--78-bundled-skill-auto-router"><img src="https://img.shields.io/badge/Auto--Router-55_Repos_%7C_78_Bundled_%7C_801_Skills-ec4899?style=for-the-badge&logo=sparkles&logoColor=white" alt="Skill Router" /></a>
 </p>
 <p align="center">
   <a href="#-hardware-adaptive-installer--api-key-wizard"><img src="https://img.shields.io/badge/Low_RAM_Safe-Ollama_Opt--In_%2B_%240_Cloud-06b6d4?style=for-the-badge&logo=nvidia&logoColor=white" alt="Low RAM Safe" /></a>
-  <a href="#-model-context-protocol-mcp-server"><img src="https://img.shields.io/badge/Protocol-FastMCP_11_Tools_%2B_skill%3A%2F%2F-0ea5e9?style=for-the-badge&logo=anthropic&logoColor=white" alt="MCP Server" /></a>
-  <a href="#-deterministic-verification--gitguardian-shield"><img src="https://img.shields.io/badge/Security-GitGuardian_ggshield-22c55e?style=for-the-badge&logo=gitguardian&logoColor=white" alt="Security Shield" /></a>
+  <a href="#-model-context-protocol-mcp-server"><img src="https://img.shields.io/badge/Protocol-FastMCP_13_Tools_%2B_skill%3A%2F%2F-0ea5e9?style=for-the-badge&logo=anthropic&logoColor=white" alt="MCP Server" /></a>
+  <a href="#-deterministic-verification--gitguardian-shield"><img src="https://img.shields.io/badge/Security-GitGuardian_ggshield_%2B_0security-22c55e?style=for-the-badge&logo=gitguardian&logoColor=white" alt="Security Shield" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-64748b?style=for-the-badge" alt="MIT License" /></a>
 </p>
 
 <p align="center">
-  <a href="#-whats-new-in-v42"><b>🆕 What's New in v4.2</b></a> •
+  <a href="#-whats-new-in-v43"><b>🆕 What's New in v4.3</b></a> •
   <a href="#-1-command-universal-installers"><b>⚡ 1-Command Install</b></a> •
   <a href="#-how-it-works--how-it-functions"><b>🔄 How It Works</b></a> •
   <a href="#-hardware-adaptive-installer--api-key-wizard"><b>💻 Hardware & Ollama Toggle</b></a> •
-  <a href="#-zero-name-47-repo--77-bundled-skill-auto-router"><b>✨ 47-Repo + 77-Skill Router</b></a> •
+  <a href="#-zero-name-55-repo--78-bundled-skill-auto-router"><b>✨ 55-Repo + 78-Skill Router</b></a> •
   <a href="#-featured-bundled-skills"><b>🎬 Featured Skills</b></a> •
   <a href="#-interactive-command-center-dashboard"><b>🌐 Control Center</b></a> •
   <a href="#-model-context-protocol-mcp-server"><b>🔌 FastMCP & skill://</b></a>
@@ -34,26 +34,22 @@
 
 ---
 
-## 🆕 What's New in `v4.2`
+## 🆕 What's New in `v4.3`
 
-- **Cross-PC Automatic Skill Bundling & Portability Sanitizer (`tools/manage_tools.py sync-local-skills`)**:
-  - Automatically harvests newly created or upgraded local skills from `~/.gemini/config/skills/` into the portable repository `skills/` folder (now **77 bundled first-party skills**), sanitizing machine-specific paths and emails into dynamic environment variables (`$EPISODE_DIR`, `Path`, `shutil.which`, `os.environ.get`) while leaving your local authoring copies untouched.
-  - Zero-duplication installer (`tools/setup_wizard.py` + `register_bundled_first_party_skills`): installing on **any new PC or Mac** automatically lists and registers all 77 bundled skills into `~/.gemini/config/plugins/antigravity-workstation/skills/` (plus `~/.claude/skills` and `~/.codex/skills`), while skipping duplicates if you maintain a local authoring override.
-- **16 Newly Bundled & Upgraded Custom Skills (`764` Total Indexed Runbooks)**:
-  - **`aegis-health-ai-reels-engine` (`v3.1`)**: Automated 9:16 Hindi-Hinglish edutainment Reels & Shorts engine with multi-engine deep fact-checking (Exa + Tavily + Serper + GitHub/PubMed/arXiv), Remotion feature cards, Google Flow ULTRA `Omni 1.2 Flash`, and multi-platform publishing.
-  - **`cinematic-marathi-podcast-production` (`v6.2`)**: Upgraded from `v4.0` → `v6.2` with Nano Banana 3 character sheets, Natural Zero-Blur 1080p plates (zero skin-scarring CAS oversharpening), and Credit-Optimal Hybrid `10s / 15s` duration switching.
-  - **Live Web Search, Deep Research & Monitoring**: `build-with-exa` (`v0.3.0`), `tavily-search`, `tavily-research`, and `tavily-monitor`.
-  - **Academic PPTX, Indian Legal Forensics, PRP/Vibe & Android CLI**: `cpp-presentation-generator`, 6 Indian litigation & digital forensics skills (`indian-legal-case-analyzer`, `indian-arbitration-strategy`, `indian-copyright-ip-litigation`, `indian-evidence-digital-forensics`, `indian-litigation-redteam-forensics`, `indian-procedural-limitation-toolkit`), `prp-context-engineering`, `vibe-workflow-5-stage`, and `android-cli`.
-- **MCP-Skills Convergence (`agent_workstation_mcp.py` — 11 Tools + `skill://{skill_name}` Resources)**:
-  - Added `workstation_read_skill`, `workstation_sync_local_skills`, and native `@mcp.resource("skill://{skill_name}")` endpoints so Antigravity, Claude Code, Cursor, and Windsurf can read or sync any bundled skill directly over MCP.
-- **Control Center `v4.2` (`dashboard_ui.html`) & Cloud-First `install.sh`**:
-  - Added **All / Bundled (77) / 47-Repo** filter buttons, `BUNDLED`/`REPO` badges, clean `skills/<name>/SKILL.md` runbook paths, and a 1-click **🔄 Sync Local Skills** button (`POST /v1/skills/sync-local`).
-  - `install.sh` now defaults to cloud-first zero-RAM installation (`brew install git uv`); pass `INSTALL_OLLAMA=1` only if you want local Ollama installed.
+- **First-Class Exa + Tavily + Serper Multi-Search & Gate 0b Fact-Check Stack (`tools/multi_search.py`)**:
+  - Unified CLI, Gateway REST API (`GET /v1/search/status`, `POST /v1/search/multi`, `POST /v1/search/verify`), FastMCP tools (`workstation_web_search`, `workstation_fact_check`), Dashboard `v4.3` search panel, and bundled `/exa-tavily-serper-search` skill (`skills/` + `.agents/skills/`).
+  - Runs **Exa (`build-with-exa` v0.3.0)** + **Tavily (`search_depth="advanced"` & `/extract`)** + **Serper Google News/Search** + optional **Perplexity Sonar** + live **GitHub REST API** in parallel with automatic pure-HTTPS fallback when SDKs aren't installed yet (`exa-py` & `tavily-python` are also auto-installed in `.venv`).
+  - Auto-reads credentials safely from local `.env`, `~/.config/aegis-reels/secrets.env`, and `~/.tavily/config.json` (plus masked inputs in `/dashboard` → **API Keys**).
+- **Workspace-Priority `/aegis-health-ai-reels-engine` Integration**:
+  - Promoted `aegis-health-ai-reels-engine` (`v3.1`) and `exa-tavily-serper-search` directly into `.agents/skills/` inside the repository (and global `~/.agents/skills/`) so Antigravity always loads them with top priority on every machine without ever being trimmed by context budgets.
+- **8 Breakout Repositories Curated from Dec 15–16 AI Daily Briefs (`47` → `55` Repos, `801` Indexed Skills)**:
+  - **`freefall`** (`walidboulanouar/freefall`, MIT — macOS voice + screen computer-use agent with MCP), **`0security`** (`0sec-labs/0security`, Apache-2.0 — container-verified AI security agents for code, SBOMs & MCP servers), **`explainer-video`** (`doorlessai/explainer-video`, MIT — 100+ Vox/Kurzgesagt/3Blue1Brown 3D & Canvas explainer styles at `$0` video cost), **`sculta`** (`wrong-nebula/sculta` — 1.2 MB pure-Rust 3D B-rep CAD engine & MCP server), **`zword`** (`sai2fast/zword`, Apache-2.0 — Rust binary reverse-engineering engine for AI agents), **`awesome-free-ai-apis`** (`RitOnchain/awesome-free-ai-apis` — 89 verified free AI APIs / 458 free models), **`fastsh`** (`QwinkleTee/fastsh`, MIT — standalone Rust Windows command runner & MCP server), and **`pixelcore`** (`xikhar/pixelcore`, MIT — pixel art game & sprite Agent Skill).
+- **New Decision & Flash Gateway Aliases (`laptop_api_server.py` `v4.3.0`)**:
+  - Added **`nemotron-decision`** (`nvidia/nemotron-3.5-decision-8b`, `$0.00` NVIDIA NIM, ~18 ms routing/guardrail decisions), **`gemini-decision-2`** (`$0.10/1M` input, `$0` output), and **`deepseek-v4.1-flash`** (`deepseek-v4.1-flash-1214`, MIT open-weight `$0.15/$0.60`).
 
-### Highlights from `v4.0` (Included)
-- **Mac & Antigravity Performance Overhaul**: Per-prompt hash-locked `PreInvocation` deduplication (`~33ms` tool-loop pass-through), single canonical skill registration, and word-boundary precision skill matching.
-- **Cloud-First Tier 1 & 1-Click Ollama Kill-Switch (`OLLAMA_ENABLED=false`)**: Protects ≤ 8 GB Macs by routing Tier 1 to `$0.00` NVIDIA NIM cloud (`0 MB` local RAM), with a 1-click toggle (`POST /v1/system/ollama`) and 5-minute provider circuit breakers (`POST /v1/providers/test`).
-- **Modular 5-Tab Command Center (`dashboard_ui.html`)**: Multi-Turn AI Workbench, Registered Workspaces & Safe Ops Runner, Skills & Runbook Reader, Live UI Sandbox & OpenDots, and Mac/Provider/Spend Diagnostics.
+### Highlights from `v4.2` & `v4.0` (Included)
+- **Cross-PC Automatic Skill Bundling & Portability Sanitizer (`tools/manage_tools.py sync-local-skills`)**: Harvests local skills into portable `skills/` (`78` bundled skills) with zero-duplication plugin registration and `POST /v1/skills/sync-local`.
+- **Mac & Antigravity Performance Overhaul**: Per-prompt hash-locked `PreInvocation` deduplication (`~33ms` tool-loop pass-through), cloud-first `OLLAMA_ENABLED=false` (`0 MB` local RAM default; `INSTALL_OLLAMA=1` opt-in on macOS/Linux/Windows), 5-minute provider circuit breakers, and modular 5-tab `dashboard_ui.html`.
 
 ---
 
@@ -203,7 +199,7 @@ Measured across real multi-agent engineering sessions (`94,122` tokens processed
 
 ---
 
-## ✨ Zero-Name 47-Repo & 77-Bundled-Skill Auto-Router
+## ✨ Zero-Name 55-Repo & 78-Bundled-Skill Auto-Router
 
 > [!IMPORTANT]
 > **You never need to call out repository or skill names—even when working in a separate project directory or on a brand-new PC.**
@@ -339,7 +335,10 @@ Open **`http://127.0.0.1:8000/dashboard`** (served from modular mtime-cached [`d
 ### Gateway REST & Visualization Endpoints
 | Endpoint | Method | Description |
 | :--- | :---: | :--- |
-| **`/dashboard`** | `GET` | Modular `v4.2` Workstation Command Center (`dashboard_ui.html`, mtime-cached, 15s visibility-aware polling) |
+| **`/dashboard`** | `GET` | Modular `v4.3` Workstation Command Center (`dashboard_ui.html`, live Exa+Tavily+Serper search, 15s visibility-aware polling) |
+| **`/v1/search/status`** | `GET` | Returns active status of Exa, Tavily, Serper, and Perplexity engines (never prints raw keys) |
+| **`/v1/search/multi`** | `POST` | Runs parallel Exa + Tavily + Serper consensus search (`{"query": "...", "days": 7, "mode": "news"}`) |
+| **`/v1/search/verify`** | `POST` | Runs Gate 0b multi-engine claim & GitHub repo verification across `>= 2` independent primary domains |
 | **`/v1/telemetry/snapshot`** | `GET` | Unified gzip-compressed snapshot combining health, Mac metrics, spend, AST stats, hardware, live route, post-mortems, bundled skills count, and repo catalog |
 | **`/v1/system/metrics`** | `GET` | Live Mac/OS RAM, swap, CPU load, Antigravity memory footprint, Ollama status, and top 8 memory-consuming processes (3s cached) |
 | **`/v1/system/ollama`** | `POST` | 1-click toggle (`{"enabled": false}`) that persists `OLLAMA_ENABLED`, stops Ollama processes, and disables macOS autostart |
@@ -372,15 +371,17 @@ Instead of wasting tokens on blind directory greps, the workstation maintains a 
 
 ## 🔌 Model Context Protocol (MCP) Server
 
-[`agent_workstation_mcp.py`](agent_workstation_mcp.py) exposes **11 native tools** and **`skill://{skill_name}` MCP resources** to **Google Antigravity, Claude Code, Cursor, and Windsurf** via FastMCP:
+[`agent_workstation_mcp.py`](agent_workstation_mcp.py) exposes **13 native tools** and **`skill://{skill_name}` MCP resources** to **Google Antigravity, Claude Code, Cursor, and Windsurf** via FastMCP:
 
 | MCP Tool / Resource | Arguments | Purpose |
 | :--- | :--- | :--- |
-| **`workstation_health`** | *None* | Checks gateway health, active cloud/GPU providers, and response latency. |
+| **`workstation_health`** | *None* | Checks gateway health, active cloud/GPU providers, search engines, and response latency. |
 | **`workstation_spend`** | *None* | Returns total requests, per-model token usage, actual spend, and USD saved vs Opus. |
 | **`workstation_orchestrate`** | `task`, `model="auto"`, `agent="aider"`, `judge=False` | Runs full closed-loop orchestration (Skill Router + Graphify + Agent + AST Gate + `ggshield`). |
 | **`workstation_complete`** | `prompt`, `system=None`, `model="auto"` | Runs live model inference through the Unified AI Gateway (`http://127.0.0.1:8000/v1`). |
-| **`workstation_auto_route_skills`**| `prompt` | Matches any natural-language task against the 47 repos, 77 bundled skills, and 764 indexed `SKILL.md` runbooks. |
+| **`workstation_web_search`** | `query`, `objective=""`, `days=7`, `mode="news"` | Parallel multi-engine Exa + Tavily + Serper consensus search with URL deduplication. |
+| **`workstation_fact_check`** | `claim`, `days=0` | Gate 0b multi-engine claim & live GitHub repo verification (`>= 2` independent primary domains). |
+| **`workstation_auto_route_skills`**| `prompt` | Matches any natural-language task against the 55 repos, 78 bundled skills, and 801 indexed `SKILL.md` runbooks. |
 | **`workstation_read_skill`** | `skill_name` | Reads any bundled or indexed workstation `SKILL.md` runbook directly (with traversal guard). |
 | **`workstation_sync_local_skills`**| *None* | Harvests local `~/.gemini/config/skills/` into portable `skills/`, sanitizes paths, and rebuilds the skill index. |
 | **`skill://{skill_name}`** *(Resource)* | `skill_name` | Standard MCP resource exposing any workstation `SKILL.md` runbook natively via URI. |

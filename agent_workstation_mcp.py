@@ -1,20 +1,22 @@
 #!/usr/bin/env python3
 """
 agent_workstation_mcp.py
-Antigravity Autonomous Developer Workstation - Model Context Protocol (MCP) Server (v4.2).
+Antigravity Autonomous Developer Workstation - Model Context Protocol (MCP) Server (v4.3).
 
-Exposes native tools & skill:// resources for Cursor, Windsurf, Claude Code, and Antigravity:
+Exposes 13 native tools & skill:// resources for Cursor, Windsurf, Claude Code, and Antigravity:
   - workstation_health: Gateway health, active models, latency.
   - workstation_spend: Real-time token metrics and USD budget guardrails.
   - workstation_orchestrate: Autonomous 5-tier task execution with AST sensors.
   - workstation_judge: Frontier critic consensus review on git diffs.
   - workstation_scan_secrets: GitGuardian (ggshield) zero-leakage secret audit.
   - workstation_sync_graph / workstation_query_graph: Graphify AST knowledge graph tools.
-  - workstation_list_tools: Inspection and status of all curated repos & bundled skills.
+  - workstation_list_tools: Inspection and status of all 55 curated repos & 78 bundled skills.
   - workstation_complete: Live inference through the Unified AI Gateway (NVIDIA/Gemini/Bedrock/Ollama).
-  - workstation_auto_route_skills: Natural language tool & runbook routing (47 repos + 77 bundled skills).
+  - workstation_auto_route_skills: Natural language tool & runbook routing (55 repos + 78 bundled skills).
   - workstation_read_skill: Read any bundled or repo SKILL.md runbook directly.
   - workstation_sync_local_skills: Harvest & sanitize local skills into portable repo skills/.
+  - workstation_web_search: Parallel Exa + Tavily + Serper consensus web/news search.
+  - workstation_fact_check: Gate 0b multi-engine claim & GitHub repo verification (>= 2 primary domains).
   - skill://{skill_name} (MCP Resource): Direct MCP-Skills convergence resource access.
 """
 
@@ -386,6 +388,56 @@ async def workstation_sync_local_skills() -> str:
     if proc.returncode != 0:
         return f"[SKILL SYNC FAILED (code {proc.returncode})]\n{err}\n{out}"
     return out or "[SKILL SYNC COMPLETE]"
+
+
+@mcp.tool()
+async def workstation_web_search(
+    query: str,
+    objective: str = "",
+    days: int = 7,
+    mode: str = "news",
+) -> str:
+    """
+    Run parallel multi-engine web/news search across Exa + Tavily + Serper via tools/multi_search.py,
+    deduplicating URLs and surfacing stories corroborated across multiple independent search engines.
+    """
+    try:
+        if str(TOOLS_DIR) not in sys.path:
+            sys.path.insert(0, str(TOOLS_DIR))
+        import multi_search
+
+        days_window = days if days > 0 else None
+        result = await asyncio.to_thread(
+            multi_search.multi_search_consensus,
+            query,
+            objective,
+            days_window,
+            mode,
+            False,
+            12,
+        )
+        return json.dumps(result, indent=2, ensure_ascii=False)
+    except Exception as exc:
+        return f"[MULTI-SEARCH ERROR] {exc}"
+
+
+@mcp.tool()
+async def workstation_fact_check(claim: str, days: int = 0) -> str:
+    """
+    Run Gate 0b multi-engine claim verification across Exa (official-source preferred) +
+    Tavily (advanced) + Serper (+ Perplexity Sonar & live GitHub REST API when applicable),
+    enforcing the >= 2 independent primary source domains rule.
+    """
+    try:
+        if str(TOOLS_DIR) not in sys.path:
+            sys.path.insert(0, str(TOOLS_DIR))
+        import multi_search
+
+        days_window = days if days > 0 else None
+        result = await asyncio.to_thread(multi_search.fact_check_claim, claim, days_window)
+        return json.dumps(result, indent=2, ensure_ascii=False)
+    except Exception as exc:
+        return f"[FACT-CHECK ERROR] {exc}"
 
 
 @mcp.resource("skill://{skill_name}")

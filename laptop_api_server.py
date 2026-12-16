@@ -1,6 +1,6 @@
 """
-Laptop Unified AI Agent & Model API Server (v4.2 — Cloud-First, Cross-PC Skill & MCP Control Center)
-====================================================================================================
+Laptop Unified AI Agent & Model API Server (v4.3 — Cloud-First, Exa+Tavily+Serper Multi-Search & 55-Repo Control Center)
+========================================================================================================================
 Key capabilities:
 - Multi-Provider BYOK + AWS Bedrock Gateway:
     * NVIDIA NIM Developer Free Tier ($0.00 — zero local RAM usage)
@@ -53,7 +53,7 @@ _env_path = _REPO_DIR / ".env"
 if _env_path.exists():
     load_dotenv(_env_path)
 
-app = FastAPI(title="Antigravity Autonomous Workstation Gateway", version="4.2.0")
+app = FastAPI(title="Antigravity Autonomous Workstation Gateway", version="4.3.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -228,9 +228,13 @@ PRICING_PER_M: Dict[str, Dict[str, float]] = {
     "nvidia/nemotron-3.5-lightning-30b-a3b": {"input": 0.00, "output": 0.00},
     "nemotron-bolt": {"input": 0.00, "output": 0.00},
     "nvidia/nemotron-3.5-bolt-e4b": {"input": 0.00, "output": 0.00},
+    "nemotron-decision": {"input": 0.00, "output": 0.00},
+    "nvidia/nemotron-3.5-decision-8b": {"input": 0.00, "output": 0.00},
     "llama-vision-90b": {"input": 0.00, "output": 0.00},
     "meta/llama-3.2-90b-vision-instruct": {"input": 0.00, "output": 0.00},
     "deepseek": {"input": 0.27, "output": 1.10},
+    "deepseek-v4.1-flash": {"input": 0.15, "output": 0.60},
+    "deepseek-v4.1-flash-1214": {"input": 0.15, "output": 0.60},
     "groq": {"input": 0.59, "output": 0.79},
     "openai": {"input": 2.50, "output": 10.00},
     "gemini": {"input": 2.00, "output": 8.00},
@@ -239,6 +243,7 @@ PRICING_PER_M: Dict[str, Dict[str, float]] = {
     "gemini-4-argon": {"input": 2.00, "output": 8.00},
     "gemini-3.8-flash": {"input": 0.15, "output": 0.60},
     "gemini-flash": {"input": 0.15, "output": 0.60},
+    "gemini-decision-2": {"input": 0.10, "output": 0.00},
     "gemini-4-ultra": {"input": 5.00, "output": 15.00},
     "argon": {"input": 2.00, "output": 8.00},
     "gpt-5.6-terra": {"input": 2.50, "output": 10.00},
@@ -271,6 +276,9 @@ FALLBACK_CHAINS: Dict[str, List[str]] = {
     "nemotron-reasoning": ["deepseek-r1", "nemotron-lightning", "coder", "nemotron-bolt"],
     "nemotron-lightning": ["coder", "nemotron-bolt", "fast"],
     "nemotron-bolt": ["fast", "nemotron-lightning", "coder"],
+    "nemotron-decision": ["gemini-decision-2", "nemotron-bolt", "fast"],
+    "gemini-decision-2": ["nemotron-decision", "nemotron-bolt", "fast"],
+    "deepseek-v4.1-flash": ["nemotron-lightning", "coder", "fast"],
     "nemotron-vision": ["llama-vision-90b", "pixtral", "nemotron-lightning"],
     "llama-vision-90b": ["nemotron-vision", "pixtral", "nemotron-lightning"],
     "nvidia": ["nemotron-ultra", "nemotron-lightning", "nemotron-bolt", "coder"],
@@ -345,6 +353,8 @@ BYOK_PROVIDERS: Dict[str, Dict[str, Any]] = {
             "nemotron-bolt": "nvidia/nemotron-3.5-bolt-e4b",
             "nvidia-fast": "nvidia/nemotron-3.5-bolt-e4b",
             "nvidia/nemotron-3.5-bolt-e4b": "nvidia/nemotron-3.5-bolt-e4b",
+            "nemotron-decision": "nvidia/nemotron-3.5-decision-8b",
+            "nvidia/nemotron-3.5-decision-8b": "nvidia/nemotron-3.5-decision-8b",
             "llama-vision-90b": "meta/llama-3.2-90b-vision-instruct",
             "nvidia-vision": "meta/llama-3.2-90b-vision-instruct",
             "meta/llama-3.2-90b-vision-instruct": "meta/llama-3.2-90b-vision-instruct",
@@ -387,6 +397,8 @@ BYOK_PROVIDERS: Dict[str, Dict[str, Any]] = {
             "deepseek-r1": "deepseek-reasoner",
             "coder": "deepseek-chat",
             "fast": "deepseek-chat",
+            "deepseek-v4.1-flash": "deepseek-v4.1-flash-1214",
+            "deepseek-v4.1-flash-1214": "deepseek-v4.1-flash-1214",
         },
     },
     "groq": {
@@ -420,6 +432,7 @@ BYOK_PROVIDERS: Dict[str, Dict[str, Any]] = {
             "gemini-4-argon": "gemini-4-argon",
             "gemini-flash": "gemini-3.8-flash",
             "gemini-3.8-flash": "gemini-3.8-flash",
+            "gemini-decision-2": "gemini-decision-2",
             "gemini-ultra": "gemini-4-ultra",
             "gemini-4-ultra": "gemini-4-ultra",
             "gemini-future": "gemini-4-ultra",
@@ -436,6 +449,8 @@ MODEL_MAP: Dict[str, Dict[str, str]] = {
     "gemini-4-argon": {"provider": "gemini", "id": "gemini-4-argon", "tier": "frontier"},
     "gemini-flash": {"provider": "gemini", "id": "gemini-3.8-flash", "tier": "scout"},
     "gemini-3.8-flash": {"provider": "gemini", "id": "gemini-3.8-flash", "tier": "scout"},
+    "gemini-decision-2": {"provider": "gemini", "id": "gemini-decision-2", "tier": "decision"},
+    "deepseek-v4.1-flash": {"provider": "deepseek", "id": "deepseek-v4.1-flash-1214", "tier": "scout"},
     "gemini-ultra": {"provider": "gemini", "id": "gemini-4-ultra", "tier": "flagship"},
     "gemini-4-ultra": {"provider": "gemini", "id": "gemini-4-ultra", "tier": "flagship"},
     "gemini": {"provider": "gemini", "id": "gemini-4-argon", "tier": "frontier"},
@@ -475,6 +490,8 @@ MODEL_MAP: Dict[str, Dict[str, str]] = {
     "nvidia/nemotron-3.5-lightning-30b-a3b": {"provider": "nvidia", "id": "nvidia/nemotron-3.5-lightning-30b-a3b", "tier": "nvidia_nim"},
     "nemotron-bolt": {"provider": "nvidia", "id": "nvidia/nemotron-3.5-bolt-e4b", "tier": "nvidia_nim"},
     "nvidia/nemotron-3.5-bolt-e4b": {"provider": "nvidia", "id": "nvidia/nemotron-3.5-bolt-e4b", "tier": "nvidia_nim"},
+    "nemotron-decision": {"provider": "nvidia", "id": "nvidia/nemotron-3.5-decision-8b", "tier": "decision"},
+    "nvidia/nemotron-3.5-decision-8b": {"provider": "nvidia", "id": "nvidia/nemotron-3.5-decision-8b", "tier": "decision"},
     "nemotron-vision": {"provider": "nvidia", "id": "nvidia/nemotron-3.5-super-vl-120b-a12b", "tier": "nvidia_nim"},
     "nvidia/nemotron-3.5-super-vl-120b-a12b": {"provider": "nvidia", "id": "nvidia/nemotron-3.5-super-vl-120b-a12b", "tier": "nvidia_nim"},
     "llama-vision-90b": {"provider": "nvidia", "id": "meta/llama-3.2-90b-vision-instruct", "tier": "nvidia_nim"},
@@ -563,10 +580,27 @@ class ApiKeysUpdateRequest(BaseModel):
     groq_api_key: Optional[str] = None
     openai_api_key: Optional[str] = None
     gemini_api_key: Optional[str] = None
+    exa_api_key: Optional[str] = None
+    tavily_api_key: Optional[str] = None
+    serper_api_key: Optional[str] = None
+    perplexity_api_key: Optional[str] = None
     gcp_project: Optional[str] = None
     aws_profile: Optional[str] = None
     aws_region: Optional[str] = None
     ollama_enabled: Optional[bool] = None
+
+
+class MultiSearchRequest(BaseModel):
+    query: str
+    objective: Optional[str] = ""
+    days: Optional[int] = 7
+    mode: Optional[str] = "news"
+    official_only: Optional[bool] = False
+
+
+class FactCheckRequest(BaseModel):
+    claim: str
+    days: Optional[int] = None
 
 
 class OllamaToggleRequest(BaseModel):
@@ -892,13 +926,14 @@ def root(req: Request):
         return dashboard()
     return {
         "status": "online",
-        "version": "4.2.0",
+        "version": "4.3.0",
         "description": "Antigravity Autonomous Workstation Unified AI Gateway & Control Center",
         "ollama_enabled": is_ollama_enabled(),
         "endpoints": [
             "/dashboard", "/health", "/v1/models", "/v1/chat/completions",
             "/v1/usage", "/v1/system/metrics", "/v1/providers/test", "/v1/workspaces",
             "/v1/skills/index", "/v1/skills/read", "/v1/skills/route", "/v1/skills/sync-local",
+            "/v1/search/status", "/v1/search/multi", "/v1/search/verify",
         ],
     }
 
@@ -925,13 +960,28 @@ def dashboard():
     return HTMLResponse(content=content)
 
 
+def _get_search_engines_status() -> Dict[str, bool]:
+    try:
+        if str(TOOLS_DIR) not in sys.path:
+            sys.path.insert(0, str(TOOLS_DIR))
+        import multi_search
+        return multi_search.load_search_credentials()
+    except Exception:
+        return {
+            "exa": bool(os.environ.get("EXA_API_KEY")),
+            "tavily": bool(os.environ.get("TAVILY_API_KEY")),
+            "serper": bool(os.environ.get("SERPER_API_KEY")),
+            "perplexity": bool(os.environ.get("PERPLEXITY_API_KEY")),
+        }
+
+
 @app.get("/health")
 def health():
     ollama_on = is_ollama_enabled()
     active_count = sum(1 for info in MODEL_MAP.values() if ollama_on or info["provider"] != "ollama")
     return {
         "status": "healthy",
-        "version": "4.2.0",
+        "version": "4.3.0",
         "ollama_enabled": ollama_on,
         "providers": {
             "bedrock": bedrock is not None,
@@ -943,6 +993,7 @@ def health():
             "gemini": bool(os.environ.get("GEMINI_API_KEY")),
             "ollama": ollama_on,
         },
+        "search_engines": _get_search_engines_status(),
         "provider_cooldowns": _active_cooldowns_snapshot(),
         "active_models": active_count,
     }
@@ -1156,6 +1207,7 @@ async def run_workspace_op_endpoint(req: WorkspaceOpRequest):
 def get_config_status():
     """Returns masked status of configured local credentials (never returns raw secret keys)."""
     load_local_env(override=False)
+    search_engines = _get_search_engines_status()
     return {
         "aws_profile": os.environ.get("AWS_PROFILE", ""),
         "aws_region": os.environ.get("AWS_DEFAULT_REGION", "us-east-1"),
@@ -1166,6 +1218,11 @@ def get_config_status():
         "groq": _mask_secret(os.environ.get("GROQ_API_KEY")),
         "openai": _mask_secret(os.environ.get("OPENAI_API_KEY")),
         "gemini": _mask_secret(os.environ.get("GEMINI_API_KEY")),
+        "exa": _mask_secret(os.environ.get("EXA_API_KEY")),
+        "tavily": _mask_secret(os.environ.get("TAVILY_API_KEY")),
+        "serper": _mask_secret(os.environ.get("SERPER_API_KEY")),
+        "perplexity": _mask_secret(os.environ.get("PERPLEXITY_API_KEY")),
+        "search_engines": search_engines,
         "gcp_project": os.environ.get("GCP_PROJECT", ""),
         "ollama_enabled": is_ollama_enabled(),
     }
@@ -1196,6 +1253,10 @@ def update_config_keys(req: ApiKeysUpdateRequest):
     gq_key = _clean(req.groq_api_key, "GROQ_API_KEY")
     oa_key = _clean(req.openai_api_key, "OPENAI_API_KEY")
     gem_key = _clean(req.gemini_api_key, "GEMINI_API_KEY")
+    exa_key = _clean(req.exa_api_key, "EXA_API_KEY")
+    tav_key = _clean(req.tavily_api_key, "TAVILY_API_KEY")
+    srp_key = _clean(req.serper_api_key, "SERPER_API_KEY")
+    pplx_key = _clean(req.perplexity_api_key, "PERPLEXITY_API_KEY")
     gcp_proj = _clean(req.gcp_project, "GCP_PROJECT")
     ollama_en = (
         ("true" if req.ollama_enabled else "false")
@@ -1218,6 +1279,11 @@ def update_config_keys(req: ApiKeysUpdateRequest):
         f"GEMINI_API_KEY={gem_key}",
         f"GCP_PROJECT={gcp_proj}",
         "",
+        f"EXA_API_KEY={exa_key}",
+        f"TAVILY_API_KEY={tav_key}",
+        f"SERPER_API_KEY={srp_key}",
+        f"PERPLEXITY_API_KEY={pplx_key}",
+        "",
         f"OLLAMA_ENABLED={ollama_en}",
         f"OLLAMA_HOST={existing.get('OLLAMA_HOST', 'http://127.0.0.1:11434')}",
     ]
@@ -1237,10 +1303,56 @@ def update_config_keys(req: ApiKeysUpdateRequest):
 
     return {
         "status": "ok",
-        "message": "Saved to local .env (0600 permissions), hot-reloaded active providers, and cleared circuit breakers.",
+        "message": "Saved to local .env (0600 permissions), hot-reloaded active providers & search engines, and cleared circuit breakers.",
         "providers": health()["providers"],
+        "search_engines": _get_search_engines_status(),
         "agents": auto_cfg_res,
     }
+
+
+@app.get("/v1/search/status")
+def search_status_endpoint():
+    """Returns configured status of Exa, Tavily, Serper, and Perplexity search engines (no raw secrets)."""
+    return {"status": "ok", "configured_engines": _get_search_engines_status()}
+
+
+@app.post("/v1/search/multi")
+async def multi_search_endpoint(req: MultiSearchRequest):
+    """Runs parallel multi-engine consensus search across Exa + Tavily + Serper."""
+    q = (req.query or "").strip()
+    if not q:
+        raise HTTPException(status_code=400, detail="Missing search query.")
+    if str(TOOLS_DIR) not in sys.path:
+        sys.path.insert(0, str(TOOLS_DIR))
+    import multi_search
+
+    days_window = req.days if (req.days is not None and req.days > 0) else None
+    mode = req.mode if req.mode in ("news", "general") else "news"
+    result = await asyncio.to_thread(
+        multi_search.multi_search_consensus,
+        q,
+        req.objective or "",
+        days_window,
+        mode,
+        bool(req.official_only),
+        12,
+    )
+    return {"status": "ok", **result}
+
+
+@app.post("/v1/search/verify")
+async def fact_check_endpoint(req: FactCheckRequest):
+    """Runs Gate 0b multi-engine claim & GitHub repo verification across >= 2 independent primary domains."""
+    claim = (req.claim or "").strip()
+    if not claim:
+        raise HTTPException(status_code=400, detail="Missing claim to verify.")
+    if str(TOOLS_DIR) not in sys.path:
+        sys.path.insert(0, str(TOOLS_DIR))
+    import multi_search
+
+    days_window = req.days if (req.days is not None and req.days > 0) else None
+    result = await asyncio.to_thread(multi_search.fact_check_claim, claim, days_window)
+    return {"status": "ok", **result}
 
 
 @app.post("/v1/config/aws-auto")
