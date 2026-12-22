@@ -594,19 +594,6 @@ def configure_global_agent_integrations() -> None:
         "description": "Global autonomous orchestration, 5-tier Smart Credit Guard, Hermes Agent & Desktop bridge, Security Auditor, Graphify AST sync, GitGuardian secret shield, and automatic zero-name routing across 62 curated developer repositories and 79 bundled first-party skills."
     }, indent=2), encoding="utf-8")
 
-    (plugin_root / "mcp_config.json").write_text(json.dumps({
-        "mcpServers": {
-            "agent_workstation_mcp": {
-                "command": py_exe,
-                "args": [mcp_py]
-            },
-            "context7": {
-                "command": "npx",
-                "args": ["-y", "@upstash/context7-mcp"]
-            }
-        }
-    }, indent=2), encoding="utf-8")
-
     # Also merge agent_workstation_mcp into global ~/.gemini/config/mcp_config.json
     global_mcp_cfg = HOME_DIR / ".gemini" / "config" / "mcp_config.json"
     try:
@@ -626,6 +613,10 @@ def configure_global_agent_integrations() -> None:
         global_mcp_cfg.write_text(json.dumps(mcp_data, indent=2) + "\n", encoding="utf-8")
     except Exception:
         pass
+
+    # Keep plugin mcp_config.json empty when agent_workstation_mcp is already registered globally
+    # so Antigravity does not spawn duplicate MCP server processes on 8 GB Macs.
+    (plugin_root / "mcp_config.json").write_text(json.dumps({"mcpServers": {}}, indent=2) + "\n", encoding="utf-8")
 
     # Register PreInvocation hook so every prompt in Antigravity chat is automatically routed
     hook_cmd = f"\"{py_exe}\" \"{hook_py}\""
@@ -648,13 +639,13 @@ def configure_global_agent_integrations() -> None:
 These rules apply globally across **EVERY project and workspace** on this machine.
 
 ## 1. Mandatory Step 0: Automatic Request Routing & Telemetry Banner
-- On **EVERY** prompt in this chat, automatic 5-Tier Model Routing and 47-Repo + Bundled Skill Routing are active via `PreInvocation` hook and `{router_py}`.
+- On **EVERY** prompt in this chat, automatic 5-Tier Model Routing and 62-Repo + Bundled Skill Routing are active via `PreInvocation` hook and `{router_py}`.
 - Always begin your response with a concise 1-line routing status banner:
   `> ⚡ **Auto-Router**: Tier = <tier> (<model>) | Auto Skill = <skill> | Activated Repos = <matched_repos> | Graphify AST = Synced`
 - Enforce Principal Engineer standards: **zero placeholders** (`# rest unchanged` / `// TODO` are forbidden), explicit type annotations, defensive error handling, and closed-loop verification (`py_compile` / `tsc` / tests) before completion.
 
-## 2. Zero-Name Automatic Repository & Skill Routing (47 Repos + 77 Bundled Skills)
-- All 47 curated repositories, 77 bundled first-party skills, and **760+ indexed `SKILL.md` runbooks** are installed centrally at `{TOOLS_DIR}` and `{REPO_ROOT / "skills"}`.
+## 2. Zero-Name Automatic Repository & Skill Routing (62 Repos + 79 Bundled Skills)
+- All 62 curated repositories, 79 bundled first-party skills, and **870+ indexed `SKILL.md` runbooks** are installed centrally at `{TOOLS_DIR}` and `{REPO_ROOT / "skills"}`, and mirrored into Hermes Agent & Desktop (`~/.hermes/antigravity-skills/`).
 - **The user NEVER needs to call out repository or skill names in any project.**
 - The workstation never installs its files into the user's personal or private project repositories.
 
@@ -668,11 +659,12 @@ These rules apply globally across **EVERY project and workspace** on this machin
 name: workstation-auto-router
 description: >-
   Automatically routes any coding, UI/UX, Apple HIG design, web animation, Go (Golang),
-  SEO/copywriting, security pentesting, architecture simplification, memory recall,
-  time-series forecasting, video/avatar, Aegis Health AI Reels, Exa/Tavily research,
-  academic PPTX decks, Indian legal forensics, PRP/Vibe workflows, Android CLI, or
-  multi-agent task to the 47 installed workstation repositories, 77 bundled skills, and
-  760+ indexed SKILL.md runbooks without requiring the user to name the repository or skill.
+  SEO/copywriting, security pentesting, deception proxy, architecture simplification,
+  memory recall, time-series forecasting, video/avatar/3D, Aegis Health AI Reels & Blog,
+  Exa/Tavily/Serper research, academic PPTX decks, Indian legal forensics, PRP/Vibe
+  workflows, Android CLI, Hermes Agent & Desktop, or multi-agent task to the 62 installed
+  workstation repositories, 79 bundled skills, and 870+ indexed SKILL.md runbooks without
+  requiring the user to name the repository or skill.
 ---
 
 # Workstation Zero-Name Skill & Repository Auto-Router

@@ -796,9 +796,12 @@ def register_bundled_first_party_skills() -> int:
 
     plugin_skills_dir = home / ".gemini" / "config" / "plugins" / "antigravity-workstation" / "skills"
     global_skills_dir = home / ".gemini" / "config" / "skills"
+    home_agents_skills_dir = home / ".agents" / "skills"
     plugin_skills_dir.mkdir(parents=True, exist_ok=True)
+    # Exclude ~/.agents/skills because Antigravity natively scans it alongside plugin & global user skills
+    # (copying there created 79 duplicate entries consuming <skills> context budget).
     optional_roots = [
-        r for r in (home / ".claude" / "skills", home / ".codex" / "skills", home / ".agents" / "skills")
+        r for r in (home / ".claude" / "skills", home / ".codex" / "skills")
         if r.parent.exists()
     ]
     for r in optional_roots:
@@ -813,6 +816,7 @@ def register_bundled_first_party_skills() -> int:
         "exa-tavily-serper-search",
     }
     registered = 0
+    deduped_home_agents = 0
 
     for sdir in sorted(repo_skills_dir.iterdir()):
         if not sdir.is_dir() or sdir.name.startswith((".", "_")):
@@ -820,16 +824,39 @@ def register_bundled_first_party_skills() -> int:
         if not (sdir / "SKILL.md").exists():
             continue
 
+        # Unlink stale/broken global symlinks pointing into ~/.agents/skills so canonical plugin copy takes over cleanly
+        global_entry = global_skills_dir / sdir.name
+        if global_entry.is_symlink():
+            if not global_entry.exists() or ".agents" in str(global_entry.readlink()):
+                global_entry.unlink()
+
         # Only copy into plugin skills if the host doesn't already have an authoring copy in ~/.gemini/config/skills
-        if not (global_skills_dir / sdir.name / "SKILL.md").exists():
+        has_global_copy = (global_skills_dir / sdir.name / "SKILL.md").exists()
+        if not has_global_copy:
             shutil.copytree(sdir, plugin_skills_dir / sdir.name, dirs_exist_ok=True, ignore=ignore_fn)
+        has_plugin_copy = (plugin_skills_dir / sdir.name / "SKILL.md").exists()
+
+        # Remove ONLY workstation-owned bundled duplicate directories from ~/.agents/skills (never touch 3rd-party skills)
+        if has_global_copy or has_plugin_copy:
+            dup_in_home_agents = home_agents_skills_dir / sdir.name
+            if dup_in_home_agents.exists() and dup_in_home_agents.is_dir() and not dup_in_home_agents.is_symlink():
+                shutil.rmtree(dup_in_home_agents, ignore_errors=True)
+                deduped_home_agents += 1
+
         if sdir.name in ws_priority_skills:
             shutil.copytree(sdir, ws_agents_skills / sdir.name, dirs_exist_ok=True, ignore=ignore_fn)
         for opt_root in optional_roots:
-            shutil.copytree(sdir, opt_root / sdir.name, dirs_exist_ok=True, ignore=ignore_fn)
+            opt_dst = opt_root / sdir.name
+            if opt_dst.is_symlink():
+                if not opt_dst.exists() or ".agents" in str(opt_dst.readlink()):
+                    opt_dst.unlink()
+                else:
+                    continue
+            shutil.copytree(sdir, opt_dst, dirs_exist_ok=True, ignore=ignore_fn)
         registered += 1
 
-    print(f"  [OK] Registered {registered} bundled first-party workstation skills (zero-duplication mode).")
+    dedup_note = f", removed {deduped_home_agents} duplicate(s) from ~/.agents/skills" if deduped_home_agents else ""
+    print(f"  [OK] Registered {registered} bundled first-party workstation skills (zero-duplication mode{dedup_note}).")
     sync_hermes_skills()
     return registered
 
