@@ -255,30 +255,37 @@ DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
         ]
     },
     {
-        "domain": "Security Auditing, Pentesting, Container Verification & Binary RE",
-        "repos": ["cloudflare-security-audit-skill", "0security", "strix", "zword", "rea"],
+        "domain": "Security Auditing, Pentesting, Container Verification, AI Deception Proxy & Binary RE",
+        "repos": ["cloudflare-security-audit-skill", "0security", "strix", "chicane", "zword", "rea"],
         "keywords": [
             "security audit", "audit skill", "trust boundary", "pentest", "vulnerability",
             "xss", "sqli", "csrf", "owasp", "exploit", "security scan", "penetration test",
             "cve", "auth bypass", "idor", "attack classes", "reconnaissance", "threat model",
             "0security", "sbom", "container security", "mcp security", "zword", "decompile",
-            "binary reverse", "reverse engineer", "artex"
+            "binary reverse", "reverse engineer", "artex", "chicane", "deception proxy",
+            "decoy proxy", "honeypot", "trap ai scanner", "cve-2026-70094", "skill rotsquatting"
         ],
         "priority_files": [
             "cloudflare-security-audit-skill/skills/security-audit/SKILL.md",
             "0security/README.md",
+            "chicane/README.md",
             "zword/README.md",
             "strix/README.md"
         ]
     },
     {
         "domain": "Codebase Architecture, Refactoring & Knowledge Graph",
-        "repos": ["graphify", "archify", "rea"],
-        "keywords": ["architecture", "refactor", "simplify codebase", "dependency graph", "knowledge graph", "module boundary", "coupling", "clean architecture", "dead code"],
+        "repos": ["graphify", "spannercg", "archify", "rea"],
+        "keywords": [
+            "architecture", "refactor", "simplify codebase", "dependency graph", "knowledge graph",
+            "module boundary", "coupling", "clean architecture", "dead code",
+            "spannercg", "code graph", "blast radius", "call path", "spanner omni"
+        ],
         "priority_files": [
             "archify/archify/SKILL.md",
             "archify/.agents/skills/simplify-codebase/SKILL.md",
-            "graphify/graphify/skill.md"
+            "graphify/graphify/skill.md",
+            "spannercg/README.md"
         ]
     },
     {
@@ -309,32 +316,42 @@ DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
     },
     {
         "domain": "AI Video, Podcast, Documentary, 3D Explainer & Avatar Generation",
-        "repos": ["cinematic-marathi-podcast-production", "explainer-video", "open-higgsfield", "higgsfield-video", "LongCat-Video", "bible-strong-avatar-lab"],
+        "repos": ["cinematic-marathi-podcast-production", "explainer-video", "opentv", "bob", "blender-anything", "open-higgsfield", "higgsfield-video", "LongCat-Video", "bible-strong-avatar-lab"],
         "keywords": [
             "video generation", "avatar", "lip sync", "higgsfield", "longcat", "text-to-video",
             "image-to-video", "storyboard", "podcast", "documentary", "marathi", "multi-cam",
             "google flow", "2-shot", "b-roll", "episode", "omni flash", "explainer video",
-            "kurzgesagt", "3blue1brown", "vox style", "explainer-video"
+            "kurzgesagt", "3blue1brown", "vox style", "explainer-video",
+            "bob 3d", "path tracing", "headless 3d", "blender-anything", "phone video to blender",
+            "real scale 3d", "opentv", "dramabox", "reelshort", "short drama", "motion comic"
         ],
         "priority_files": [
             "../skills/cinematic-marathi-podcast-production/SKILL.md",
             "explainer-video/skills/explainer-video/SKILL.md",
+            "opentv/skills/cinematic-shot-designer/SKILL.md",
+            "bob/skills/bob/SKILL.md",
+            "blender-anything/skills/blender-anything/SKILL.md",
             "open-higgsfield/README.md",
             "LongCat-Video/README.md"
         ]
     },
     {
-        "domain": "Multi-Agent Swarms, Voice Computer-Use, Windows CLI & 3D CAD",
-        "repos": ["freefall", "sculta", "fastsh", "awesome-free-ai-apis", "pixelcore", "ruflo", "radiant", "9router", "agent-reach", "openclaude", "jcode", "RuView", "gods-eye-view", "minimind"],
+        "domain": "Multi-Agent Swarms, Cross-Platform Computer-Use, Overnight Builders & 3D CAD",
+        "repos": ["freefall", "deskdive", "bob", "sculta", "sleepytoken", "fastsh", "awesome-free-ai-apis", "pixelcore", "ruflo", "radiant", "9router", "agent-reach", "openclaude", "jcode", "RuView", "gods-eye-view", "minimind"],
         "keywords": [
             "multi-agent", "swarm", "browser automation", "scrape", "crawler", "playwright",
             "router", "subagent", "workflow automation", "spatial view", "wifi sensing",
             "freefall", "skydive", "voice agent", "computer-use", "sculta", "3d cad",
             "b-rep", "blender alternative", "fastsh", "windows command runner",
-            "free ai api", "free ai apis", "pixelcore", "pixel art", "sprite animation"
+            "free ai api", "free ai apis", "pixelcore", "pixel art", "sprite animation",
+            "deskdive", "rust skydive", "cross-platform computer use", "stdio mcp desktop",
+            "sleepytoken", "overnight agent", "leftover tokens", "unused quota", "bob"
         ],
         "priority_files": [
+            "deskdive/skills/deskdive/SKILL.md",
+            "bob/skills/bob/SKILL.md",
             "sculta/SKILL.md",
+            "sleepytoken/README.md",
             "pixelcore/skills/pixelcore/SKILL.md",
             "freefall/README.md",
             "awesome-free-ai-apis/README.md",
@@ -359,14 +376,17 @@ DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
     },
     {
         "domain": "Aegis Health AI 9:16 Reels & Short-Form Video Production",
-        "repos": ["aegis-health-ai-reels-engine", "explainer-video", "exa-tavily-serper-search", "remotion-skills", "build-with-exa", "tavily-search"],
+        "repos": ["aegis-health-ai-reels-engine", "opentv", "explainer-video", "exa-tavily-serper-search", "remotion-skills", "build-with-exa", "tavily-search"],
         "keywords": [
             "aegis", "aegis health", "health reel", "health reels", "hinglish", "9:16",
             "vertical reel", "instagram reel", "youtube shorts", "short-form", "reels engine",
-            "medical reel", "ayurveda reel", "health fact", "reel script"
+            "medical reel", "ayurveda reel", "health fact", "reel script",
+            "opentv", "short drama", "motion comic", "hook rewriter", "shot designer"
         ],
         "priority_files": [
             "../skills/aegis-health-ai-reels-engine/SKILL.md",
+            "opentv/skills/opentv-director/SKILL.md",
+            "opentv/skills/short-drama-hook-rewriter/SKILL.md",
             "../skills/exa-tavily-serper-search/SKILL.md",
             "explainer-video/skills/explainer-video/SKILL.md",
             "../skills/build-with-exa/SKILL.md"

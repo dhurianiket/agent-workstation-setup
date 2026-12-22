@@ -116,7 +116,7 @@ def ensure_python_venv_and_deps() -> None:
 
     if venv_py.exists():
         pkgs = [
-            "fastapi", "uvicorn", "boto3", "pydantic", "requests",
+            "fastapi", "uvicorn", "boto3", "pydantic", "requests", "pyyaml",
             "mcp<2", "graphifyy", "ggshield", "exa-py", "tavily-python"
         ]
         print("  [*] Installing Gateway, FastMCP (<2), Graphify AST, ggshield, Exa & Tavily SDKs...")
@@ -589,9 +589,9 @@ def configure_global_agent_integrations() -> None:
 
     (plugin_root / "plugin.json").write_text(json.dumps({
         "name": "antigravity-workstation",
-        "displayName": "Antigravity Autonomous Workstation & 47-Repo + Bundled Skill Router",
-        "version": "4.2.0",
-        "description": "Global autonomous orchestration, 5-tier Smart Credit Guard, Graphify AST sync, GitGuardian secret shield, and automatic zero-name routing across 47 curated developer repositories and 77 bundled first-party skills."
+        "displayName": "Antigravity Autonomous Workstation & 62-Repo + Bundled Skill Router",
+        "version": "4.5.0",
+        "description": "Global autonomous orchestration, 5-tier Smart Credit Guard, Hermes Agent & Desktop bridge, Security Auditor, Graphify AST sync, GitGuardian secret shield, and automatic zero-name routing across 62 curated developer repositories and 79 bundled first-party skills."
     }, indent=2), encoding="utf-8")
 
     (plugin_root / "mcp_config.json").write_text(json.dumps({
@@ -754,11 +754,15 @@ description: >-
     print(f"  [OK] Global Antigravity Plugin + 5 Skills + MCP + PreInvocation Hook installed at: {plugin_root}")
     print(f"  [OK] Global Claude Code & Aider configs linked to http://127.0.0.1:8000/v1")
 
-    # Run Zero-Touch Auto-Configurator for Claude Code, Codex, Aider, OpenDots, and Ollama
+    # Run Zero-Touch Auto-Configurator for Claude Code, Codex, Aider, OpenDots, Hermes Agent/Desktop, and Ollama
     try:
         import auto_configurator
         auto_cfg_res = auto_configurator.run_full_auto_configuration(force=True)
-        print("  [OK] Auto-Configurator: Claude Code (Bedrock/Opus 4.6), Codex (ChatGPT), Aider, OpenDots & Ollama configured.")
+        hermes_info = auto_cfg_res.get("hermes", {})
+        hermes_status = (
+            f"Hermes={'configured (' + str(len(hermes_info.get('configured_configs', []))) + ' profile(s))' if hermes_info.get('installed') else 'not detected'}"
+        )
+        print(f"  [OK] Auto-Configurator: Claude Code, Codex, Aider, OpenDots, Ollama & {hermes_status}.")
     except Exception as e:
         print(f"  [Notice] Auto-Configurator status: {e}")
 

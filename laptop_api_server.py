@@ -1,12 +1,16 @@
 """
-Laptop Unified AI Agent & Model API Server (v4.4 — High-Efficiency Pooled Keep-Alive & Auto-Updating 55-Repo Control Center)
-==============================================================================================================================
+Laptop Unified AI Agent & Model API Server (v4.5 — Hermes Desktop Integration, Security Auditor & 62-Repo Control Center)
+===========================================================================================================================
 Key capabilities:
 - Multi-Provider BYOK + AWS Bedrock Gateway:
-    * NVIDIA NIM Developer Free Tier ($0.00 — zero local RAM usage)
+    * NVIDIA NIM Developer Free Tier ($0.00 — zero local RAM usage; Qwen4-35B, Kimi K3.1 Pro, GLM-5.3, PPLX Decider)
     * AWS Bedrock (Claude Sonnet 4.6, Opus 4.6, DeepSeek R1, Llama 3.3 70B, Llama 4 Scout)
-    * Google Gemini, OpenRouter, DeepSeek Direct, Groq, OpenAI Direct
+    * Google Gemini (Gemini 4 Neon/Hydrogen/Carbon/Argon, Gemini Helium, Gemma 4, Gemini 3.8 Flash)
+    * OpenRouter (Claude Opus 5.6, Sonnet 5.6, Mistral 5 Flash/Nano, Muse Glimmer 30B, DeepSeek V4.1 Flash)
+    * DeepSeek Direct, Groq, OpenAI Direct
     * Optional Local Ollama Engine (disabled by default via OLLAMA_ENABLED=false to protect 8 GB Macs)
+- Workstation Security Auditor & Safe Hardening API (/v1/security/audit, /v1/security/harden)
+- Hermes Agent CLI & Hermes Desktop Sync API (/v1/hermes/sync)
 - Smart Provider Circuit Breaker:
     * Automatically cools down 401/402/403 failing providers for 5 min so requests never stall.
 - Mac & Antigravity Live Telemetry & Optimizer API:
@@ -55,7 +59,7 @@ _env_path = _REPO_DIR / ".env"
 if _env_path.exists():
     load_dotenv(_env_path)
 
-app = FastAPI(title="Antigravity Autonomous Workstation Gateway", version="4.4.0")
+app = FastAPI(title="Antigravity Autonomous Workstation Gateway", version="4.5.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -242,12 +246,48 @@ PRICING_PER_M: Dict[str, Dict[str, float]] = {
     "nvidia/nemotron-3.5-decision-8b": {"input": 0.00, "output": 0.00},
     "llama-vision-90b": {"input": 0.00, "output": 0.00},
     "meta/llama-3.2-90b-vision-instruct": {"input": 0.00, "output": 0.00},
+    "qwen4-35b": {"input": 0.00, "output": 0.00},
+    "qwen/qwen4-35b-a3b": {"input": 0.00, "output": 0.00},
+    "kimi-k3.1-pro": {"input": 0.00, "output": 0.00},
+    "moonshotai/kimi-k3.1-pro": {"input": 0.00, "output": 0.00},
+    "glm-5.3-flash": {"input": 0.00, "output": 0.00},
+    "z-ai/glm-5.3-flash": {"input": 0.00, "output": 0.00},
+    "minimax-m3.1-flash": {"input": 0.00, "output": 0.00},
+    "minimaxai/minimax-m3.1-flash": {"input": 0.00, "output": 0.00},
+    "pplx-decider": {"input": 0.00, "output": 0.00},
+    "perplexity-ai/pplx-decider-v1.3": {"input": 0.00, "output": 0.00},
+    "nemotron-embed": {"input": 0.00, "output": 0.00},
+    "nvidia/nemotron-3.5-embed-8b": {"input": 0.00, "output": 0.00},
+    "claude-opus-5.6": {"input": 4.00, "output": 20.00},
+    "opus-5.6": {"input": 4.00, "output": 20.00},
+    "anthropic/claude-opus-5.6": {"input": 4.00, "output": 20.00},
+    "claude-sonnet-5.6": {"input": 2.00, "output": 10.00},
+    "sonnet-5.6": {"input": 2.00, "output": 10.00},
+    "anthropic/claude-sonnet-5.6": {"input": 2.00, "output": 10.00},
+    "mistral-5-flash": {"input": 0.21, "output": 0.60},
+    "mistralai/mistral-5-flash": {"input": 0.21, "output": 0.60},
+    "mistral-5-nano": {"input": 0.105, "output": 0.30},
+    "mistralai/mistral-5-nano": {"input": 0.105, "output": 0.30},
+    "muse-glimmer-30b": {"input": 0.15, "output": 0.45},
+    "meta/muse-glimmer-30b": {"input": 0.15, "output": 0.45},
     "deepseek": {"input": 0.27, "output": 1.10},
     "deepseek-v4.1-flash": {"input": 0.15, "output": 0.60},
     "deepseek-v4.1-flash-1214": {"input": 0.15, "output": 0.60},
+    "deepseek/deepseek-v4.1-flash-1214": {"input": 0.15, "output": 0.60},
     "groq": {"input": 0.59, "output": 0.79},
     "openai": {"input": 2.50, "output": 10.00},
     "gemini": {"input": 2.00, "output": 8.00},
+    "gemini-helium": {"input": 1.50, "output": 7.50},
+    "gemini-4-helium": {"input": 1.50, "output": 7.50},
+    "google/gemini-helium": {"input": 1.50, "output": 7.50},
+    "hydrogen": {"input": 2.50, "output": 10.00},
+    "gemini-4-hydrogen": {"input": 2.50, "output": 10.00},
+    "neon": {"input": 3.00, "output": 15.00},
+    "gemini-4-neon": {"input": 3.00, "output": 15.00},
+    "gemma-4-31b": {"input": 0.10, "output": 0.30},
+    "gemma-4-31b-it": {"input": 0.10, "output": 0.30},
+    "gemma-4-26b": {"input": 0.08, "output": 0.24},
+    "gemma-4-26b-a4b-it": {"input": 0.08, "output": 0.24},
     "gemini-4-carbon": {"input": 2.50, "output": 10.00},
     "carbon": {"input": 2.50, "output": 10.00},
     "gemini-4-argon": {"input": 2.00, "output": 8.00},
@@ -281,6 +321,40 @@ FALLBACK_CHAINS: Dict[str, List[str]] = {
     "gemini-3.8-flash": ["nemotron-bolt", "fast", "nemotron-lightning"],
     "gemini-ultra": ["nemotron-ultra", "claude-opus-4.6", "claude-sonnet-4.6", "nemotron-lightning"],
     "gemini-4-ultra": ["nemotron-ultra", "claude-opus-4.6", "claude-sonnet-4.6", "nemotron-lightning"],
+    "gemini-helium": ["gemini-4-argon", "nemotron-ultra", "claude-sonnet-5.6", "qwen4-35b"],
+    "gemini-4-helium": ["gemini-4-argon", "nemotron-ultra", "claude-sonnet-5.6", "qwen4-35b"],
+    "hydrogen": ["gemini-helium", "nemotron-ultra", "claude-sonnet-4.6"],
+    "gemini-4-hydrogen": ["gemini-helium", "nemotron-ultra", "claude-sonnet-4.6"],
+    "neon": ["gemini-4-hydrogen", "gemini-helium", "nemotron-ultra"],
+    "gemini-4-neon": ["gemini-4-hydrogen", "gemini-helium", "nemotron-ultra"],
+    "gemma-4-31b": ["qwen4-35b", "nemotron-lightning", "coder"],
+    "gemma-4-31b-it": ["qwen4-35b", "nemotron-lightning", "coder"],
+    "gemma-4-26b": ["nemotron-bolt", "fast"],
+    "gemma-4-26b-a4b-it": ["nemotron-bolt", "fast"],
+    "qwen4-35b": ["nemotron-lightning", "coder", "nemotron-bolt"],
+    "qwen/qwen4-35b-a3b": ["nemotron-lightning", "coder", "nemotron-bolt"],
+    "kimi-k3.1-pro": ["nemotron-ultra", "qwen4-35b", "nemotron-lightning"],
+    "moonshotai/kimi-k3.1-pro": ["nemotron-ultra", "qwen4-35b", "nemotron-lightning"],
+    "glm-5.3-flash": ["nemotron-bolt", "qwen4-35b", "fast"],
+    "z-ai/glm-5.3-flash": ["nemotron-bolt", "qwen4-35b", "fast"],
+    "minimax-m3.1-flash": ["nemotron-bolt", "fast"],
+    "minimaxai/minimax-m3.1-flash": ["nemotron-bolt", "fast"],
+    "pplx-decider": ["nemotron-decision", "gemini-decision-2", "nemotron-bolt"],
+    "perplexity-ai/pplx-decider-v1.3": ["nemotron-decision", "gemini-decision-2", "nemotron-bolt"],
+    "claude-opus-5.6": ["claude-opus-4.6", "gemini-4-neon", "nemotron-ultra"],
+    "opus-5.6": ["claude-opus-4.6", "gemini-4-neon", "nemotron-ultra"],
+    "anthropic/claude-opus-5.6": ["claude-opus-4.6", "gemini-4-neon", "nemotron-ultra"],
+    "claude-sonnet-5.6": ["claude-sonnet-4.6", "gemini-helium", "nemotron-ultra"],
+    "sonnet-5.6": ["claude-sonnet-4.6", "gemini-helium", "nemotron-ultra"],
+    "anthropic/claude-sonnet-5.6": ["claude-sonnet-4.6", "gemini-helium", "nemotron-ultra"],
+    "mistral-5-flash": ["qwen4-35b", "nemotron-lightning", "coder"],
+    "mistralai/mistral-5-flash": ["qwen4-35b", "nemotron-lightning", "coder"],
+    "mistral-5-nano": ["nemotron-bolt", "glm-5.3-flash", "fast"],
+    "mistralai/mistral-5-nano": ["nemotron-bolt", "glm-5.3-flash", "fast"],
+    "muse-glimmer-30b": ["qwen4-35b", "nemotron-lightning", "coder"],
+    "meta/muse-glimmer-30b": ["qwen4-35b", "nemotron-lightning", "coder"],
+    "deepseek-v4.1-flash-1214": ["deepseek-v4.1-flash", "nemotron-lightning", "coder", "fast"],
+    "deepseek/deepseek-v4.1-flash-1214": ["deepseek-v4.1-flash", "nemotron-lightning", "coder", "fast"],
     "nemotron-ultra": ["mistral-1t", "nemotron-lightning", "claude-sonnet-4.6", "coder", "nemotron-bolt"],
     "mistral-1t": ["nemotron-ultra", "nemotron-lightning", "coder", "nemotron-bolt"],
     "nemotron-reasoning": ["deepseek-r1", "nemotron-lightning", "coder", "nemotron-bolt"],
@@ -368,6 +442,18 @@ BYOK_PROVIDERS: Dict[str, Dict[str, Any]] = {
             "llama-vision-90b": "meta/llama-3.2-90b-vision-instruct",
             "nvidia-vision": "meta/llama-3.2-90b-vision-instruct",
             "meta/llama-3.2-90b-vision-instruct": "meta/llama-3.2-90b-vision-instruct",
+            "qwen4-35b": "qwen/qwen4-35b-a3b",
+            "qwen/qwen4-35b-a3b": "qwen/qwen4-35b-a3b",
+            "kimi-k3.1-pro": "moonshotai/kimi-k3.1-pro",
+            "moonshotai/kimi-k3.1-pro": "moonshotai/kimi-k3.1-pro",
+            "glm-5.3-flash": "z-ai/glm-5.3-flash",
+            "z-ai/glm-5.3-flash": "z-ai/glm-5.3-flash",
+            "minimax-m3.1-flash": "minimaxai/minimax-m3.1-flash",
+            "minimaxai/minimax-m3.1-flash": "minimaxai/minimax-m3.1-flash",
+            "pplx-decider": "perplexity-ai/pplx-decider-v1.3",
+            "perplexity-ai/pplx-decider-v1.3": "perplexity-ai/pplx-decider-v1.3",
+            "nemotron-embed": "nvidia/nemotron-3.5-embed-8b",
+            "nvidia/nemotron-3.5-embed-8b": "nvidia/nemotron-3.5-embed-8b",
             "nvidia": "nvidia/nemotron-3-ultra-550b-a55b",
             "nvidia-default": "nvidia/nemotron-3.5-lightning-30b-a3b",
             "opus": "nvidia/nemotron-3-ultra-550b-a55b",
@@ -390,6 +476,23 @@ BYOK_PROVIDERS: Dict[str, Dict[str, Any]] = {
             "claude": "anthropic/claude-3.5-sonnet",
             "claude-sonnet": "anthropic/claude-3.5-sonnet",
             "opus": "anthropic/claude-3-opus",
+            "claude-opus-5.6": "anthropic/claude-opus-5.6",
+            "opus-5.6": "anthropic/claude-opus-5.6",
+            "anthropic/claude-opus-5.6": "anthropic/claude-opus-5.6",
+            "claude-sonnet-5.6": "anthropic/claude-sonnet-5.6",
+            "sonnet-5.6": "anthropic/claude-sonnet-5.6",
+            "anthropic/claude-sonnet-5.6": "anthropic/claude-sonnet-5.6",
+            "mistral-5-flash": "mistralai/mistral-5-flash",
+            "mistralai/mistral-5-flash": "mistralai/mistral-5-flash",
+            "mistral-5-nano": "mistralai/mistral-5-nano",
+            "mistralai/mistral-5-nano": "mistralai/mistral-5-nano",
+            "muse-glimmer-30b": "meta/muse-glimmer-30b",
+            "meta/muse-glimmer-30b": "meta/muse-glimmer-30b",
+            "deepseek-v4.1-flash": "deepseek/deepseek-v4.1-flash-1214",
+            "deepseek-v4.1-flash-1214": "deepseek/deepseek-v4.1-flash-1214",
+            "deepseek/deepseek-v4.1-flash-1214": "deepseek/deepseek-v4.1-flash-1214",
+            "gemini-helium": "google/gemini-helium",
+            "gemini-4-helium": "google/gemini-helium",
             "reasoner": "deepseek/deepseek-r1",
             "deepseek-r1": "deepseek/deepseek-r1",
             "coder": "meta-llama/llama-3.3-70b-instruct",
@@ -440,6 +543,16 @@ BYOK_PROVIDERS: Dict[str, Dict[str, Any]] = {
             "gemini-4-carbon": "gemini-4-carbon",
             "argon": "gemini-4-argon",
             "gemini-4-argon": "gemini-4-argon",
+            "gemini-helium": "gemini-helium",
+            "gemini-4-helium": "gemini-helium",
+            "hydrogen": "gemini-4-hydrogen",
+            "gemini-4-hydrogen": "gemini-4-hydrogen",
+            "neon": "gemini-4-neon",
+            "gemini-4-neon": "gemini-4-neon",
+            "gemma-4-31b": "gemma-4-31b-it",
+            "gemma-4-31b-it": "gemma-4-31b-it",
+            "gemma-4-26b": "gemma-4-26b-a4b-it",
+            "gemma-4-26b-a4b-it": "gemma-4-26b-a4b-it",
             "gemini-flash": "gemini-3.8-flash",
             "gemini-3.8-flash": "gemini-3.8-flash",
             "gemini-decision-2": "gemini-decision-2",
@@ -459,8 +572,32 @@ MODEL_MAP: Dict[str, Dict[str, str]] = {
     "gemini-4-argon": {"provider": "gemini", "id": "gemini-4-argon", "tier": "frontier"},
     "gemini-flash": {"provider": "gemini", "id": "gemini-3.8-flash", "tier": "scout"},
     "gemini-3.8-flash": {"provider": "gemini", "id": "gemini-3.8-flash", "tier": "scout"},
+    "gemini-helium": {"provider": "gemini", "id": "gemini-helium", "tier": "frontier"},
+    "gemini-4-helium": {"provider": "gemini", "id": "gemini-helium", "tier": "frontier"},
+    "hydrogen": {"provider": "gemini", "id": "gemini-4-hydrogen", "tier": "frontier"},
+    "gemini-4-hydrogen": {"provider": "gemini", "id": "gemini-4-hydrogen", "tier": "frontier"},
+    "neon": {"provider": "gemini", "id": "gemini-4-neon", "tier": "flagship"},
+    "gemini-4-neon": {"provider": "gemini", "id": "gemini-4-neon", "tier": "flagship"},
+    "gemma-4-31b": {"provider": "gemini", "id": "gemma-4-31b-it", "tier": "coding"},
+    "gemma-4-31b-it": {"provider": "gemini", "id": "gemma-4-31b-it", "tier": "coding"},
+    "gemma-4-26b": {"provider": "gemini", "id": "gemma-4-26b-a4b-it", "tier": "scout"},
+    "gemma-4-26b-a4b-it": {"provider": "gemini", "id": "gemma-4-26b-a4b-it", "tier": "scout"},
     "gemini-decision-2": {"provider": "gemini", "id": "gemini-decision-2", "tier": "decision"},
     "deepseek-v4.1-flash": {"provider": "deepseek", "id": "deepseek-v4.1-flash-1214", "tier": "scout"},
+    "deepseek-v4.1-flash-1214": {"provider": "openrouter", "id": "deepseek/deepseek-v4.1-flash-1214", "tier": "scout"},
+    "deepseek/deepseek-v4.1-flash-1214": {"provider": "openrouter", "id": "deepseek/deepseek-v4.1-flash-1214", "tier": "scout"},
+    "claude-opus-5.6": {"provider": "openrouter", "id": "anthropic/claude-opus-5.6", "tier": "flagship"},
+    "opus-5.6": {"provider": "openrouter", "id": "anthropic/claude-opus-5.6", "tier": "flagship"},
+    "anthropic/claude-opus-5.6": {"provider": "openrouter", "id": "anthropic/claude-opus-5.6", "tier": "flagship"},
+    "claude-sonnet-5.6": {"provider": "openrouter", "id": "anthropic/claude-sonnet-5.6", "tier": "frontier"},
+    "sonnet-5.6": {"provider": "openrouter", "id": "anthropic/claude-sonnet-5.6", "tier": "frontier"},
+    "anthropic/claude-sonnet-5.6": {"provider": "openrouter", "id": "anthropic/claude-sonnet-5.6", "tier": "frontier"},
+    "mistral-5-flash": {"provider": "openrouter", "id": "mistralai/mistral-5-flash", "tier": "coding"},
+    "mistralai/mistral-5-flash": {"provider": "openrouter", "id": "mistralai/mistral-5-flash", "tier": "coding"},
+    "mistral-5-nano": {"provider": "openrouter", "id": "mistralai/mistral-5-nano", "tier": "scout"},
+    "mistralai/mistral-5-nano": {"provider": "openrouter", "id": "mistralai/mistral-5-nano", "tier": "scout"},
+    "muse-glimmer-30b": {"provider": "openrouter", "id": "meta/muse-glimmer-30b", "tier": "coding"},
+    "meta/muse-glimmer-30b": {"provider": "openrouter", "id": "meta/muse-glimmer-30b", "tier": "coding"},
     "gemini-ultra": {"provider": "gemini", "id": "gemini-4-ultra", "tier": "flagship"},
     "gemini-4-ultra": {"provider": "gemini", "id": "gemini-4-ultra", "tier": "flagship"},
     "gemini": {"provider": "gemini", "id": "gemini-4-argon", "tier": "frontier"},
@@ -506,6 +643,18 @@ MODEL_MAP: Dict[str, Dict[str, str]] = {
     "nvidia/nemotron-3.5-super-vl-120b-a12b": {"provider": "nvidia", "id": "nvidia/nemotron-3.5-super-vl-120b-a12b", "tier": "nvidia_nim"},
     "llama-vision-90b": {"provider": "nvidia", "id": "meta/llama-3.2-90b-vision-instruct", "tier": "nvidia_nim"},
     "meta/llama-3.2-90b-vision-instruct": {"provider": "nvidia", "id": "meta/llama-3.2-90b-vision-instruct", "tier": "nvidia_nim"},
+    "qwen4-35b": {"provider": "nvidia", "id": "qwen/qwen4-35b-a3b", "tier": "nvidia_nim"},
+    "qwen/qwen4-35b-a3b": {"provider": "nvidia", "id": "qwen/qwen4-35b-a3b", "tier": "nvidia_nim"},
+    "kimi-k3.1-pro": {"provider": "nvidia", "id": "moonshotai/kimi-k3.1-pro", "tier": "nvidia_nim"},
+    "moonshotai/kimi-k3.1-pro": {"provider": "nvidia", "id": "moonshotai/kimi-k3.1-pro", "tier": "nvidia_nim"},
+    "glm-5.3-flash": {"provider": "nvidia", "id": "z-ai/glm-5.3-flash", "tier": "nvidia_nim"},
+    "z-ai/glm-5.3-flash": {"provider": "nvidia", "id": "z-ai/glm-5.3-flash", "tier": "nvidia_nim"},
+    "minimax-m3.1-flash": {"provider": "nvidia", "id": "minimaxai/minimax-m3.1-flash", "tier": "nvidia_nim"},
+    "minimaxai/minimax-m3.1-flash": {"provider": "nvidia", "id": "minimaxai/minimax-m3.1-flash", "tier": "nvidia_nim"},
+    "pplx-decider": {"provider": "nvidia", "id": "perplexity-ai/pplx-decider-v1.3", "tier": "decision"},
+    "perplexity-ai/pplx-decider-v1.3": {"provider": "nvidia", "id": "perplexity-ai/pplx-decider-v1.3", "tier": "decision"},
+    "nemotron-embed": {"provider": "nvidia", "id": "nvidia/nemotron-3.5-embed-8b", "tier": "nvidia_nim"},
+    "nvidia/nemotron-3.5-embed-8b": {"provider": "nvidia", "id": "nvidia/nemotron-3.5-embed-8b", "tier": "nvidia_nim"},
     "frontier": {"provider": "bedrock", "id": "us.anthropic.claude-sonnet-4-6", "tier": "frontier"},
     "flagship": {"provider": "nvidia", "id": "nvidia/nemotron-3-ultra-550b-a55b", "tier": "flagship"},
     "scout": {"provider": "nvidia", "id": "nvidia/nemotron-3.5-bolt-e4b", "tier": "scout"},
@@ -951,7 +1100,7 @@ def root(req: Request):
         return dashboard()
     return {
         "status": "online",
-        "version": "4.4.0",
+        "version": app.version,
         "description": "Antigravity Autonomous Workstation Unified AI Gateway & Control Center",
         "ollama_enabled": is_ollama_enabled(),
         "endpoints": [
@@ -1016,7 +1165,7 @@ def health():
     active_count = sum(1 for info in MODEL_MAP.values() if ollama_on or info["provider"] != "ollama")
     return {
         "status": "healthy",
-        "version": "4.4.0",
+        "version": app.version,
         "ollama_enabled": ollama_on,
         "providers": {
             "bedrock": bedrock is not None,
@@ -1847,6 +1996,54 @@ async def sync_local_skills_endpoint():
         }
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"Skill sync failed: {exc}")
+
+
+@app.get("/v1/security/audit")
+async def security_audit_endpoint():
+    """Runs the workstation security auditor (CVE-2026-70094, Node CVE-2026-143945, zotero-mcp IOCs, skill scan)."""
+    def _run() -> Dict[str, Any]:
+        if str(TOOLS_DIR) not in sys.path:
+            sys.path.insert(0, str(TOOLS_DIR))
+        import security_auditor
+        return security_auditor.run_full_security_audit()
+
+    try:
+        return await asyncio.to_thread(_run)
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Security audit failed: {exc}")
+
+
+@app.post("/v1/security/harden")
+async def security_harden_endpoint():
+    """Applies safe IDE user settings hardening and quarantines risky third-party .vscode auto-exec configs."""
+    def _run() -> Dict[str, Any]:
+        if str(TOOLS_DIR) not in sys.path:
+            sys.path.insert(0, str(TOOLS_DIR))
+        import security_auditor
+        return security_auditor.apply_safe_hardening()
+
+    try:
+        return await asyncio.to_thread(_run)
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Security hardening failed: {exc}")
+
+
+@app.post("/v1/hermes/sync")
+async def hermes_sync_endpoint():
+    """Configures Hermes Agent CLI & Desktop (MCP + custom gateway provider + skills) across all discovered profiles."""
+    def _run() -> Dict[str, Any]:
+        if str(TOOLS_DIR) not in sys.path:
+            sys.path.insert(0, str(TOOLS_DIR))
+        import auto_configurator
+        import manage_tools
+        cfg_res = auto_configurator.configure_hermes()
+        skills_res = manage_tools.sync_hermes_skills()
+        return {"status": "ok", "config": cfg_res, "skills": skills_res}
+
+    try:
+        return await asyncio.to_thread(_run)
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Hermes sync failed: {exc}")
 
 
 @app.get("/v1/models")

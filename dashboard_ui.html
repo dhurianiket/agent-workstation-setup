@@ -741,10 +741,21 @@
             <label class="field-label" for="chat-model">Target Model / Tier</label>
             <select id="chat-model">
               <option value="auto" selected>auto — 5-Tier Smart Router ($0 first)</option>
+              <option value="qwen4-35b">qwen4-35b — NVIDIA Qwen4 35B/3B ($0)</option>
+              <option value="kimi-k3.1-pro">kimi-k3.1-pro — NVIDIA Kimi K3.1 Pro ($0)</option>
+              <option value="glm-5.3-flash">glm-5.3-flash — NVIDIA GLM 5.3 Flash ($0)</option>
+              <option value="pplx-decider">pplx-decider — PPLX Decider v1.3 ($0)</option>
               <option value="nemotron-lightning">nemotron-lightning — NVIDIA 30B Coder ($0)</option>
               <option value="nemotron-bolt">nemotron-bolt — NVIDIA 4B Instant ($0)</option>
               <option value="nemotron-reasoning">nemotron-reasoning — NVIDIA 30B CoT ($0)</option>
               <option value="nemotron-ultra">nemotron-ultra — NVIDIA 550B Flagship ($0)</option>
+              <option value="gemini-helium">gemini-helium — Gemini Helium 1M ($1.50/$7.50)</option>
+              <option value="gemini-4-neon">gemini-4-neon — Gemini 4 Neon ($3/$15)</option>
+              <option value="gemini-4-hydrogen">gemini-4-hydrogen — Gemini 4 Hydrogen ($2.50/$10)</option>
+              <option value="claude-opus-5.6">claude-opus-5.6 — Opus 5.6 (#1 AA 65, $4/$20)</option>
+              <option value="claude-sonnet-5.6">claude-sonnet-5.6 — Sonnet 5.6 ($2/$10)</option>
+              <option value="mistral-5-flash">mistral-5-flash — Mistral 5 Flash ($0.21/$0.60)</option>
+              <option value="muse-glimmer-30b">muse-glimmer-30b — Muse Glimmer 30B ($0.15/$0.45)</option>
               <option value="claude">claude — Bedrock Sonnet 4.6 ($3/M)</option>
               <option value="opus">opus — Bedrock Opus 4.6 ($15/M)</option>
               <option value="coder">coder — Bedrock Llama 3.3 70B ($0.72/M)</option>
@@ -875,8 +886,8 @@
             <span class="card-title">Indexed Skills Browser</span>
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
               <span class="mono muted" id="skills-match-count" style="font-size:11.5px;">Loading...</span>
-              <button type="button" class="btn btn-ghost btn-sm" id="btn-check-updates" onclick="checkRepoUpdates()" title="Check all 55 curated repos for upstream updates">🔍 Check Repos</button>
-              <button type="button" class="btn btn-ghost btn-sm" id="btn-update-repos" onclick="updateAllRepos()" title="Update all 55 curated repos & rebuild compact index">⬆ Update 55 Repos</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-check-updates" onclick="checkRepoUpdates()" title="Check all 62 curated repos for upstream updates">🔍 Check Repos</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-update-repos" onclick="updateAllRepos()" title="Update all 62 curated repos & rebuild compact index">⬆ Update 62 Repos</button>
               <button type="button" class="btn btn-ghost btn-sm" id="btn-sync-skills" onclick="syncLocalSkills()" title="Harvest ~/.gemini/config/skills into portable repo skills/ and rebuild index">🔄 Sync Local Skills</button>
             </div>
           </div>
@@ -884,7 +895,7 @@
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;" id="skill-source-filters">
             <button type="button" class="chip" id="filter-src-all" onclick="setSkillSourceFilter('all')" style="border-color:var(--accent);color:var(--accent);">All Skills</button>
             <button type="button" class="chip" id="filter-src-bundled" onclick="setSkillSourceFilter('bundled')">Bundled (79)</button>
-            <button type="button" class="chip" id="filter-src-repo" onclick="setSkillSourceFilter('repo')">55-Repo Skills</button>
+            <button type="button" class="chip" id="filter-src-repo" onclick="setSkillSourceFilter('repo')">62-Repo Skills</button>
           </div>
           <input type="search" id="skill-search-input" placeholder="Search 800+ skills (e.g. aegis, exa, tavily, serper, explainer, sculta, 0security, freefall)..." style="margin-bottom:10px;" />
           <div class="list-box" id="skills-index-list"></div>
@@ -997,6 +1008,18 @@
           <div style="font-size:12px;font-weight:700;color:var(--text-secondary);margin-bottom:6px;">Recent Post-Mortems</div>
           <div id="pm-list" style="font-size:12px;color:var(--text-muted);max-height:140px;overflow-y:auto;">Zero active regressions recorded.</div>
         </div>
+      </div>
+
+      <div class="card" style="margin-top:14px;">
+        <div class="card-header">
+          <span class="card-title">🛡️ Security Audit &amp; ⚡ Hermes Harness Sync</span>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-sec-audit" onclick="runSecurityAudit()">🛡️ Run Security Audit</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-sec-harden" onclick="applySecurityHardening()">🔒 Apply Safe Hardening</button>
+            <button type="button" class="btn btn-sm" id="btn-hermes-sync" onclick="syncHermesHarness()">⚡ Sync Hermes Harness</button>
+          </div>
+        </div>
+        <div class="terminal-out" id="sec-hermes-out" style="min-height:110px;max-height:240px;">Audit checks CVE-2026-70094 (AI IDE JS Debugger), Node.js CVE-2026-143945, zotero-mcp IOCs, third-party .vscode auto-exec configs, and skill smuggling. Sync Hermes wires MCP + Custom Endpoint Provider + Skills into Hermes CLI &amp; Desktop.</div>
       </div>
     </section>
   </main>
@@ -1974,7 +1997,58 @@
       }
     }
 
-    /* ==================== DIAGNOSTICS & KEYS MODAL ==================== */
+    /* ==================== DIAGNOSTICS, SECURITY & HERMES ==================== */
+    async function runSecurityAudit() {
+      const out = document.getElementById('sec-hermes-out');
+      const btn = document.getElementById('btn-sec-audit');
+      btn.disabled = true;
+      out.textContent = 'Running workstation security audit...';
+      try {
+        const r = await fetch('/v1/security/audit');
+        const d = await r.json();
+        out.textContent = JSON.stringify(d, null, 2);
+        showToast('Security audit: ' + (d.overall_status || 'done'));
+      } catch (e) {
+        out.textContent = 'Security audit error: ' + e.message;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function applySecurityHardening() {
+      const out = document.getElementById('sec-hermes-out');
+      const btn = document.getElementById('btn-sec-harden');
+      btn.disabled = true;
+      out.textContent = 'Applying safe IDE User settings hardening & third-party .vscode quarantine...';
+      try {
+        const r = await fetch('/v1/security/harden', { method: 'POST' });
+        const d = await r.json();
+        out.textContent = JSON.stringify(d, null, 2);
+        showToast('Safe hardening applied');
+      } catch (e) {
+        out.textContent = 'Hardening error: ' + e.message;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function syncHermesHarness() {
+      const out = document.getElementById('sec-hermes-out');
+      const btn = document.getElementById('btn-hermes-sync');
+      btn.disabled = true;
+      out.textContent = 'Syncing MCP, Custom Gateway Provider & skills across Hermes Agent CLI and Desktop...';
+      try {
+        const r = await fetch('/v1/hermes/sync', { method: 'POST' });
+        const d = await r.json();
+        out.textContent = JSON.stringify(d, null, 2);
+        showToast('Hermes harness synced');
+      } catch (e) {
+        out.textContent = 'Hermes sync error: ' + e.message;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
     async function runAstQuery() {
       const q = document.getElementById('ast-query-input').value.trim();
       const out = document.getElementById('ast-query-out');

@@ -1,19 +1,20 @@
 #!/usr/bin/env python3
 """
 agent_workstation_mcp.py
-Antigravity Autonomous Developer Workstation - Model Context Protocol (MCP) Server (v4.4).
+Antigravity Autonomous Developer Workstation - Model Context Protocol (MCP) Server (v4.5).
 
-Exposes 14 native tools & skill:// resources for Cursor, Windsurf, Claude Code, and Antigravity:
+Exposes 16 native tools & skill:// resources for Cursor, Windsurf, Claude Code, Hermes Agent/Desktop, and Antigravity:
   - workstation_health: Gateway health, active models, latency (proxy-bypass safe).
   - workstation_spend: Real-time token metrics and USD budget guardrails.
   - workstation_orchestrate: Autonomous 5-tier task execution with AST sensors.
   - workstation_judge: Frontier critic consensus review on git diffs.
   - workstation_scan_secrets: GitGuardian (ggshield) zero-leakage secret audit.
+  - workstation_security_audit: CVE-2026-70094 / Node / zotero-mcp / skill exfil audit & safe hardening.
   - workstation_sync_graph / workstation_query_graph: Graphify AST knowledge graph tools.
-  - workstation_list_tools: Inspection and status of all 55 curated repos & 79 bundled skills.
-  - workstation_update_repos: Parallel check/update of all 55 curated GitHub repos.
-  - workstation_complete: Live inference through the Unified AI Gateway (NVIDIA/Gemini/Bedrock/Ollama).
-  - workstation_auto_route_skills: Natural language tool & runbook routing (55 repos + 79 bundled skills).
+  - workstation_list_tools: Inspection and status of all 62 curated repos & 79 bundled skills.
+  - workstation_update_repos: Parallel check/update of all 62 curated GitHub repos.
+  - workstation_complete: Live inference through the Unified AI Gateway (NVIDIA/Gemini/OpenRouter/Bedrock/Ollama).
+  - workstation_auto_route_skills: Natural language tool & runbook routing (62 repos + 79 bundled skills).
   - workstation_read_skill: Read any bundled or repo SKILL.md runbook directly.
   - workstation_sync_local_skills: Harvest & sanitize local skills into portable repo skills/.
   - workstation_web_search: Parallel Exa + Tavily + Serper consensus web/news search.
@@ -340,7 +341,7 @@ def _resolve_skill_file(skill_name: str) -> Optional[Path]:
 async def workstation_auto_route_skills(prompt: str) -> str:
     """
     Automatically match any natural-language user prompt (from any project on the laptop)
-    against the 47 installed repositories, 77 bundled first-party skills, and 760+ indexed
+    against the 62 installed repositories, 79 bundled first-party skills, and 850+ indexed
     SKILL.md files without needing to know the repository or skill names.
     """
     router_py = TOOLS_DIR / "skill_router.py"
@@ -450,9 +451,9 @@ async def workstation_fact_check(claim: str, days: int = 0) -> str:
 @mcp.tool()
 async def workstation_update_repos(check_only: bool = True) -> str:
     """
-    Check or update all 55 curated developer tool repositories in parallel.
+    Check or update all 62 curated developer tool repositories in parallel.
     When check_only=True, runs fast `git ls-remote` comparison; when False, repairs missing `.git`
-    dirs, fast-forwards outdated clean repos, re-registers skills, and rebuilds the compact skill index.
+    dirs, fast-forwards outdated clean repos, re-registers skills (incl. Hermes), and rebuilds the compact skill index.
     """
     manage_py = TOOLS_DIR / "manage_tools.py"
     if not manage_py.exists():
@@ -469,6 +470,27 @@ async def workstation_update_repos(check_only: bool = True) -> str:
     if proc.returncode != 0:
         return f"[REPO UPDATE ERROR (code {proc.returncode})]\n{err}\n{out}"
     return out or "[REPO UPDATE COMPLETE]"
+
+
+@mcp.tool()
+async def workstation_security_audit(apply_safe_hardening: bool = False) -> str:
+    """
+    Run the workstation security auditor checking CVE-2026-70094 (AI IDE JS Debugger pre-trust RCE),
+    Node.js CVE-2026-143945, zotero-mcp-server malware IOCs, risky third-party .vscode auto-exec configs,
+    and skill exfiltration/zero-width smuggling patterns. When apply_safe_hardening=True, also applies
+    safe IDE User settings hardening and quarantines risky third-party .vscode JSON files.
+    """
+    try:
+        if str(TOOLS_DIR) not in sys.path:
+            sys.path.insert(0, str(TOOLS_DIR))
+        import security_auditor
+
+        result = await asyncio.to_thread(
+            security_auditor.apply_safe_hardening if apply_safe_hardening else security_auditor.run_full_security_audit
+        )
+        return json.dumps(result, indent=2, ensure_ascii=False)
+    except Exception as exc:
+        return f"[SECURITY AUDIT ERROR] {exc}"
 
 
 @mcp.resource("skill://{skill_name}")

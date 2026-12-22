@@ -88,6 +88,15 @@ CURATED_REPOS: List[Tuple[str, str]] = [
     ("awesome-free-ai-apis", "https://github.com/RitOnchain/awesome-free-ai-apis"),
     ("fastsh", "https://github.com/QwinkleTee/fastsh"),
     ("pixelcore", "https://github.com/xikhar/pixelcore"),
+
+    # Dec 17-22 2026 AI Daily Brief Breakout Tools (Cross-Platform Computer-Use, 3D/Video, AI Deception Proxy & Code Graph)
+    ("deskdive", "https://github.com/lymvista/DeskDive"),
+    ("bob", "https://github.com/Bndrwe/bob"),
+    ("opentv", "https://github.com/nexu-io/opentv"),
+    ("chicane", "https://github.com/Manifold-Security/chicane"),
+    ("blender-anything", "https://github.com/TiElixir/blender-anything"),
+    ("sleepytoken", "https://github.com/erkamyaman/sleepytoken"),
+    ("spannercg", "https://github.com/cloudspannerecosystem/spannercg"),
 ]
 
 REPO_SKILL_DESCRIPTIONS: Dict[str, str] = {
@@ -146,6 +155,13 @@ REPO_SKILL_DESCRIPTIONS: Dict[str, str] = {
     "awesome-free-ai-apis": "Curated, verified directory of 89 free AI API providers, 458 free models, and up to 200K free requests/month supporting $0 Cloud Credit Guard.",
     "fastsh": "Standalone Rust native Windows 10/11 command runner, smart web distiller, and MCP server executable for fast cross-PC Windows workflows.",
     "pixelcore": "Dedicated Agent Skill for building 2D pixel art games, palettes, and sprite animations.",
+    "deskdive": "Cross-platform ~10-14 MB Rust computer-use agent alternative to OpenAI Skydive (macOS/Win/Linux) with <6 ms capture, Gemini Live/DeepSeek support, and stdio MCP server.",
+    "bob": "Single 1.22 MB dependency-free headless 3D modeling, animation, and photoreal path tracer for AI agents with MCP server and native sculta integration (189x faster than Blender).",
+    "opentv": "Open-source Higgsfield & LibTV rival with 200+ viral short-drama and motion-comic templates, 19 video director skills, and MCP server for coding agents.",
+    "chicane": "Zero-dependency Go reverse deception proxy (0.1 ms latency, no LLM on hot path) that traps AI scanners and automated exploits in decoy records and fake credentials.",
+    "blender-anything": "Agent skill that reconstructs phone videos or overlapping photos into true-scale Blender scenes with matched camera path, lighting, and exposure.",
+    "sleepytoken": "Native Rust overnight builder that spends leftover AI token quota turning notes and ideas into working code projects.",
+    "spannercg": "Google Cloud compiler-verified code-graph indexer and MCP server replacing repetitive grep loops with exact call paths and blast-radius traversals.",
 }
 
 STANDALONE_SUBSKILL_SOURCES: List[Tuple[str, str]] = [
@@ -172,6 +188,9 @@ STANDALONE_SUBSKILL_SOURCES: List[Tuple[str, str]] = [
     ("remotion-render", "skills/remotion-render"),
     ("explainer-video", "skills/explainer-video"),
     ("pixelcore", "skills/pixelcore"),
+    ("deskdive", "skills/deskdive"),
+    ("bob", "skills/bob"),
+    ("blender-anything", "skills/blender-anything"),
 ]
 
 REPO_SUBSKILL_REPO_MAP: Dict[str, str] = {
@@ -198,6 +217,9 @@ REPO_SUBSKILL_REPO_MAP: Dict[str, str] = {
     "remotion-render": "remotion-skills",
     "explainer-video": "explainer-video",
     "pixelcore": "pixelcore",
+    "deskdive": "deskdive",
+    "bob": "bob",
+    "blender-anything": "blender-anything",
 }
 
 
@@ -348,6 +370,7 @@ def register_all_32_repo_skills(extra_skill_roots: List[Path] = None) -> int:
 
     _sync_central_runtime_and_symlinks()
     preserved_native = _sync_standalone_native_skills(target_roots)
+    preserved_lower = {n.lower() for n in preserved_native}
 
     registered = 0
     for repo_name, repo_url in CURATED_REPOS:
@@ -355,7 +378,7 @@ def register_all_32_repo_skills(extra_skill_roots: List[Path] = None) -> int:
         if not repo_dir.exists() or not any(repo_dir.iterdir()):
             continue
 
-        if repo_name in preserved_native:
+        if repo_name.lower() in preserved_lower:
             # Native upstream skill directory (with scripts/, guides/, etc.) already synced intact
             registered += 1
             continue
@@ -437,6 +460,7 @@ def register_all_32_repo_skills(extra_skill_roots: List[Path] = None) -> int:
         registered += 1
 
     print(f"  [OK] Registered {registered}/{len(CURATED_REPOS)} repository skills + {len(preserved_native)} native sub-skills globally (Antigravity, Claude, Codex, .agents).")
+    sync_hermes_skills()
     return registered
 
 
@@ -452,6 +476,7 @@ CURATED_SUBSKILL_SOURCES: List[Tuple[str, str, Optional[str]]] = [
     ("magic-mcp", "skills/*", None),
     ("scrapling", "agent-skill/Scrapling-Skill", "scrapling-"),
     ("cloudflare-security-audit-skill", "skills/*", "cloudflare-"),
+    ("opentv", "skills/*", None),
 ]
 
 
@@ -532,6 +557,7 @@ def register_curated_subskills(extra_skill_roots: List[Path] = None) -> int:
             registered += 1
 
     print(f"  [OK] Registered {registered} curated sub-skills across global & workspace skill directories.")
+    sync_hermes_skills()
     return registered
 
 
@@ -804,7 +830,147 @@ def register_bundled_first_party_skills() -> int:
         registered += 1
 
     print(f"  [OK] Registered {registered} bundled first-party workstation skills (zero-duplication mode).")
+    sync_hermes_skills()
     return registered
+
+
+def _hermes_skill_category(skill_name: str) -> str:
+    """Maps a bundled skill name to its canonical Hermes antigravity-skills category."""
+    low = skill_name.lower()
+    if low in {
+        "aegis-health-ai-reels-engine",
+        "aegis-blog-autopublisher",
+        "cinematic-marathi-podcast-production",
+        "android-cli",
+        "cpp-presentation-generator",
+        "prp-context-engineering",
+        "vibe-workflow-5-stage",
+    }:
+        return "custom-workflows"
+    if low in {
+        "exa-tavily-serper-search",
+        "build-with-exa",
+        "agent-reach",
+        "scrapling",
+        "scrapling-official",
+    } or low.startswith("tavily-"):
+        return "web-research"
+    if low.startswith("indian-"):
+        return "indian-legal"
+    if low.startswith("aie-") or low == "ai-engineering-from-scratch":
+        return "aie-curriculum"
+    if low.startswith("egm-") or low == "elephant-goldfish-model":
+        return "egm"
+    if low.startswith("cloudflare") or low in {"agents-sdk", "durable-objects", "nextjs-on-cloudflare", "sandbox-migrate-to-next", "sandbox-next", "sandbox-stable", "turnstile-spin", "web-perf", "workers-best-practices"}:
+        return "cloudflare"
+    if low.startswith("firebase") or low in {"firestore-rules-creation", "extension-to-functions-codebase", "xcode-project-setup"}:
+        return "firebase"
+    return "antigravity-workstation"
+
+
+def sync_hermes_skills() -> Dict[str, Any]:
+    """
+    Syncs canonical Antigravity plugin skills and bundled first-party skills into the fast
+    Hermes external skills directory (~/.hermes/antigravity-skills/) with zero duplicates.
+    No-ops cleanly when Hermes Agent CLI/Desktop is not installed.
+    """
+    home = Path.home()
+    hermes_home_env = os.environ.get("HERMES_HOME", "").strip()
+    hermes_present = (
+        (home / ".hermes").exists()
+        or bool(hermes_home_env and Path(hermes_home_env).expanduser().exists())
+        or bool(shutil.which("hermes"))
+        or Path("/Applications/Hermes Agent.app").exists()
+    )
+    if not hermes_present:
+        return {"synced_bundled": 0, "synced_plugin": 0, "skipped_not_installed": True}
+
+    if (home / ".hermes").exists() or sys.platform == "darwin":
+        hermes_skills_root = home / ".hermes" / "antigravity-skills"
+    else:
+        hermes_skills_root = Path(hermes_home_env).expanduser() / "antigravity-skills"
+
+    hermes_skills_root.mkdir(parents=True, exist_ok=True)
+    ignore_fn = shutil.ignore_patterns("._*", "__pycache__", ".pytest_cache", ".DS_Store", "*.pyc", "*.pyo")
+
+    dedicated_categories = (
+        "custom-workflows",
+        "web-research",
+        "indian-legal",
+        "cloudflare",
+        "firebase",
+        "egm",
+        "aie-curriculum",
+    )
+    dedicated_names: set = set()
+    for cat in dedicated_categories:
+        cat_dir = hermes_skills_root / cat
+        cat_dir.mkdir(parents=True, exist_ok=True)
+        for item in cat_dir.iterdir():
+            if item.is_dir() and not item.name.startswith((".", "_")):
+                dedicated_names.add(item.name.lower())
+
+    synced_bundled = 0
+    synced_plugin = 0
+    repo_skills_dir = REPO_ROOT / "skills"
+    if repo_skills_dir.exists():
+        for sdir in sorted(repo_skills_dir.iterdir()):
+            if not sdir.is_dir() or sdir.name.startswith((".", "_")):
+                continue
+            if not (sdir / "SKILL.md").exists():
+                continue
+            cat = _hermes_skill_category(sdir.name)
+            dest = hermes_skills_root / cat / sdir.name
+            try:
+                shutil.copytree(sdir, dest, dirs_exist_ok=True, ignore=ignore_fn)
+                synced_bundled += 1
+                if cat != "antigravity-workstation":
+                    dedicated_names.add(sdir.name.lower())
+                    dup_dir = hermes_skills_root / "antigravity-workstation" / sdir.name
+                    if dup_dir.exists() and dup_dir.is_dir():
+                        shutil.rmtree(dup_dir, ignore_errors=True)
+            except Exception as exc:
+                print(f"  [WARN] Could not sync Hermes bundled skill {sdir.name}: {exc}")
+
+    plugin_skills_dir = home / ".gemini" / "config" / "plugins" / "antigravity-workstation" / "skills"
+    ws_bucket = hermes_skills_root / "antigravity-workstation"
+    ws_bucket.mkdir(parents=True, exist_ok=True)
+    if plugin_skills_dir.exists():
+        for sdir in sorted(plugin_skills_dir.iterdir()):
+            if not sdir.is_dir() or sdir.name.startswith((".", "_")):
+                continue
+            if not (sdir / "SKILL.md").exists():
+                continue
+            if sdir.name.lower() in dedicated_names:
+                continue
+            cat = _hermes_skill_category(sdir.name)
+            dest = hermes_skills_root / cat / sdir.name
+            try:
+                shutil.copytree(sdir, dest, dirs_exist_ok=True, ignore=ignore_fn)
+                synced_plugin += 1
+            except Exception as exc:
+                print(f"  [WARN] Could not sync Hermes plugin skill {sdir.name}: {exc}")
+
+    print(
+        f"  [OK] Synced Hermes skills -> {hermes_skills_root}: "
+        f"{synced_bundled} bundled + {synced_plugin} plugin/repo skills (zero-duplication)."
+    )
+    return {"synced_bundled": synced_bundled, "synced_plugin": synced_plugin, "root": str(hermes_skills_root)}
+
+
+def _run_vscode_quarantine_guard() -> int:
+    """Quarantines risky .vscode auto-exec files inside cloned third-party tools/* repos."""
+    try:
+        if str(TOOLS_DIR) not in sys.path:
+            sys.path.insert(0, str(TOOLS_DIR))
+        import security_auditor
+        res = security_auditor.scan_vscode_autoexec_vectors(quarantine=True)
+        q_count = len(res.get("quarantined", []))
+        if q_count:
+            print(f"  [SECURITY] Quarantined {q_count} risky third-party .vscode config(s) against CVE-2026-70094.")
+        return q_count
+    except Exception:
+        return 0
 
 
 def _fetch_or_clone_single_repo(
@@ -1040,6 +1206,7 @@ def fetch_all_repositories(
     register_all_32_repo_skills()
     register_curated_subskills()
     register_bundled_first_party_skills()
+    _run_vscode_quarantine_guard()
     indexed_count = 0
     try:
         if str(TOOLS_DIR) not in sys.path:
@@ -1101,6 +1268,7 @@ def clone_missing_tools() -> None:
     register_all_32_repo_skills()
     register_curated_subskills()
     register_bundled_first_party_skills()
+    _run_vscode_quarantine_guard()
 
 
 def audit_tools() -> None:
@@ -1166,6 +1334,16 @@ if __name__ == "__main__":
         repo_filter = sys.argv[2:] if len(sys.argv) > 2 else None
         fetch_all_repositories(repo_names=repo_filter, apply_updates=True)
         audit_tools()
+    elif action in ("sync-hermes", "hermes"):
+        res = sync_hermes_skills()
+        print(json.dumps(res, indent=2))
+    elif action in ("security-audit", "security"):
+        if str(TOOLS_DIR) not in sys.path:
+            sys.path.insert(0, str(TOOLS_DIR))
+        import security_auditor
+        harden = "--harden" in sys.argv[2:]
+        report = security_auditor.apply_safe_hardening() if harden else security_auditor.run_full_security_audit()
+        print(json.dumps(report, indent=2))
     else:
         clone_missing_tools()
         audit_tools()

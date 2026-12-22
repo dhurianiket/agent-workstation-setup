@@ -394,6 +394,164 @@ def _find_cli_binary(name: str) -> Optional[str]:
     return None
 
 
+def _resolve_runtime_paths() -> Tuple[Path, Path, Path]:
+    """Returns (runtime_repo, python_exe, mcp_script) preferring APFS mirror on macOS."""
+    central_repo = HOME_DIR / ".agent-workstation" / "repo"
+    runtime_repo = central_repo if (central_repo / "agent_workstation_mcp.py").exists() else REPO_ROOT
+    if platform.system() == "Windows":
+        cand_py = runtime_repo / ".venv" / "Scripts" / "python.exe"
+    else:
+        cand_py = runtime_repo / ".venv" / "bin" / "python"
+    py_exe = cand_py if cand_py.exists() else Path(sys.executable)
+    mcp_py = (runtime_repo / "agent_workstation_mcp.py").resolve()
+    return (runtime_repo, py_exe, mcp_py)
+
+
+def discover_hermes_homes() -> List[Path]:
+    """Discovers all active Hermes Agent CLI/Desktop home and profile directories on this machine."""
+    homes: List[Path] = []
+    seen: set = set()
+
+    def _add(p: Path) -> None:
+        try:
+            key = str(p.expanduser().resolve())
+        except Exception:
+            key = str(p.expanduser())
+        if key not in seen and p.expanduser().exists() and p.expanduser().is_dir():
+            seen.add(key)
+            homes.append(p.expanduser())
+
+    default_home = HOME_DIR / ".hermes"
+    _add(default_home)
+
+    env_home = os.environ.get("HERMES_HOME", "").strip()
+    if env_home:
+        _add(Path(env_home))
+
+    for base in list(homes):
+        profiles_dir = base / "profiles"
+        if profiles_dir.exists() and profiles_dir.is_dir():
+            for prof in sorted(profiles_dir.iterdir()):
+                if prof.is_dir() and not prof.name.startswith((".", "_")):
+                    _add(prof)
+    return homes
+
+
+def _is_hermes_desktop_installed() -> bool:
+    if platform.system() == "Darwin":
+        return Path("/Applications/Hermes Agent.app").exists()
+    if platform.system() == "Windows":
+        local_app = Path(os.environ.get("LOCALAPPDATA", ""))
+        return (local_app / "Programs" / "Hermes Agent").exists() or (HOME_DIR / "AppData" / "Local" / "Hermes").exists()
+    return Path("/opt/Hermes Agent").exists() or (HOME_DIR / ".local" / "share" / "hermes-agent").exists()
+
+
+def configure_hermes(gateway_url: str = "http://127.0.0.1:8000/v1") -> Dict[str, Any]:
+    """
+    Configures Hermes Agent CLI & Hermes Desktop (`Hermes Agent.app`) non-destructively across
+    all discovered Hermes homes & profiles:
+      1. Adds `mcp_servers.agent-workstation` pointing to our FastMCP server (16 tools).
+      2. Adds `providers.antigravity-workstation` using Hermes v12+ Custom Endpoints schema.
+      3. Adds canonical fast `skills.external_dirs` entry (`~/.hermes/antigravity-skills`).
+    Never overwrites user `model.default`, `fallback_providers`, `plugins`, or `platforms`.
+    """
+    hermes_bin = _find_cli_binary("hermes")
+    desktop_installed = _is_hermes_desktop_installed()
+    homes = discover_hermes_homes()
+
+    if not homes and not hermes_bin and not desktop_installed:
+        return {"status": "skipped", "installed": False, "message": "Hermes Agent CLI/Desktop not detected."}
+
+    try:
+        import yaml
+    except ImportError as exc:
+        return {"status": "error", "installed": True, "message": f"PyYAML required for Hermes config sync: {exc}"}
+
+    _, py_exe, mcp_py = _resolve_runtime_paths()
+    if (HOME_DIR / ".hermes").exists() or platform.system() == "Darwin":
+        skills_dir = HOME_DIR / ".hermes" / "antigravity-skills"
+    else:
+        skills_dir = homes[0] / "antigravity-skills"
+    skills_dir.mkdir(parents=True, exist_ok=True)
+    skills_dir_str = str(skills_dir)
+
+    configured_homes: List[str] = []
+    errors: List[Dict[str, str]] = []
+
+    for hdir in homes:
+        cfg_path = hdir / "config.yaml"
+        try:
+            data: Dict[str, Any] = {}
+            if cfg_path.exists():
+                raw = cfg_path.read_text(encoding="utf-8", errors="replace")
+                loaded = yaml.safe_load(raw)
+                if loaded is not None and not isinstance(loaded, dict):
+                    errors.append({"home": str(hdir), "error": "config.yaml root is not a mapping"})
+                    continue
+                data = loaded or {}
+                bak_path = hdir / "config.yaml.bak-workstation"
+                if not bak_path.exists():
+                    shutil.copy2(cfg_path, bak_path)
+
+            # 1. skills.external_dirs (deduplicated, preserving existing entries)
+            skills_cfg = data.get("skills")
+            if not isinstance(skills_cfg, dict):
+                skills_cfg = {}
+                data["skills"] = skills_cfg
+            ext_dirs = skills_cfg.get("external_dirs")
+            if not isinstance(ext_dirs, list):
+                ext_dirs = []
+            if skills_dir_str not in ext_dirs:
+                ext_dirs.append(skills_dir_str)
+            skills_cfg["external_dirs"] = ext_dirs
+
+            # 2. mcp_servers.agent-workstation (preserves any other configured MCP servers)
+            mcp_cfg = data.get("mcp_servers")
+            if not isinstance(mcp_cfg, dict):
+                mcp_cfg = {}
+                data["mcp_servers"] = mcp_cfg
+            mcp_cfg["agent-workstation"] = {
+                "command": str(py_exe),
+                "args": [str(mcp_py)],
+                "enabled": True,
+            }
+
+            # 3. providers.antigravity-workstation (Hermes v12+ / Desktop Custom Endpoints schema)
+            providers_cfg = data.get("providers")
+            if not isinstance(providers_cfg, dict):
+                providers_cfg = {}
+                data["providers"] = providers_cfg
+            providers_cfg["antigravity-workstation"] = {
+                "name": "Antigravity Workstation Gateway",
+                "base_url": gateway_url,
+                "api_key": "local-workstation-key",
+                "api_mode": "chat_completions",
+                "default_model": "auto",
+                "discover_models": True,
+            }
+
+            rendered = yaml.safe_dump(data, sort_keys=False, allow_unicode=True)
+            tmp_path = cfg_path.with_suffix(".yaml.tmp")
+            tmp_path.write_text(rendered, encoding="utf-8")
+            tmp_path.replace(cfg_path)
+            configured_homes.append(str(cfg_path))
+        except Exception as exc:
+            errors.append({"home": str(hdir), "error": str(exc)[:180]})
+
+    return {
+        "status": "configured" if configured_homes and not errors else ("partial" if configured_homes else "error"),
+        "installed": True,
+        "desktop_app": desktop_installed,
+        "bin": hermes_bin or "",
+        "skills_dir": skills_dir_str,
+        "configured_configs": configured_homes,
+        "mcp_server": "agent-workstation",
+        "provider_key": "antigravity-workstation",
+        "gateway_url": gateway_url,
+        "errors": errors,
+    }
+
+
 def get_agents_status() -> Dict[str, Any]:
     """
     Returns a unified status report for all agent harnesses across the workstation.
@@ -401,12 +559,36 @@ def get_agents_status() -> Dict[str, Any]:
     claude_bin = _find_cli_binary("claude")
     codex_bin = _find_cli_binary("codex")
     aider_bin = _find_cli_binary("aider")
+    hermes_bin = _find_cli_binary("hermes")
 
     claude_settings = HOME_DIR / ".claude" / "settings.json"
     codex_config = HOME_DIR / ".codex" / "config.toml"
     codex_auth = HOME_DIR / ".codex" / "auth.json"
     aider_conf = HOME_DIR / ".aider.conf.yml"
     opendots_env = TOOLS_DIR / "OpenDots" / ".env"
+    hermes_homes = discover_hermes_homes()
+    hermes_desktop = _is_hermes_desktop_installed()
+    hermes_skills_dir = HOME_DIR / ".hermes" / "antigravity-skills"
+    hermes_mcp_ok = False
+    hermes_prov_ok = False
+    hermes_configured_homes: List[str] = []
+    try:
+        import yaml
+        for hdir in hermes_homes:
+            cf = hdir / "config.yaml"
+            if cf.exists():
+                d = yaml.safe_load(cf.read_text(encoding="utf-8", errors="ignore")) or {}
+                if isinstance(d, dict):
+                    has_mcp = bool((d.get("mcp_servers") or {}).get("agent-workstation"))
+                    has_prov = bool((d.get("providers") or {}).get("antigravity-workstation"))
+                    if has_mcp:
+                        hermes_mcp_ok = True
+                    if has_prov:
+                        hermes_prov_ok = True
+                    if has_mcp and has_prov:
+                        hermes_configured_homes.append(str(hdir))
+    except Exception:
+        pass
 
     return {
         "claude": {
@@ -435,6 +617,17 @@ def get_agents_status() -> Dict[str, Any]:
             "configured": opendots_env.exists(),
             "port": 4310
         },
+        "hermes": {
+            "installed": bool(hermes_bin or hermes_desktop or hermes_homes),
+            "desktop_app": hermes_desktop,
+            "bin": hermes_bin or "",
+            "homes_discovered": [str(h) for h in hermes_homes],
+            "homes_configured": hermes_configured_homes,
+            "skills_dir": str(hermes_skills_dir),
+            "mcp_registered": hermes_mcp_ok,
+            "provider_registered": hermes_prov_ok,
+            "gateway_url": "http://127.0.0.1:8000/v1",
+        },
         "orchestrator": {
             "installed": (REPO_ROOT / "orchestrate.py").exists(),
             "script": str(REPO_ROOT / "orchestrate.py")
@@ -445,7 +638,7 @@ def get_agents_status() -> Dict[str, Any]:
 def run_full_auto_configuration(force: bool = False) -> Dict[str, Any]:
     """
     Main Entrypoint: Runs the full self-healing auto-configuration workflow.
-    Configures Claude Code, Codex, Aider, OpenDots, and Ollama in a single atomic pass.
+    Configures Claude Code, Codex, Aider, OpenDots, Hermes Agent/Desktop, and Ollama in a single atomic pass.
     """
     env_vars = _read_local_env()
 
@@ -453,6 +646,7 @@ def run_full_auto_configuration(force: bool = False) -> Dict[str, Any]:
     codex_res = configure_codex(env_vars)
     aider_res = configure_aider()
     opendots_res = configure_opendots()
+    hermes_res = configure_hermes()
     hw_res = configure_hardware_ollama()
 
     return {
@@ -462,6 +656,7 @@ def run_full_auto_configuration(force: bool = False) -> Dict[str, Any]:
         "codex": codex_res,
         "aider": aider_res,
         "opendots": opendots_res,
+        "hermes": hermes_res,
         "hardware": hw_res,
         "summary": get_agents_status()
     }

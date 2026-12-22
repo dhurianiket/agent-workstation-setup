@@ -1,12 +1,12 @@
-# Curated Tool Repositories & Bundled Skills Manifest (55 Repos + 79 Bundled Skills)
+# Curated Tool Repositories & Bundled Skills Manifest (62 Repos + 79 Bundled Skills)
 
-A unified catalog of all **55 curated GitHub repositories** and **79 bundled first-party portable skills** powering full-stack development, AI agent workflows, live Exa + Tavily + Serper multi-search & Gate 0b fact-checking, 9:16 Reels & 16:9 documentary production, source-audited blog auto-publishing, 3D/explainer video generation, container-verified security auditing, Indian legal forensics, UI/UX engineering, and modern web compliance across your machines. Automatically cloned, updated, registered, and indexed into **830+ compact indexed `SKILL.md` runbooks** by `python3 tools/setup_wizard.py` and `python3 tools/manage_tools.py`.
+A unified catalog of all **62 curated GitHub repositories** and **79 bundled first-party portable skills** powering full-stack development, AI agent workflows (Antigravity, Hermes Agent CLI & Desktop, Claude Code, Cursor, Codex, Aider), live Exa + Tavily + Serper multi-search & Gate 0b fact-checking, 9:16 Reels & 16:9 documentary production, source-audited blog auto-publishing, 3D/explainer video generation, AI deception proxy & container-verified security auditing, Indian legal forensics, UI/UX engineering, and modern web compliance across your machines. Automatically cloned, updated, registered, and indexed into **860+ compact indexed `SKILL.md` runbooks** by `python3 tools/setup_wizard.py` and `python3 tools/manage_tools.py`.
 
 ```bash
-# Audit installation status across all 55 repos & bundled skills:
+# Audit installation status across all 62 repos & bundled skills:
 python3 tools/manage_tools.py audit
 
-# Fast parallel check for upstream updates across all 55 repos:
+# Fast parallel check for upstream updates across all 62 repos:
 python3 tools/manage_tools.py check-updates
 
 # Repair missing .git dirs, fast-forward all clean outdated repos & rebuild index:
@@ -15,14 +15,14 @@ python3 tools/manage_tools.py update
 # Harvest & sanitize newly created/updated local skills (~/.gemini/config/skills -> skills/):
 python3 tools/manage_tools.py sync-local-skills
 
-# Clone or update all 55 repositories in parallel & sync global skill symlinks:
+# Clone or update all 62 repositories in parallel & sync global skill symlinks (incl. Hermes):
 python3 tools/manage_tools.py sync
 
-# Re-register all 55 repo skills + 79 bundled first-party skills globally (zero-duplication):
+# Re-register all 62 repo skills + 79 bundled first-party skills globally (zero-duplication):
 python3 tools/manage_tools.py register-skills
 ```
 
-All 55 repositories reside exclusively inside `tools/` (isolated from your personal projects) and have been scanned cleanly with `ggshield`.
+All 62 repositories reside exclusively inside `tools/` (isolated from your personal projects) and have been scanned cleanly with `ggshield` and `security_auditor.py`.
 
 | # | Repository | Purpose | Status |
 | :---: | :--- | :--- | :---: |
@@ -81,6 +81,13 @@ All 55 repositories reside exclusively inside `tools/` (isolated from your perso
 | 53 | [**`RitOnchain/awesome-free-ai-apis`**](https://github.com/RitOnchain/awesome-free-ai-apis) | Verified catalog of 89 free AI API providers, 458 free models, and up to 200K free requests/month for `$0` Cloud Credit Guard. | Installed (`tools/awesome-free-ai-apis`) |
 | 54 | [**`QwinkleTee/fastsh`**](https://github.com/QwinkleTee/fastsh) | Standalone Rust native Windows 10/11 command runner, smart web distiller, and MCP server `.exe` for cross-PC Windows installs. | Installed (`tools/fastsh`) |
 | 55 | [**`xikhar/pixelcore`**](https://github.com/xikhar/pixelcore) | Dedicated Agent Skill for building 2D pixel art games, palettes, and sprite animations. | Installed (`tools/pixelcore`) |
+| 56 | [**`lymvista/DeskDive`**](https://github.com/lymvista/DeskDive) | Cross-platform ~10–14 MB Rust computer-use agent alternative to OpenAI Skydive (macOS/Win/Linux) with `<6 ms` capture, Gemini Live/DeepSeek support & stdio MCP. | Installed (`tools/deskdive`) |
+| 57 | [**`Bndrwe/bob`**](https://github.com/Bndrwe/bob) | Single 1.22 MB dependency-free headless 3D modeler, animator & path tracer for AI agents with MCP & `sculta` integration (`189x` faster than Blender). | Installed (`tools/bob`) |
+| 58 | [**`nexu-io/opentv`**](https://github.com/nexu-io/opentv) | Open-source Higgsfield & LibTV rival with 200+ viral short-drama & motion-comic templates, 19 video director skills & MCP server. | Installed (`tools/opentv`) |
+| 59 | [**`Manifold-Security/chicane`**](https://github.com/Manifold-Security/chicane) | Zero-dependency Go deception reverse proxy (`0.1 ms` latency) that traps AI scanners & automated exploits in decoy records and fake credentials. | Installed (`tools/chicane`) |
+| 60 | [**`TiElixir/blender-anything`**](https://github.com/TiElixir/blender-anything) | Agent skill reconstructing phone videos/photos into true-scale Blender scenes with matched camera path, lighting & exposure. | Installed (`tools/blender-anything`) |
+| 61 | [**`erkamyaman/sleepytoken`**](https://github.com/erkamyaman/sleepytoken) | Native Rust overnight builder that spends leftover AI token quota turning notes and ideas into working code projects. | Installed (`tools/sleepytoken`) |
+| 62 | [**`cloudspannerecosystem/spannercg`**](https://github.com/cloudspannerecosystem/spannercg) | Google Cloud compiler-verified code-graph indexer & MCP server replacing grep loops with call paths and blast-radius traversals. | Installed (`tools/spannercg`) |
 
 ---
 

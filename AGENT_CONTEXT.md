@@ -4,17 +4,19 @@ This document provides the foundational, high-fidelity context for any AI coding
 
 ---
 
-## 1. System Architecture & Gateway (`v4.4`)
+## 1. System Architecture & Gateway (`v4.5`)
 
 * **Unified Local AI API Gateway**: `http://127.0.0.1:8000/v1`
-  * OpenAI-compatible `/v1/chat/completions` (with `model="auto"`, SSE streaming, **pooled HTTP Keep-Alive**, optional `inject_skills`, Decision/Flash aliases `nemotron-decision`, `gemini-decision-2`, `deepseek-v4.1-flash`, and 5-minute provider circuit breakers) & `/v1/models`.
+  * OpenAI-compatible `/v1/chat/completions` (with `model="auto"`, SSE streaming, **pooled HTTP Keep-Alive**, optional `inject_skills`, Gemini 4 Helium/Hydrogen/Neon, Gemma 4, `$0` NVIDIA NIM `qwen4-35b`/`kimi-k3.1-pro`/`glm-5.3-flash`/`pplx-decider`, OpenRouter `claude-opus-5.6`/`claude-sonnet-5.6`/`mistral-5-flash`/`muse-glimmer-30b`, and 5-minute provider circuit breakers) & `/v1/models`.
+  * **Native Hermes Agent CLI & Hermes Desktop Bridge**: `auto_configurator.configure_hermes()` + `manage_tools.sync_hermes_skills()` wire `mcp_servers.agent-workstation`, `providers.antigravity-workstation`, and zero-duplication `antigravity-skills/` across all Hermes homes and profiles.
+  * **Workstation Security Auditor (`tools/security_auditor.py`)**: Audits `CVE-2026-70094` (AI IDE JS Debugger pre-trust RCE + safe User `settings.json` hardening + third-party `.vscode` quarantine), Node `CVE-2026-143945`, `zotero-mcp-server` IOCs, skill exfiltration/Unicode smuggling, and Vite/Next/PgBouncer versions (`/v1/security/audit`, `/v1/security/harden`).
   * **High-Efficiency Caching & Telemetry**: 60s-cached `/health` search engine check (`<5ms`), concurrent 5s-cached macOS telemetry, clean `Ollama.app` quit on disable, compact JSON skill index, and `@functools.lru_cache` router regexes.
   * **First-Class Multi-Engine Web Search & Gate 0b Fact-Checking (`tools/multi_search.py`)**: Unifies **Exa + Tavily + Serper + optional Perplexity Sonar + live GitHub REST API** with pooled Keep-Alive sockets via CLI, Gateway (`/v1/search/status`, `/v1/search/multi`, `/v1/search/verify`), and FastMCP (`workstation_web_search`, `workstation_fact_check`).
-  * **Interactive Control Center (`dashboard_ui.html`)**: `http://127.0.0.1:8000/dashboard` (5-tab workbench: AI Chat, Registered Workspaces & Ops Runner, Multi-Engine Live Search + Bundled/Repo Skills Browser + 1-click Local Skill Sync + Repo Update buttons, UI Sandbox, and Mac/Provider/Spend Diagnostics).
+  * **Interactive Control Center (`dashboard_ui.html`)**: `http://127.0.0.1:8000/dashboard` (5-tab workbench: AI Chat, Registered Workspaces & Ops Runner, Multi-Engine Live Search + Bundled/Repo Skills Browser + 1-click Local Skill Sync + Repo Update buttons, UI Sandbox, and Mac/Provider/Spend + Security Audit & Hermes Sync Diagnostics).
   * **Interactive Graphify AST Viewer**: `http://127.0.0.1:8000/graphify` & `/graphify/report`.
   * **Cloud-First Tier 1 & Opt-In Ollama**: `OLLAMA_ENABLED=false` by default on ≤ 8 GB RAM machines (`0 MB` local RAM, routing Tier 1 to `$0.00` NVIDIA NIM cloud); optional hardware-adaptive Ollama (`http://127.0.0.1:11434`) toggleable in 1 click via `/v1/system/ollama` or `INSTALL_OLLAMA=1`.
   * **Bring Your Own Keys (BYOK) & AWS Bedrock**: Native 5-tier fallback across NVIDIA NIM, AWS Bedrock (`$AWS_PROFILE`), Google Gemini, OpenRouter, DeepSeek, Groq, and OpenAI.
-  * **FastMCP Server (`agent_workstation_mcp.py`)**: Exposes **14 MCP tools** (proxy-bypass safe on localhost, including `workstation_update_repos`, `workstation_web_search`, `workstation_fact_check`, `workstation_read_skill`, and `workstation_sync_local_skills`) plus **`skill://{skill_name}` MCP resources**.
+  * **FastMCP Server (`agent_workstation_mcp.py`)**: Exposes **16 MCP tools** (proxy-bypass safe on localhost, including `workstation_security_audit`, `workstation_update_repos`, `workstation_web_search`, `workstation_fact_check`, `workstation_read_skill`, and `workstation_sync_local_skills`) plus **`skill://{skill_name}` MCP resources**.
 
 ---
 
@@ -62,11 +64,12 @@ When orchestrating multi-step workflows or autonomous browser/desktop actions, l
 
 ---
 
-## 5. Master Curated Tools & Bundled Skills Index (55 Repos + 79 Bundled Skills = 830+ Runbooks)
+## 5. Master Curated Tools & Bundled Skills Index (62 Repos + 79 Bundled Skills = 860+ Runbooks)
 
-All **55 curated repositories** in `tools/` and **79 portable bundled skills** in `skills/` are automatically synced, updated (`manage_tools.py update`), registered (zero-duplication mode), and indexed by `python3 tools/setup_wizard.py` and `python3 tools/manage_tools.py`:
+All **62 curated repositories** in `tools/` and **79 portable bundled skills** in `skills/` are automatically synced, updated (`manage_tools.py update`), registered across Antigravity + Hermes Agent/Desktop + Claude + Codex (zero-duplication mode), and indexed by `python3 tools/setup_wizard.py` and `python3 tools/manage_tools.py`:
 * **Workspace-Priority & Custom Bundled Skills (`skills/` & `.agents/skills/`)**: `aegis-health-ai-reels-engine` (`v6.4`, 20 files), `aegis-blog-autopublisher` (`v2.0`, 3 files), `exa-tavily-serper-search` (`v4.4`), `cinematic-marathi-podcast-production` (`v6.2`), `build-with-exa` (`v0.3.0`), `tavily-search`, `tavily-research`, `tavily-monitor`, `cpp-presentation-generator`, 6 Indian Legal/Forensics skills (`indian-*`), `prp-context-engineering`, `vibe-workflow-5-stage`, `android-cli`, plus 61 core SDLC/UI/security skills.
-* **Dec 2026 Breakout Tools (`tools/`)**: `freefall`, `0security`, `explainer-video`, `sculta`, `zword`, `awesome-free-ai-apis`, `fastsh`, `pixelcore`.
+* **Dec 17–22 2026 Breakout Tools (`tools/`)**: `deskdive`, `bob`, `opentv`, `chicane`, `blender-anything`, `sleepytoken`, `spannercg`.
+* **Dec 15–16 2026 Breakout Tools (`tools/`)**: `freefall`, `0security`, `explainer-video`, `sculta`, `zword`, `awesome-free-ai-apis`, `fastsh`, `pixelcore`.
 * **Harnesses & Spec Workflows (`tools/`)**: `9router`, `ruflo`, `openclaude`, `jcode`, `agent-reach`, `agentmemory`, `hindsight`, `OpenDots`, `radiant`, `agent-skills`, `anthropic-skills`, `elephant-goldfish-model`, `context7`, `ai-engineering-from-scratch`, `TradingAgents`.
 * **Media, Video & Code Cinema (`tools/`)**: `lemo-opuscar`, `remotion-skills`, `open-higgsfield`, `higgsfield-video`, `LongCat-Video`, `bible-strong-avatar-lab`.
 * **Modern Web, UI/UX, Data & AST (`tools/`)**: `modern-web-guidance`, `vercel-agent-skills`, `supabase-agent-skills`, `magic-mcp`, `graphify`, `archify`, `ui-ux-pro-max-skill`, `emilkowalski-skills`, `dickwu-apple-design-skill`, `open-design`, `pretext`, `reimagine-it`, `hairline`.
