@@ -4,7 +4,7 @@ Aegis Health AI — Google Flow 9:16 Portrait Reels Production Engine (v1.0)
 Adapted & evolved from `cinematic-marathi-podcast-production` (v5.0).
 
 Supports:
-  1. Pre-flight SSD Mount + Chrome Tab + Google ULTRA Account (`<your-google-ultra-account>`) Health Check
+  1. Pre-flight SSD Mount + Chrome Tab + Google ULTRA Account (`<your-google-account>`) Health Check
   2. Automated New Google Flow Project Creation, Renaming, Mandatory `9:16` Portrait (`crop_9_16`) Lock,
      and `Omni 1.2 Flash` Dynamic Duration Slider Lock (`8s` -> val 5, `10s` -> val 7) + `Veo 3.1 Lite` B-Roll Toggle
   3. 9:16 Multi-Camera + 3D Medical/AI B-Roll Queues:
@@ -31,6 +31,7 @@ import glob
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -38,7 +39,7 @@ import time
 from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 
 os.environ["PATH"] = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 
@@ -47,13 +48,74 @@ STUDIO_ROOT = os.environ.get(
     os.path.abspath("./aegis-reels-studio"),
 )
 PLATES_DIR = os.path.join(STUDIO_ROOT, "assets", "studio_plates")
-FLOW_URL = os.environ.get("AEGIS_FLOW_URL", "https://flow.google.com/u/3/")
-EXPECTED_FLOW_EMAIL = os.environ.get("AEGIS_FLOW_EMAIL", os.environ.get("FLOW_ACCOUNT_EMAIL", ""))
+
+FLOW_ACCOUNTS: Dict[str, Dict[str, Any]] = {
+    "pro": {
+        "email": "<your-google-account>",
+        "tier": "PRO",
+        "url": os.environ.get("AEGIS_FLOW_PRO_URL", "https://flow.google.com/u/0/"),
+        "monthly_credits": 1050,
+        "omni_720p_per_sec": 3,
+        "veo_lite_cost": 10,
+        "free_image_models": ["Nano Banana 3", "Nano Banana 2.1", "Nano Banana 2 Lite"],
+        "watermark_note": "Backup account (448 cr remaining). Visible watermarking is region-locked ON in India.",
+    },
+    "ultra": {
+        "email": "<your-google-account>",
+        "tier": "ULTRA",
+        "url": os.environ.get("AEGIS_FLOW_ULTRA_URL", "https://flow.google.com/u/2/"),
+        "monthly_credits": 10050,
+        "omni_720p_per_sec": 3,
+        "veo_lite_cost": 5,
+        "free_image_models": ["Nano Banana 3", "Nano Banana 2.1", "Nano Banana 2 Lite"],
+        "watermark_note": "PRIMARY DEFAULT (10,050 cr, resets Jan 20). Visible watermarking is OFF — use for ALL Omni 1.2 Flash talking avatars AND 0-cr Nano Banana 3 plates.",
+    },
+}
+
+DEFAULT_FLOW_ACCOUNT = os.environ.get("AEGIS_FLOW_ACCOUNT", "ultra").strip().lower()
+ACTIVE_FLOW_ACCOUNT = DEFAULT_FLOW_ACCOUNT if DEFAULT_FLOW_ACCOUNT in FLOW_ACCOUNTS else "ultra"
+FLOW_URL = os.environ.get("AEGIS_FLOW_URL", FLOW_ACCOUNTS[ACTIVE_FLOW_ACCOUNT]["url"])
+EXPECTED_FLOW_EMAIL = os.environ.get("AEGIS_FLOW_EMAIL", FLOW_ACCOUNTS[ACTIVE_FLOW_ACCOUNT]["email"])
+
+
+def configure_flow_account(account_key: str) -> Dict[str, Any]:
+    """Selects active Google Flow account profile (`pro` = <your-google-account>, `ultra` = <your-google-account>)."""
+    global ACTIVE_FLOW_ACCOUNT, FLOW_URL, EXPECTED_FLOW_EMAIL
+    key = (account_key or "pro").strip().lower()
+    if key == "auto":
+        key = DEFAULT_FLOW_ACCOUNT if DEFAULT_FLOW_ACCOUNT in FLOW_ACCOUNTS else "pro"
+    if key not in FLOW_ACCOUNTS:
+        raise ValueError(f"Unknown --flow-account '{account_key}'. Choose from: {', '.join(FLOW_ACCOUNTS.keys())}, auto.")
+    ACTIVE_FLOW_ACCOUNT = key
+    FLOW_URL = os.environ.get(f"AEGIS_FLOW_{key.upper()}_URL", FLOW_ACCOUNTS[key]["url"])
+    EXPECTED_FLOW_EMAIL = FLOW_ACCOUNTS[key]["email"]
+    return FLOW_ACCOUNTS[key]
 
 PLATE_MAP: Dict[str, str] = {
     "host_aniket_sentinel": "plate_aniket_sentinel_1080x1920.jpg",
+    "host_aniket_split_bottom": "plate_aniket_sentinel_1080x1920.jpg",
     "host_meera_sentinel": "plate_meera_sentinel_1080x1920.jpg",
     "duo_split_studio": "plate_duo_sentinel_1080x1920.jpg",
+}
+
+# Immutable Canonical Face Anchors — ALWAYS anchor every Nano Banana 3 plate directly to these
+# canonical AI Twin character sheets (NEVER chain plate-to-plate across videos so Aniket & Dr. Meera faces never drift!)
+CANONICAL_FACE_REFS: Dict[str, List[str]] = {
+    "aniket_solo": [
+        os.path.join(STUDIO_ROOT, "assets", "character_sheets", "aniket_v2_outfit01_sheet.jpg"),
+        os.path.join(STUDIO_ROOT, "assets", "character_sheets", "aniket_v2_outfit02_sheet.jpg"),
+        os.path.join(STUDIO_ROOT, "assets", "character_sheets", "aegis_sentinel_orb_sheet.jpg"),
+    ],
+    "meera_solo": [
+        os.path.join(STUDIO_ROOT, "assets", "character_sheets", "meera_v2_outfit01_sheet.jpg"),
+        os.path.join(STUDIO_ROOT, "assets", "character_sheets", "meera_v2_outfit02_sheet.jpg"),
+        os.path.join(STUDIO_ROOT, "assets", "character_sheets", "aegis_sentinel_orb_sheet.jpg"),
+    ],
+    "duo": [
+        os.path.join(STUDIO_ROOT, "assets", "character_sheets", "aniket_v2_outfit01_sheet.jpg"),
+        os.path.join(STUDIO_ROOT, "assets", "character_sheets", "meera_v2_outfit01_sheet.jpg"),
+        os.path.join(STUDIO_ROOT, "assets", "character_sheets", "aegis_sentinel_orb_sheet.jpg"),
+    ],
 }
 
 FFMPEG_BIN = os.environ.get("FFMPEG_BIN") or shutil.which("ffmpeg") or (os.path.expanduser("~/.miniforge_ssd_link/bin/ffmpeg") if os.path.exists(os.path.expanduser("~/.miniforge_ssd_link/bin/ffmpeg")) else "ffmpeg")
@@ -89,16 +151,20 @@ def run_js(js: str) -> str:
         end repeat
     end tell
     '''
-    for _ in range(4):
+    last_err: Optional[Exception] = None
+    for attempt in range(4):
         try:
             return (
                 subprocess.check_output(
-                    ["/usr/bin/osascript", "-e", apple], stderr=subprocess.DEVNULL
+                    ["/usr/bin/osascript", "-"],
+                    input=apple.encode("utf-8"),
+                    stderr=subprocess.PIPE,
                 )
                 .decode("utf-8", "ignore")
                 .strip()
             )
-        except Exception:
+        except Exception as exc:
+            last_err = exc
             time.sleep(0.8)
             subprocess.run(
                 ["/usr/bin/pkill", "-f", "Google Chrome.*--user-data-dir="],
@@ -106,6 +172,8 @@ def run_js(js: str) -> str:
                 stderr=subprocess.DEVNULL,
             )
             time.sleep(0.5)
+    if last_err:
+        print(f"[WARN] run_js failed after 4 attempts: {last_err}", file=sys.stderr, flush=True)
     return ""
 
 
@@ -120,7 +188,138 @@ def resolve_plates_dir(manifest_path: Optional[str] = None, explicit_dir: Option
     return PLATES_DIR
 
 
-def preflight_check(plates_dir: Optional[str] = None) -> Tuple[bool, Dict[str, Any]]:
+def ensure_flow_tab_open(target_url: Optional[str] = None, navigate: bool = False) -> str:
+    """Ensures a Google Chrome tab pointing to flow.google.com is open, active, and hydrated."""
+    url_to_open = target_url or FLOW_URL
+    escaped_url = url_to_open.replace("\\", "\\\\").replace('"', '\\"')
+    apple = f'''
+    tell application "Google Chrome"
+        if (count of windows) is 0 then
+            make new window
+        end if
+        set foundTab to missing value
+        set foundWin to missing value
+        repeat with w in windows
+            repeat with t in tabs of w
+                if URL of t contains "flow.google" then
+                    set foundTab to t
+                    set foundWin to w
+                    exit repeat
+                end if
+            end repeat
+            if foundTab is not missing value then exit repeat
+        end repeat
+        if foundTab is missing value then
+            tell front window
+                set newTab to make new tab at end of tabs with properties {{URL:"{escaped_url}"}}
+                set active tab index to (count of tabs)
+            end tell
+            return "OPENED_NEW_TAB:" & "{escaped_url}"
+        else
+            repeat with idx from 1 to (count of tabs of foundWin)
+                if item idx of tabs of foundWin is foundTab then
+                    set active tab index of foundWin to idx
+                    exit repeat
+                end if
+            end repeat
+            set curUrl to URL of foundTab
+            if {"true" if navigate else "false"} and (curUrl is not "{escaped_url}" or curUrl contains "/project/") then
+                set URL of foundTab to "{escaped_url}"
+                return "NAVIGATED_EXISTING_TAB:" & "{escaped_url}"
+            end if
+            return "EXISTING_TAB:" & curUrl
+        end if
+    end tell
+    '''
+    res = ""
+    try:
+        res = (
+            subprocess.check_output(["/usr/bin/osascript", "-e", apple], stderr=subprocess.DEVNULL)
+            .decode("utf-8", "ignore")
+            .strip()
+        )
+    except Exception as exc:
+        print(f"[WARN] ensure_flow_tab_open osascript error: {exc}", file=sys.stderr, flush=True)
+    print(f"[FLOW TAB] {res}", flush=True)
+
+    # Wait until Flow DOM hydrates cleanly (up to 18s)
+    t0 = time.time()
+    while time.time() - t0 < 18.0:
+        ready = run_js(
+            '(function(){ return (document.readyState === "complete" && (document.body.innerText || "").trim().length > 40) ? window.location.href : ""; })()'
+        )
+        if ready and "flow.google" in ready:
+            if "OPENED_NEW_TAB" in res or "NAVIGATED_EXISTING_TAB" in res:
+                time.sleep(2.0)
+            return ready
+        time.sleep(1.0)
+    return run_js("window.location.href")
+
+
+def get_active_flow_account_email() -> str:
+    """Reads signed-in Google account email from the active Google Flow Chrome tab DOM."""
+    return run_js("""
+    (function() {
+        const els = Array.from(document.querySelectorAll("button, a, img"))
+            .map(e => (e.getAttribute("aria-label") || e.getAttribute("alt") || ""))
+            .filter(s => s.includes("@"));
+        return els.join(" | ");
+    })()
+    """)
+
+
+def verify_or_locate_flow_account(strict: bool = False) -> Tuple[bool, str, str]:
+    """
+    Verifies the active Flow Chrome tab matches EXPECTED_FLOW_EMAIL.
+    If mismatched, auto-scans /u/0/, /u/1/, /u/2/ in desktop Chrome to locate the right slot.
+    Returns (matched, detected_account_str, active_url).
+    """
+    global FLOW_URL
+    cur_url = ensure_flow_tab_open(FLOW_URL, navigate=False)
+    acct = get_active_flow_account_email()
+    if EXPECTED_FLOW_EMAIL.lower() in acct.lower():
+        return True, acct, cur_url
+
+    # Scan Chrome /u/2/, /u/1/, /u/0/, /u/3/, /u/4/ for the expected Google Flow account
+    candidate_urls = [
+        "https://flow.google.com/u/2/",
+        "https://flow.google.com/u/1/",
+        "https://flow.google.com/u/0/",
+        "https://flow.google.com/u/3/",
+        "https://flow.google.com/u/4/",
+    ]
+    checked: List[str] = [f"{cur_url} -> {acct or 'unknown'}"]
+    for cand in candidate_urls:
+        if cur_url and cur_url.startswith(cand):
+            continue
+        try:
+            u = ensure_flow_tab_open(cand, navigate=True)
+            cand_acct = ""
+            for _ in range(8):
+                cand_acct = get_active_flow_account_email()
+                if "@" in cand_acct:
+                    break
+                time.sleep(1.0)
+            checked.append(f"{cand} -> {cand_acct or 'unknown'}")
+            if EXPECTED_FLOW_EMAIL.lower() in cand_acct.lower():
+                FLOW_URL = cand
+                print(f"[FLOW ACCOUNT FOUND] Located {EXPECTED_FLOW_EMAIL} at {cand}", flush=True)
+                return True, cand_acct, u
+        except Exception:
+            continue
+
+    msg = (
+        f"WRONG_FLOW_ACCOUNT: expected {EXPECTED_FLOW_EMAIL} ({FLOW_ACCOUNTS[ACTIVE_FLOW_ACCOUNT]['tier']}), "
+        f"but desktop Google Chrome /u/0..4 had: {'; '.join(checked)}. "
+        f"Sign {EXPECTED_FLOW_EMAIL} into desktop Google Chrome."
+    )
+    if strict:
+        raise RuntimeError(msg)
+    print(f"[WARN] {msg}", file=sys.stderr, flush=True)
+    return False, acct, cur_url
+
+
+def preflight_check(plates_dir: Optional[str] = None, strict_account: bool = False) -> Tuple[bool, Dict[str, Any]]:
     """Verifies SSD mount, required 1080x1920 portrait studio plates, FFmpeg, and live Google Flow Chrome tab."""
     active_plates = plates_dir or PLATES_DIR
     report: Dict[str, Any] = {
@@ -128,8 +327,14 @@ def preflight_check(plates_dir: Optional[str] = None) -> Tuple[bool, Dict[str, A
         "ffmpeg_ok": os.path.isfile(FFMPEG_BIN) and os.path.isfile(FFPROBE_BIN),
         "plates_dir": active_plates,
         "plates_ready": {},
+        "flow_profile": ACTIVE_FLOW_ACCOUNT,
+        "expected_flow_email": EXPECTED_FLOW_EMAIL,
+        "expected_flow_url": FLOW_URL,
+        "tier": FLOW_ACCOUNTS[ACTIVE_FLOW_ACCOUNT]["tier"],
+        "free_image_models": FLOW_ACCOUNTS[ACTIVE_FLOW_ACCOUNT]["free_image_models"],
         "flow_tab_reachable": False,
         "flow_account": "",
+        "flow_account_match": False,
     }
     for cam, fname in PLATE_MAP.items():
         p = os.path.join(active_plates, fname)
@@ -140,24 +345,22 @@ def preflight_check(plates_dir: Optional[str] = None) -> Tuple[bool, Dict[str, A
                 dims = list(im.size)
         report["plates_ready"][cam] = {"path": p, "exists": exists, "size": dims}
 
-    url = run_js("window.location.href")
+    url = ensure_flow_tab_open(FLOW_URL, navigate=False)
+    report["active_flow_url"] = url
     if url and "flow.google" in url:
         report["flow_tab_reachable"] = True
-        acct = run_js("""
-        (function() {
-            const els = Array.from(document.querySelectorAll("button, a, img"))
-                .map(e => (e.getAttribute("aria-label") || e.getAttribute("alt") || ""))
-                .filter(s => s.includes("@"));
-            return els.join(" | ");
-        })()
-        """)
+        matched, acct, active_u = verify_or_locate_flow_account(strict=False)
         report["flow_account"] = acct
+        report["flow_account_match"] = matched
+        report["active_flow_url"] = active_u
+        report["expected_flow_url"] = FLOW_URL
 
     ok = (
         report["ssd_mounted"]
         and report["ffmpeg_ok"]
         and all(v["exists"] for v in report["plates_ready"].values())
         and report["flow_tab_reachable"]
+        and (report["flow_account_match"] if strict_account else True)
     )
     return ok, report
 
@@ -260,10 +463,608 @@ def set_flow_settings(aspect_ratio: str = "9:16", duration_sec: int = 8, prefer_
     return pill
 
 
+def set_flow_image_settings(
+    aspect_ratio: str = "16:9",
+    model_name: str = "Nano Banana 3",
+    resolution: str = "2k",
+    thinking_level: str = "Medium",
+) -> str:
+    """Locks Google Flow Image mode (0 credits / Free on PRO & ULTRA: Nano Banana 3 / 2K / exact aspect ratio)."""
+    for _attempt in range(2):
+        # Open Settings popover ONLY if Angular CDK overlay pane isn't already open
+        run_js("""
+        (function() {
+            if (document.querySelector(".cdk-overlay-pane")) return "ALREADY_OPEN";
+            const b = document.querySelector("button[aria-label='Settings trigger']");
+            if (b) {
+                b.dispatchEvent(new PointerEvent("pointerdown", {bubbles: true}));
+                b.click();
+                return "OPENED";
+            }
+            return "NO_TRIGGER";
+        })()
+        """)
+        time.sleep(1.0)
+
+        # 1. Click Image radio + x1 radio (strictly role=radio inside open popover)
+        r_mode = run_js(f"""
+        (function() {{
+            const root = document.querySelector(".cdk-overlay-pane") || document.body;
+            const radios = Array.from(root.querySelectorAll("button[role='radio']")).filter(el => el.offsetParent !== null);
+            const clickRadio = (pred) => {{
+                const el = radios.find(b => pred((b.innerText || "").replace(/\\s+/g, " ").trim()));
+                if (el) {{ el.click(); return el.innerText.replace(/\\s+/g, " ").trim(); }}
+                return null;
+            }};
+            const img = clickRadio(t => t.includes("Image"));
+            const cnt = clickRadio(t => t === "x1");
+            const th = clickRadio(t => t === {json.dumps(thinking_level)});
+            return JSON.stringify({{image: img, count: cnt, thinking: th}});
+        }})()
+        """)
+        time.sleep(0.7)
+
+        # 2. Select Aspect Ratio via Radix/CDK dropdown
+        safe_ar = json.dumps(aspect_ratio)
+        r_ar = run_js(f"""
+        (function() {{
+            const root = document.querySelector(".cdk-overlay-pane") || document.body;
+            const arBtn = Array.from(root.querySelectorAll("button"))
+                .find(b => b.offsetParent !== null && (b.getAttribute("aria-label") || "").startsWith("Aspect ratio"));
+            if (!arBtn) return "NO_AR_BTN";
+            if ((arBtn.getAttribute("aria-label") || "").includes({safe_ar}) || (arBtn.innerText || "").includes({safe_ar})) {{
+                return "ALREADY_" + {safe_ar};
+            }}
+            arBtn.dispatchEvent(new PointerEvent("pointerdown", {{bubbles: true}}));
+            arBtn.click();
+            return "OPENED_AR";
+        }})()
+        """)
+        if r_ar == "OPENED_AR":
+            time.sleep(0.7)
+            r_ar = run_js(f"""
+            (function() {{
+                const opt = Array.from(document.querySelectorAll("[role='menuitem'], [role='option'], button"))
+                    .filter(el => el.offsetParent !== null && (el.innerText || "").replace(/\\s+/g, " ").trim().includes({safe_ar}))
+                    .pop();
+                if (opt) {{ opt.click(); return "SET_" + opt.innerText.replace(/\\s+/g, " ").trim(); }}
+                return "AR_NOT_FOUND";
+            }})()
+            """)
+            time.sleep(0.5)
+
+        # 3. Select Nano Banana 3 via Select model family dropdown (pointerdown + click!)
+        safe_model = json.dumps(model_name)
+        r_model = run_js(f"""
+        (function() {{
+            const sel = document.querySelector("button[aria-label='Select model family']");
+            if (!sel) return "NO_MODEL_SELECTOR";
+            if ((sel.innerText || "").includes({safe_model})) return "ALREADY_" + {safe_model};
+            sel.dispatchEvent(new PointerEvent("pointerdown", {{bubbles: true}}));
+            sel.click();
+            return "OPENED_MODEL";
+        }})()
+        """)
+        if r_model == "OPENED_MODEL":
+            time.sleep(0.8)
+            r_model = run_js(f"""
+            (function() {{
+                const opt = Array.from(document.querySelectorAll("[role='menuitem'], [role='option']"))
+                    .filter(el => el.offsetParent !== null && (el.innerText || "").includes({safe_model}))
+                    .pop();
+                if (opt) {{
+                    opt.dispatchEvent(new PointerEvent("pointerdown", {{bubbles: true}}));
+                    opt.click();
+                    return "SET_" + opt.innerText.replace(/\\s+/g, " ").trim();
+                }}
+                return "MODEL_NOT_FOUND";
+            }})()
+            """)
+            time.sleep(0.8)
+
+        # 4. Lock resolution (2k / 1k) & Thinking level (Medium) after model switch
+        r_res = run_js(f"""
+        (function() {{
+            const root = document.querySelector(".cdk-overlay-pane") || document.body;
+            const radios = Array.from(root.querySelectorAll("button[role='radio']")).filter(el => el.offsetParent !== null);
+            const clickRadio = (pred) => {{
+                const el = radios.find(b => pred((b.innerText || "").replace(/\\s+/g, " ").trim()));
+                if (el) {{ el.click(); return el.innerText.replace(/\\s+/g, " ").trim(); }}
+                return null;
+            }};
+            const res = clickRadio(t => t.toLowerCase() === {json.dumps(resolution.lower())});
+            const th = clickRadio(t => t === {json.dumps(thinking_level)});
+            const cnt = clickRadio(t => t === "x1");
+            return JSON.stringify({{resolution: res, thinking: th, count: cnt}});
+        }})()
+        """)
+        time.sleep(0.5)
+
+        # Close CDK overlay cleanly via .cdk-overlay-backdrop
+        run_js("""
+        (function() {
+            const bd = document.querySelector(".cdk-overlay-backdrop");
+            if (bd) { bd.click(); return "CLICKED_BACKDROP"; }
+            if (document.querySelector(".cdk-overlay-pane")) {
+                const b = document.querySelector("button[aria-label='Settings trigger']");
+                if (b) {
+                    b.dispatchEvent(new PointerEvent("pointerdown", {bubbles: true}));
+                    b.click();
+                }
+            }
+            return "CLOSED";
+        })()
+        """)
+        time.sleep(0.6)
+        pill = run_js(
+            '((document.querySelector("button[aria-label=\'Settings trigger\']") || {}).innerText || "").replace(/\\n+/g, " | ").trim()'
+        )
+        print(f"Flow Free Image Settings ({model_name}, 0 cr): mode={r_mode} ar={r_ar} model={r_model} res={r_res} pill=[{pill}]", flush=True)
+        if model_name in pill:
+            return pill
+    return pill
+
+
+def attach_reference_plates(plate_paths: List[str]) -> None:
+    """Attaches 1..N canonical reference plates sequentially into Google Flow via ClipboardEvent('paste')."""
+    clear_prompt_and_chips()
+    valid_paths = [p for p in plate_paths if p and os.path.isfile(p)]
+    if not valid_paths:
+        return
+    for expected_cnt, plate_path in enumerate(valid_paths, start=1):
+        fname = os.path.basename(plate_path)
+        ext = os.path.splitext(fname)[1].lower()
+        mime = "image/png" if ext == ".png" else ("image/webp" if ext == ".webp" else "image/jpeg")
+        with open(plate_path, "rb") as fp:
+            b64 = base64.b64encode(fp.read()).decode("ascii")
+        run_js(f"""
+        (function() {{
+            const b64 = "{b64}";
+            const bin = atob(b64);
+            const arr = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+            const file = new File([arr], {json.dumps(fname)}, {{type: "{mime}"}});
+            const dt = new DataTransfer();
+            dt.items.add(file);
+            const pm = document.querySelector(".ProseMirror") || document.querySelector("div[role='textbox'], textarea") || document.body;
+            pm.focus();
+            pm.dispatchEvent(new ClipboardEvent("paste", {{bubbles: true, cancelable: true, clipboardData: dt}}));
+        }})()
+        """)
+        t0 = time.time()
+        time.sleep(2.2)
+        while time.time() - t0 < 24.0:
+            state = run_js(f"""
+            (function() {{
+                const txt = document.body.innerText || "";
+                const tail = txt.slice(-500);
+                if (tail.includes("prominent people") || tail.includes("violate") || tail.includes("couldn't upload")) {{
+                    return "REJECTED";
+                }}
+                if (/image\\s*\\n\\s*\\d+%/.test(tail)) {{
+                    return "UPLOADING";
+                }}
+                const chips = Array.from(document.querySelectorAll("button[aria-label='Ingredient']")).filter(
+                    b => b.offsetParent !== null
+                ).length;
+                return chips >= {expected_cnt} ? "READY" : "WAITING:" + chips;
+            }})()
+            """)
+            if state == "REJECTED":
+                raise RuntimeError(f"Google Flow rejected reference plate ({fname}): policy false positive.")
+            if state == "READY":
+                break
+            time.sleep(1.2)
+        print(f"  [FLOW REF {expected_cnt}/{len(valid_paths)}] Attached {fname}", flush=True)
+        time.sleep(0.7)
+
+
+def _save_cropped_image_bytes(
+    raw_bytes: bytes,
+    out_path: str,
+    target_size: Optional[Tuple[int, int]] = None,
+) -> str:
+    import io as _io
+
+    os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
+    with Image.open(_io.BytesIO(raw_bytes)) as im:
+        im = im.convert("RGB")
+        if target_size:
+            tw, th = target_size
+            target_ratio = tw / th
+            w, h = im.size
+            cur_ratio = w / h
+            if cur_ratio > target_ratio:
+                new_w = int(round(h * target_ratio))
+                x0 = (w - new_w) // 2
+                im = im.crop((x0, 0, x0 + new_w, h))
+            elif cur_ratio < target_ratio:
+                new_h = int(round(w / target_ratio))
+                y0 = (h - new_h) // 2
+                im = im.crop((0, y0, w, y0 + new_h))
+            im = im.resize((tw, th), Image.Resampling.LANCZOS)
+        im = im.filter(ImageFilter.UnsharpMask(radius=1.0, percent=90, threshold=2))
+        ext = os.path.splitext(out_path)[1].lower()
+        if ext == ".png":
+            im.save(out_path, "PNG")
+        elif ext == ".webp":
+            im.save(out_path, "WEBP", quality=92)
+        else:
+            im.save(out_path, "JPEG", quality=94)
+    return out_path
+
+
+def _snapshot_flow_tile_srcs() -> set[str]:
+    raw = run_js("""
+    (function() {
+        return JSON.stringify(
+            Array.from(document.querySelectorAll("img"))
+                .filter(i => i.src && i.src.includes("flow.google.com/asb/"))
+                .map(i => i.src)
+        );
+    })()
+    """)
+    return set(json.loads(raw)) if raw.startswith("[") else set()
+
+
+def _wait_and_fetch_top_flow_image(
+    out_image: str,
+    prev_srcs: set[str],
+    target_size: Optional[Tuple[int, int]] = None,
+    timeout: int = 120,
+) -> str:
+    """Waits strictly for a NEW generated Nano Banana 3 image tile (excluding uploaded filename tiles) and downloads full-res 2K."""
+    img_globs = ("*.png", "*.jpg", "*.jpeg", "*.webp")
+    before_dl: set[str] = set()
+    for pat in img_globs:
+        before_dl.update(glob.glob(os.path.join(DOWNLOADS_DIR, pat)))
+
+    t0 = time.time()
+    new_src = ""
+    while time.time() - t0 < timeout:
+        raw_state = run_js("""
+        (function() {
+            const imgs = Array.from(document.querySelectorAll("img"))
+                .filter(i => i.complete && Math.max(i.naturalWidth, i.naturalHeight) >= 512 && i.src && i.src.includes("flow.google.com/asb/") && i.alt !== "Ingredient image")
+                .map(i => {
+                    let p = i.parentElement;
+                    let btnTexts = [];
+                    for (let k = 0; k < 5 && p; k++) {
+                        btnTexts = Array.from(p.querySelectorAll("button")).map(b => (b.innerText || b.getAttribute("aria-label") || "").trim()).filter(Boolean);
+                        if (btnTexts.length >= 2) break;
+                        p = p.parentElement;
+                    }
+                    const isUploadedFile = btnTexts.some(t => /\\.(jpe?g|png|webp)$/i.test(t));
+                    return {src: i.src, w: i.naturalWidth, h: i.naturalHeight, alt: i.alt || "", isUploadedFile: isUploadedFile};
+                });
+            const bodyTail = (document.body.innerText || "").slice(-400);
+            return JSON.stringify({imgs: imgs, bodyTail: bodyTail});
+        })()
+        """)
+        if raw_state:
+            try:
+                st = json.loads(raw_state)
+            except Exception:
+                st = {}
+            for im_info in st.get("imgs") or []:
+                s = str(im_info.get("src") or "")
+                if s and s not in prev_srcs and not im_info.get("isUploadedFile"):
+                    new_src = s
+                    print(
+                        f"  [FLOW NB3 READY] New generated image {im_info.get('w')}x{im_info.get('h')} (alt={str(im_info.get('alt',''))[:40]})",
+                        flush=True,
+                    )
+                    break
+            if new_src:
+                break
+            non_upload = [x for x in (st.get("imgs") or []) if not x.get("isUploadedFile")]
+            if int(time.time() - t0) % 15 < 4:
+                print(
+                    f"  [FLOW NB3 WAIT {int(time.time() - t0)}s] non_upload_tiles={len(non_upload)} total_asb={len(st.get('imgs') or [])}",
+                    flush=True,
+                )
+        time.sleep(3.5)
+
+    if not new_src:
+        raise RuntimeError("Timed out waiting for newly generated Google Flow Nano Banana 3 image tile.")
+
+    # Strategy 1: Click the tile's direct Download button (aria-label='Download') to capture full 2K asset in ~/Downloads
+    dl_click = run_js(f"""
+    (function() {{
+        const target = Array.from(document.querySelectorAll("img")).find(i => i.src === {json.dumps(new_src)} && i.alt !== "Ingredient image");
+        if (!target) return "IMG_NOT_FOUND";
+        target.scrollIntoView({{block: "center"}});
+        let p = target.parentElement;
+        for (let k = 0; k < 6 && p; k++) {{
+            const dl = p.querySelector("button[aria-label='Download']");
+            if (dl) {{
+                dl.dispatchEvent(new PointerEvent("pointerdown", {{bubbles: true}}));
+                dl.click();
+                return "CLICKED_TILE_DOWNLOAD";
+            }}
+            p = p.parentElement;
+        }}
+        return "NO_TILE_DOWNLOAD_BTN";
+    }})()
+    """)
+    if dl_click == "CLICKED_TILE_DOWNLOAD":
+        time.sleep(0.8)
+        run_js("""
+        (function() {
+            const items = Array.from(document.querySelectorAll("[role=menuitem], .mat-mdc-menu-item"))
+                .filter(el => el.offsetParent !== null && ((el.innerText || "").includes("2K") || (el.innerText || "").includes("2k") || (el.innerText || "").includes("Original")));
+            const opt = items.pop();
+            if (opt) opt.click();
+        })()
+        """)
+        for _ in range(14):
+            time.sleep(1.5)
+            now_dl: set[str] = set()
+            for pat in img_globs:
+                now_dl.update(glob.glob(os.path.join(DOWNLOADS_DIR, pat)))
+            added = [
+                f
+                for f in (now_dl - before_dl)
+                if not os.path.exists(f + ".crdownload") and os.path.getsize(f) > 50_000
+            ]
+            if added:
+                newest = sorted(added, key=os.path.getmtime)[-1]
+                print(f"  [FLOW NB3 DOWNLOADED 2K] {os.path.basename(newest)} ({os.path.getsize(newest) // 1024} KB)", flush=True)
+                with open(newest, "rb") as fp:
+                    return _save_cropped_image_bytes(fp.read(), out_image, target_size=target_size)
+
+    # Strategy 2: Pull full-res generated image directly via authenticated fetch(new_src) in Chrome
+    run_js(f"""
+    (function() {{
+        window.__aegisImgB64 = "";
+        window.__aegisImgErr = "";
+        fetch({json.dumps(new_src)}, {{credentials: "include"}})
+            .then(r => r.blob())
+            .then(blob => new Promise((res, rej) => {{
+                const rd = new FileReader();
+                rd.onloadend = () => res(String(rd.result || ""));
+                rd.onerror = rej;
+                rd.readAsDataURL(blob);
+            }}))
+            .then(dataUrl => {{ window.__aegisImgB64 = dataUrl.split(",")[1] || ""; }})
+            .catch(e => {{ window.__aegisImgErr = String(e); }});
+    }})()
+    """)
+    for _ in range(16):
+        time.sleep(0.8)
+        b64_len = run_js("String((window.__aegisImgB64 || '').length)")
+        if b64_len.isdigit() and int(b64_len) > 10_000:
+            b64_data = run_js("window.__aegisImgB64")
+            raw_bytes = base64.b64decode(b64_data)
+            print(f"  [FLOW NB3 FETCHED FULL-RES] {len(raw_bytes) // 1024} KB", flush=True)
+            return _save_cropped_image_bytes(raw_bytes, out_image, target_size=target_size)
+        err_s = run_js("window.__aegisImgErr || ''")
+        if err_s:
+            break
+
+    raise RuntimeError("Could not download Nano Banana 3 image via tile Download button or Chrome fetch.")
+
+
+def generate_flow_free_image(
+    prompt: str,
+    aspect_ratio: str = "16:9",
+    model_name: str = "Nano Banana 3",
+    resolution: str = "2k",
+    thinking_level: str = "Medium",
+    ref_images: Optional[List[str]] = None,
+    out_image: Optional[str] = None,
+    target_size: Optional[Tuple[int, int]] = None,
+) -> str:
+    """Submits a 0-credit Nano Banana 3 image generation in Google Flow (with optional reference plates & download)."""
+    cur_url = ensure_flow_tab_open(FLOW_URL, navigate=False)
+    has_box = run_js('Boolean(document.querySelector(".ProseMirror, div[role=\'textbox\'], textarea")) ? "YES" : "NO"')
+    if has_box != "YES" or "/project/" not in (cur_url or "") or "/tools" in (cur_url or ""):
+        create_new_flow_project("Aegis Nano Banana 3 Studio", duration_sec=8)
+
+    set_flow_image_settings(
+        aspect_ratio=aspect_ratio,
+        model_name=model_name,
+        resolution=resolution,
+        thinking_level=thinking_level,
+    )
+
+    if ref_images:
+        attach_reference_plates(ref_images)
+    else:
+        clear_prompt_and_chips()
+
+    # CRITICAL: Snapshot tile srcs AFTER attaching reference plates so uploaded ref tiles are excluded!
+    time.sleep(1.5)
+    prev_srcs = _snapshot_flow_tile_srcs()
+
+    safe_prompt = json.dumps(prompt)
+    res = run_js(f"""
+    (function() {{
+        const pm = document.querySelector(".ProseMirror");
+        if (pm) {{
+            pm.focus();
+            document.execCommand("selectAll", false, null);
+            document.execCommand("delete", false, null);
+            const ok = document.execCommand("insertText", false, {safe_prompt});
+            if (!ok || (pm.innerText || "").trim().length < 20) {{
+                const dt = new DataTransfer();
+                dt.setData("text/plain", {safe_prompt});
+                pm.dispatchEvent(new ClipboardEvent("paste", {{bubbles: true, cancelable: true, clipboardData: dt}}));
+            }}
+            return "PM_LEN:" + (pm.innerText || "").trim().length;
+        }}
+        const box = document.querySelector("div[role='textbox'], textarea");
+        if (!box) return "NO_PROMPT_BOX";
+        box.focus();
+        if (box.tagName === "TEXTAREA") {{
+            const setter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, "value").set;
+            setter.call(box, {safe_prompt});
+            box.dispatchEvent(new Event("input", {{bubbles: true}}));
+        }} else {{
+            document.execCommand("selectAll", false, null);
+            document.execCommand("insertText", false, {safe_prompt});
+        }}
+        return "BOX_FILLED";
+    }})()
+    """)
+    time.sleep(0.9)
+    submit_res = run_js("""
+    (function() {
+        const btn = document.querySelector("button[aria-label='Start generation']");
+        if (btn && !btn.disabled) {
+            btn.dispatchEvent(new PointerEvent("pointerdown", {bubbles: true}));
+            btn.click();
+            return "SUBMITTED_START_BTN";
+        }
+        return "NO_START_BTN";
+    })()
+    """)
+    time.sleep(2.5)
+    # Verify submission actually fired (ProseMirror clears on submit); if still full, send Enter keydown fallback
+    rem_len = run_js('String(((document.querySelector(".ProseMirror") || {}).innerText || "").trim().length)')
+    if rem_len.isdigit() and int(rem_len) > 40:
+        run_js("""
+        (function() {
+            const pm = document.querySelector(".ProseMirror");
+            if (pm) {
+                pm.focus();
+                pm.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", code: "Enter", keyCode: 13, which: 13, bubbles: true, cancelable: true}));
+            }
+        })()
+        """)
+        time.sleep(2.0)
+        rem_len = run_js('String(((document.querySelector(".ProseMirror") || {}).innerText || "").trim().length)')
+        submit_res = f"{submit_res}+ENTER_FALLBACK(rem={rem_len})"
+    print(f"Flow Free Image Submit ({ACTIVE_FLOW_ACCOUNT} / {model_name} / 0 cr): fill={res} submit={submit_res} rem_len={rem_len}", flush=True)
+    if "SUBMITTED" not in submit_res:
+        raise RuntimeError(f"Flow Nano Banana 3 submit failed: fill={res}, submit={submit_res}")
+
+    # Fast-fail guard: Google Flow Image mode (Nano Banana 3) ignores synthetic JS clicks (isTrusted=false),
+    # leaving ProseMirror uncleared with zero new Generating cards. Fail immediately (<5s) instead of hanging 180s.
+    if rem_len.isdigit() and int(rem_len) > 40:
+        has_gen = run_js("""
+        (function() {
+            const txt = (document.body.innerText || "");
+            return (txt.includes("Generating") || /\\b[1-9]\\d?%/.test(txt)) ? "YES" : "NO";
+        })()
+        """)
+        if has_gen != "YES":
+            raise RuntimeError(
+                "FLOW_IMAGE_UNTRUSTED_CLICK_STALL: Google Flow Image mode ignored synthetic Chrome AppleScript click "
+                "(ProseMirror did not clear and no Generating card started). Use the Antigravity browser subagent "
+                "(real CDP click) inside https://flow.google.com/project/e114088f-e775-4262-996b-01653f9288a3 "
+                "for 0-credit Nano Banana 3 studio plates instead of --generate-plates-for-manifest."
+            )
+
+    # Immediate toast / snackbar capture (t=1.0s, 2.5s, 4.5s) to catch instant Flow rejections cleanly
+    for wait_s in (1.0, 1.5, 2.0):
+        time.sleep(wait_s)
+        toast = run_js("""
+        (function() {
+            const sels = ".mat-mdc-snack-bar-container, .mdc-snackbar__label, [role='alert'], [role='status'], [data-sonner-toast]";
+            const msgs = Array.from(document.querySelectorAll(sels))
+                .map(e => (e.innerText || "").replace(/\\s+/g, " ").trim())
+                .filter(Boolean);
+            return msgs.join(" | ");
+        })()
+        """)
+        if toast:
+            print(f"  [FLOW TOAST] {toast}", flush=True)
+            low_t = toast.lower()
+            if any(k in low_t for k in ("violat", "can't generate", "cannot generate", "failed", "error", "unable", "limit", "prominent", "policy")):
+                raise RuntimeError(f"FLOW_TOAST_REJECTED: {toast}")
+
+    if out_image:
+        saved = _wait_and_fetch_top_flow_image(out_image, prev_srcs=prev_srcs, target_size=target_size)
+        return f"SAVED:{saved}"
+    return submit_res
+
+
+def generate_plates_for_manifest(manifest_path: str, force: bool = False) -> str:
+    """Generates all 3 1080x1920 studio plates via Google Flow Nano Banana 3 (0 credits) anchored strictly to CANONICAL_FACE_REFS."""
+    with open(manifest_path, "r", encoding="utf-8") as f:
+        manifest = json.load(f)
+    run_dir = os.path.dirname(os.path.abspath(manifest_path))
+    plates_dir = os.path.join(run_dir, "plates")
+    os.makedirs(plates_dir, exist_ok=True)
+
+    aniket_outfit = manifest["cast_wardrobe"]["aniket"]["description"]
+    meera_outfit = manifest["cast_wardrobe"]["dr_meera"]["description"]
+    studio_bg = manifest.get(
+        "studio_background",
+        "a sleek modern obsidian-teal AI clinical studio with subtle architectural LED accents",
+    )
+
+    jobs = [
+        (
+            "plate_aniket_sentinel_1080x1920.jpg",
+            CANONICAL_FACE_REFS["aniket_solo"],
+            f"Vertical 9:16 8K Sony FX3 50mm f/1.8 medium chest-to-waist studio portrait of the EXACT Indian male founder from reference sheets 1 and 2. Keep 100% identical face, eyes, jawline, groomed beard, tapered fade hair, skin tone, and clear rectangular glasses; change ONLY outfit and studio background. Hair crown at 28-32% from top with clean headroom above. Wearing {aniket_outfit}. Glowing clinical-teal orb from reference 3 hovers beside his right shoulder. Studio: {studio_bg}. Zero text, zero logos.",
+        ),
+        (
+            "plate_meera_sentinel_1080x1920.jpg",
+            CANONICAL_FACE_REFS["meera_solo"],
+            f"Vertical 9:16 8K Sony FX3 50mm f/1.8 medium chest-to-waist studio portrait of the EXACT radiant Indian female educator from reference sheets 1 and 2. Keep 100% identical face, smile, eyes, skin tone, round wire-rim glasses, and wavy dark hair; change ONLY outfit and studio background. Hair crown at 28-32% from top with clean headroom above. Wearing {meera_outfit}. Glowing clinical-teal orb from reference 3 hovers beside her left shoulder. Studio: {studio_bg}. Zero text, zero logos.",
+        ),
+        (
+            "plate_duo_sentinel_1080x1920.jpg",
+            CANONICAL_FACE_REFS["duo"],
+            f"Vertical 9:16 8K Sony FX3 50mm f/1.8 chest-to-waist studio two-shot of BOTH exact hosts side-by-side inside {studio_bg}. Left: exact Indian male founder from reference 1 (identical face, glasses, beard) wearing {aniket_outfit}. Right: exact radiant Indian female educator from reference 2 (identical face, glasses, wavy hair) wearing {meera_outfit}. Heads at 29-34% from top with clean headroom above. Glowing teal orb from reference 3 hovers between their shoulders. Zero text, zero logos.",
+        ),
+    ]
+
+    for fname, refs, prompt in jobs:
+        out_p = os.path.join(plates_dir, fname)
+        if not force and os.path.isfile(out_p) and os.path.getsize(out_p) > 80_000:
+            print(f"[SKIP PLATE EXISTS] {out_p}", flush=True)
+            continue
+        print(f"\n[NANO BANANA 3 · FLOW 0-CR] Generating {fname}...", flush=True)
+        generate_flow_free_image(
+            prompt=prompt,
+            aspect_ratio="9:16",
+            model_name="Nano Banana 3",
+            resolution="2k",
+            thinking_level="Medium",
+            ref_images=refs,
+            out_image=out_p,
+            target_size=(1080, 1920),
+        )
+        time.sleep(2.5)
+
+    # Composite side-by-side Face Consistency QA sheet (Top Row: Canonical Anchors | Bottom Row: Generated Plates)
+    qa_path = os.path.join(plates_dir, "plates_face_qa.jpg")
+    top_refs = [
+        CANONICAL_FACE_REFS["aniket_solo"][0],
+        CANONICAL_FACE_REFS["meera_solo"][0],
+        CANONICAL_FACE_REFS["aniket_solo"][1],
+    ]
+    bot_plates = [
+        os.path.join(plates_dir, "plate_aniket_sentinel_1080x1920.jpg"),
+        os.path.join(plates_dir, "plate_meera_sentinel_1080x1920.jpg"),
+        os.path.join(plates_dir, "plate_duo_sentinel_1080x1920.jpg"),
+    ]
+    grid = Image.new("RGB", (1080, 1280), (10, 14, 24))
+    for col, rp in enumerate(top_refs):
+        if os.path.isfile(rp):
+            with Image.open(rp) as im:
+                im = im.convert("RGB")
+                im.thumbnail((360, 640), Image.Resampling.LANCZOS)
+                x_off = col * 360 + (360 - im.width) // 2
+                y_off = (640 - im.height) // 2
+                grid.paste(im, (x_off, y_off))
+    for col, bp in enumerate(bot_plates):
+        if os.path.isfile(bp):
+            with Image.open(bp) as im:
+                grid.paste(im.convert("RGB").resize((360, 640), Image.Resampling.LANCZOS), (col * 360, 640))
+    grid.save(qa_path, "JPEG", quality=90)
+    print(f"[FACE CONSISTENCY QA GRID] {qa_path}", flush=True)
+    return qa_path
+
+
 def create_new_flow_project(project_name: str, duration_sec: int = 8) -> None:
-    """Navigates to Google Flow ULTRA account (/u/3/), creates & names project, and locks 9:16 Portrait."""
-    run_js(f'window.location.href = "{FLOW_URL}";')
-    time.sleep(5.0)
+    """Navigates to the configured Google Flow account (`pro` or `ultra`), creates & names project, and locks 9:16 Portrait."""
+    ensure_flow_tab_open(FLOW_URL, navigate=True)
+    time.sleep(3.5)
     acct = run_js("""
     (function() {
         const els = Array.from(document.querySelectorAll("button, a, img"))
@@ -358,29 +1159,42 @@ def clear_prompt_and_chips() -> None:
 
 
 def attach_camera_plate(plate_path: str) -> None:
-    """Single-event ClipboardEvent('paste') plate lock with upload-completion wait and single-ingredient guard."""
+    """Single-event ClipboardEvent('paste') plate lock with HARD Ingredient chip assertion (NEVER submits un-anchored text-to-video)."""
+    import io as _io
+
     clear_prompt_and_chips()
     fname = os.path.basename(plate_path)
-    with open(plate_path, "rb") as fp:
-        b64 = base64.b64encode(fp.read()).decode("ascii")
-    run_js(f"""
+    raw_bytes = open(plate_path, "rb").read()
+    # Keep upload payload fast (~180-240 KB) while preserving full 1080x1920 crispness
+    if len(raw_bytes) > 350_000:
+        with Image.open(_io.BytesIO(raw_bytes)) as im:
+            buf = _io.BytesIO()
+            im.convert("RGB").save(buf, "JPEG", quality=85, optimize=True)
+            raw_bytes = buf.getvalue()
+    b64 = base64.b64encode(raw_bytes).decode("ascii")
+    paste_res = run_js(f"""
     (function() {{
         const b64 = "{b64}";
         const bin = atob(b64);
         const arr = new Uint8Array(bin.length);
         for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
-        const file = new File([arr], "{fname}", {{type: "image/jpeg"}});
+        const file = new File([arr], {json.dumps(fname)}, {{type: "image/jpeg"}});
         const dt = new DataTransfer();
         dt.items.add(file);
         const pm = document.querySelector(".ProseMirror") || document.body;
         pm.focus();
         pm.dispatchEvent(new ClipboardEvent("paste", {{bubbles: true, cancelable: true, clipboardData: dt}}));
+        return "PASTED:" + arr.length;
     }})()
     """)
-    # Wait dynamically for Flow image upload to finish (avoid submitting text-to-video while upload is at 40%)
+    if not paste_res.startswith("PASTED:"):
+        raise RuntimeError(f"PLATE_LOCK_FAILED: ClipboardEvent paste returned {paste_res!r} for {fname}")
+
+    # Wait dynamically for Flow Ingredient chip + uploaded preview image (NEVER check 'close' which matches Clear prompt!)
     t0 = time.time()
+    attached_state = "TIMEOUT"
     time.sleep(2.5)
-    while time.time() - t0 < 22.0:
+    while time.time() - t0 < 25.0:
         state = run_js("""
         (function() {
             const txt = document.body.innerText || "";
@@ -391,32 +1205,51 @@ def attach_camera_plate(plate_path: str) -> None:
             if (/image\\s*\\n\\s*\\d+%/.test(tail)) {
                 return "UPLOADING";
             }
-            const closes = Array.from(document.querySelectorAll("button")).filter(
-                b => (b.innerText || "").trim() === "close" && b.offsetParent !== null
+            const chips = Array.from(document.querySelectorAll("button[aria-label='Ingredient']")).filter(
+                b => b.offsetParent !== null
             ).length;
-            return closes >= 1 ? "READY" : "WAITING";
+            const imgs = Array.from(document.querySelectorAll("img[alt='Ingredient image']")).filter(
+                i => i.offsetParent !== null
+            ).length;
+            return (chips >= 1 && imgs >= 1) ? ("READY:" + chips + ":" + imgs) : ("WAITING:" + chips + ":" + imgs);
         })()
         """)
         if state == "REJECTED":
             raise RuntimeError(f"Google Flow rejected plate upload ({fname}): prominent-people/policy false positive.")
-        if state == "READY":
+        if state.startswith("READY:"):
+            attached_state = state
             break
         time.sleep(1.2)
-    time.sleep(1.0)
-    run_js("""
+
+    if not attached_state.startswith("READY:"):
+        raise RuntimeError(
+            f"PLATE_LOCK_FAILED: {fname} did not attach as an Ingredient chip ({attached_state}) — refusing to submit un-anchored Text-to-Video!"
+        )
+
+    time.sleep(0.8)
+    # Single-ingredient guard strictly targeting Ingredient chips (never Clear prompt)
+    final_cnt = run_js("""
     (function() {
-        const dels = Array.from(document.querySelectorAll("button")).filter(b => (b.innerText || "").trim() === "close" && b.offsetParent !== null);
-        if (dels.length > 1) {
-            for (let i = 1; i < dels.length; i++) dels[i].click();
+        const chips = Array.from(document.querySelectorAll("button[aria-label='Ingredient']")).filter(b => b.offsetParent !== null);
+        if (chips.length > 1) {
+            for (let i = 1; i < chips.length; i++) chips[i].click();
         }
+        const rem = Array.from(document.querySelectorAll("button[aria-label='Ingredient']")).filter(b => b.offsetParent !== null).length;
+        const imgs = Array.from(document.querySelectorAll("img[alt='Ingredient image']")).filter(i => i.offsetParent !== null).length;
+        return rem + ":" + imgs;
     })()
     """)
+    print(f"  [PLATE LOCKED] {fname} (chips:imgs={final_cnt}, bytes={len(raw_bytes):,})", flush=True)
+    if not final_cnt.startswith("1:"):
+        raise RuntimeError(f"PLATE_LOCK_FAILED: Expected exactly 1 Ingredient chip for {fname}, saw {final_cnt!r}")
     time.sleep(0.5)
 
 
 def build_prompt_for_clip(clip: Dict[str, Any], manifest: Dict[str, Any]) -> str:
     cam = clip["camera"]
-    text = clip["text"].replace('"', "'")
+    # Always prefer pure Devanagari Hindi spoken_text_hi for Omni 1.2 Flash audio so phonology is 100% Indian Hindi (zero US accent!)
+    raw_spoken = str(clip.get("spoken_text_hi") or clip.get("text") or "").strip()
+    text = raw_spoken.replace('"', "'")
     dur = int(clip.get("duration_sec", 8))
     aniket_outfit = manifest["cast_wardrobe"]["aniket"]["description"]
     meera_outfit = manifest["cast_wardrobe"]["dr_meera"]["description"]
@@ -424,57 +1257,66 @@ def build_prompt_for_clip(clip: Dict[str, Any], manifest: Dict[str, Any]) -> str
         "studio_background",
         "a dark obsidian futuristic AI studio with subtle clinical-teal architectural LED accents",
     )
+    accent_lock = (
+        "authentic native Indian Hindi (hi-IN) accent and crisp Indian pronunciation — "
+        "NEVER American or US English accent, NEVER English-only sentences"
+    )
 
     if cam == "broll_3d_medical":
         base_visual = clip.get("broll_prompt", text)
         if clip.get("flow_model") != "veo_3_1_lite" and text.strip():
             voice_desc = (
-                "warm authoritative Indian female voiceover narrator"
-                if clip.get("speaker") == "dr_meera_ai"
-                else "confident energetic young Indian male tech narrator voiceover"
+                "warm authoritative Indian female Hindi voiceover narrator"
+                if clip.get("speaker") in ("dr_meera_ai", "meera_ai_guide")
+                else "confident energetic young Indian male Hindi tech narrator voiceover"
             )
             return (
-                f"{base_visual} Off-screen {voice_desc} speaks clearly in crystal-clear natural Hindi-Hinglish, "
-                f'pronouncing every single word smoothly: \\"{text}\\" Subtle futuristic ambient audio beneath clear narration.'
+                f"{base_visual} Off-screen {voice_desc} speaks clearly in {accent_lock}, "
+                f'pronouncing every single Hindi word smoothly: \\"{text}\\" Subtle futuristic ambient audio beneath clear narration.'
             )
         return base_visual
 
-    if cam == "host_aniket_sentinel":
+    if cam in ("host_aniket_sentinel", "host_aniket_split_bottom"):
+        framing_note = (
+            "Medium portrait framed cleanly in the LOWER HALF of the 9:16 frame with generous clean dark studio headroom above his head for a 50/50 split-screen result banner."
+            if cam == "host_aniket_split_bottom"
+            else "Vertical 9:16 medium portrait close-up"
+        )
         return (
-            f"Vertical 9:16 medium portrait close-up of the well-groomed young Indian male tech founder with crisp tapered fade hair "
+            f"{framing_note} of the well-groomed young Indian male tech founder with crisp tapered fade hair "
             f"and clear minimalist rectangular glasses in {aniket_outfit}, framed cleanly inside {studio_bg} with a sleek "
             f"glowing clinical-teal 3D holographic sentinel orb softly hovering near his shoulder. He speaks directly to camera with a warm, fun, "
-            f"energetic, friendly Indian male voice in crystal-clear natural Hindi-Hinglish, pronouncing every single word clearly: "
-            f'\\"{text}\\" Clear natural lip-sync, charismatic smile, and expressive hand gestures matching the spoken Hindi-Hinglish words. '
+            f"energetic, friendly Indian male voice in {accent_lock}, pronouncing every single word clearly: "
+            f'\\"{text}\\" Clear natural lip-sync, charismatic smile, and expressive hand gestures matching the spoken Hindi words. '
             f"The floating translucent glass teal orb gently pulses with subtle cyan telemetry rings. "
             f"Static locked vertical tripod camera throughout the entire {dur}-second shot with zero camera cuts, zero zooms, and no scene changes."
         )
 
     if cam == "host_meera_sentinel":
         return (
-            f"Vertical 9:16 medium portrait close-up of the radiant young Indian female clinical-tech educator with glossy wavy dark hair "
+            f"Vertical 9:16 medium portrait close-up of Meera, Aegis AI Guide — a radiant young Indian female AI & tech educator (smart-casual studio attire, NO white coat, NO stethoscope, NOT a doctor) with glossy wavy dark hair "
             f"and warm expressive eyes in {meera_outfit}, framed cleanly inside {studio_bg} with a sleek "
             f"glowing clinical-teal 3D holographic sentinel orb softly hovering near her shoulder. She speaks directly to camera with a warm, engaging, "
-            f"friendly, crystal-clear Indian female voice in natural Hindi-Hinglish, pronouncing every single word clearly: "
-            f'\\"{text}\\" Clear natural lip-sync, warm captivating smile, and graceful hand gestures matching the spoken Hindi-Hinglish words. '
+            f"friendly, crystal-clear Indian female voice in {accent_lock}, pronouncing every single word clearly: "
+            f'\\"{text}\\" Clear natural lip-sync, warm captivating smile, and graceful hand gestures matching the spoken Hindi words. '
             f"Static locked vertical tripod camera throughout the entire {dur}-second shot with zero camera cuts, zero zooms, and no scene changes."
         )
 
     # duo_split_studio
     speaker = clip.get("speaker", "aniket_twin")
-    if speaker == "dr_meera_ai":
+    if speaker in ("dr_meera_ai", "meera_ai_guide"):
         return (
             f"Vertical 9:16 studio medium two-shot inside {studio_bg} of two well-dressed hosts together beside a glowing floating translucent clinical-teal holographic orb: "
-            f"The radiant Indian female educator on the right with wavy dark hair in {meera_outfit} speaks directly to camera with a warm engaging "
-            f'Indian female voice in crystal-clear Hindi-Hinglish, pronouncing every word clearly: \\"{text}\\" Natural lip-sync and warm expression. '
+            f"Meera, Aegis AI Guide (smart-casual educator, NO white coat, NO stethoscope) on the right with wavy dark hair in {meera_outfit} speaks directly to camera with a warm engaging "
+            f'Indian female voice in {accent_lock}, pronouncing every word clearly: \\"{text}\\" Natural lip-sync and warm expression. '
             f"The well-groomed young Indian male founder on the left with clear glasses in {aniket_outfit} remains completely silent, nodding warmly with closed mouth. "
             f"Static locked vertical tripod camera throughout the entire {dur}-second shot with zero camera cuts or zooms."
         )
     return (
         f"Vertical 9:16 studio medium two-shot inside {studio_bg} of two well-dressed hosts together beside a glowing floating translucent clinical-teal holographic orb: "
         f"The well-groomed young Indian male tech founder on the left with clear glasses in {aniket_outfit} speaks directly to camera with a fun, warm, "
-        f'energetic Indian male voice in crystal-clear Hindi-Hinglish, pronouncing every word clearly: \\"{text}\\" Natural lip-sync and friendly gesture. '
-        f"The radiant Indian female educator on the right with wavy dark hair in {meera_outfit} remains completely silent, smiling attentively with closed mouth. "
+        f'energetic Indian male voice in {accent_lock}, pronouncing every word clearly: \\"{text}\\" Natural lip-sync and friendly gesture. '
+        f"Meera, Aegis AI Guide (smart-casual educator, NO white coat, NO stethoscope) on the right with wavy dark hair in {meera_outfit} remains completely silent, smiling attentively with closed mouth. "
         f"Static locked vertical tripod camera throughout the entire {dur}-second shot with zero camera cuts or zooms."
     )
 
@@ -504,6 +1346,14 @@ def submit_clip(clip: Dict[str, Any], manifest: Dict[str, Any], plates_dir: str)
     }})()
     """)
     time.sleep(0.8)
+    if cam in PLATE_MAP:
+        chip_check = run_js(
+            'String(Array.from(document.querySelectorAll("button[aria-label=\'Ingredient\']")).filter(b => b.offsetParent !== null).length)'
+        )
+        if chip_check != "1":
+            raise RuntimeError(
+                f"PLATE_LOCK_PRE_SUBMIT_ABORT: {clip['code']} ({cam}) has {chip_check} Ingredient chip(s) right before submit — refusing to generate without locked face plate!"
+            )
     st = run_js("""
     (function() {
         const btn = document.querySelector("button[aria-label='Start generation']");
@@ -683,6 +1533,281 @@ def is_clip_done(clip: Dict[str, Any], clips_dir: str) -> bool:
     return os.path.exists(dst) and os.path.getsize(dst) > 800_000
 
 
+CREDIT_LEDGER_PATH = os.path.join(STUDIO_ROOT, "state", "flow_credit_ledger.json")
+
+FLOW_PROMO_SPAM_TRIGGERS: Tuple[str, ...] = (
+    "code daalo",
+    "free tokens",
+    "free try karo",
+    "join karo",
+    "link aur code",
+)
+
+FLOW_STUTTER_TRAPS: Tuple[str, ...] = (
+    "ai agent",
+    "ab india",
+)
+
+
+NON_FLOW_CAMERAS = ("remotion_pure_card", "remotion_proof_card", "hybrid_3world_remocn")
+NON_FLOW_MODELS = ("remotion_only", "remotion_proof_0cr", "hybrid_3world_nb3_ultra_0cr")
+
+
+def estimate_clip_credits(clip: Dict[str, Any], account_key: Optional[str] = None) -> int:
+    """Return exact Flow credit cost for a single clip submission."""
+    if clip.get("camera") in NON_FLOW_CAMERAS or clip.get("flow_model") in NON_FLOW_MODELS:
+        return 0
+    acc = FLOW_ACCOUNTS.get((account_key or ACTIVE_FLOW_ACCOUNT).lower(), FLOW_ACCOUNTS["pro"])
+    if clip.get("flow_model") == "veo_3_1_lite":
+        return int(acc.get("veo_lite_cost", 10))
+    dur = int(clip.get("duration_sec", 8))
+    return int(acc.get("omni_720p_per_sec", 3)) * dur
+
+
+def _load_credit_ledger() -> Dict[str, Any]:
+    if os.path.isfile(CREDIT_LEDGER_PATH):
+        try:
+            with open(CREDIT_LEDGER_PATH, "r", encoding="utf-8") as fp:
+                data = json.load(fp)
+            if isinstance(data, dict) and isinstance(data.get("events"), list):
+                return data
+        except Exception:
+            pass
+    return {"schema_version": "2.0.0", "events": []}
+
+
+def get_run_credits_spent(run_id: str) -> int:
+    ledger = _load_credit_ledger()
+    return sum(
+        int(ev.get("credits", 0))
+        for ev in ledger.get("events", [])
+        if ev.get("run_id") == run_id and not ev.get("refunded", False)
+    )
+
+
+def get_daily_credits_spent(date_prefix: Optional[str] = None) -> int:
+    """Return total non-refunded Flow credits spent on YYYY-MM-DD (UTC)."""
+    day = date_prefix or time.strftime("%Y-%m-%d", time.gmtime())
+    ledger = _load_credit_ledger()
+    return sum(
+        int(ev.get("credits", 0))
+        for ev in ledger.get("events", [])
+        if str(ev.get("timestamp_utc", "")).startswith(day) and not ev.get("refunded", False)
+    )
+
+
+def export_flow_prompt_pack(manifest_path: str, plates_dir: Optional[str] = None) -> str:
+    """Export a preflight-verified 1-click Google Flow Omni prompt pack without spending credits."""
+    with open(manifest_path, "r", encoding="utf-8") as fp:
+        manifest = json.load(fp)
+    run_dir = os.path.dirname(os.path.abspath(manifest_path))
+    out_dir = os.path.join(run_dir, "05_assets")
+    os.makedirs(out_dir, exist_ok=True)
+    pdir = plates_dir or resolve_plates_dir(manifest_path)
+
+    pf_ok, pf_errs, pf_warns = audit_manifest_preflight_guard(manifest)
+    pack_clips = []
+    total_est = 0
+    for clip in manifest.get("clips", []):
+        est = estimate_clip_credits(clip)
+        total_est += est
+        if est == 0:
+            pack_clips.append(
+                {
+                    "code": clip.get("code"),
+                    "camera": clip.get("camera"),
+                    "flow_model": clip.get("flow_model"),
+                    "duration_sec": clip.get("duration_sec"),
+                    "estimated_credits": 0,
+                    "skip_flow": True,
+                    "note": "Rendered 100% locally in Remotion (0 Flow credits) + gemini-3.8-flash-tts.",
+                }
+            )
+            continue
+        cam = clip.get("camera", "host_aniket_sentinel")
+        plate_name = PLATE_MAP.get(cam, "")
+        plate_path = os.path.join(pdir, plate_name) if plate_name else ""
+        spoken = str(clip.get("spoken_text_hi") or clip.get("text") or "").strip()
+        prompt = build_prompt_for_clip(clip, manifest)
+        pack_clips.append(
+            {
+                "code": clip.get("code"),
+                "camera": cam,
+                "speaker": clip.get("speaker"),
+                "speaker_badge": clip.get("speaker_badge"),
+                "flow_model": clip.get("flow_model", "omni_1_2_flash"),
+                "duration_sec": int(clip.get("duration_sec", 8)),
+                "estimated_credits": est,
+                "word_count": len(spoken.split()),
+                "plate_path": plate_path,
+                "spoken_text_hi": spoken,
+                "omni_prompt": prompt,
+                "skip_flow": False,
+            }
+        )
+
+    payload = {
+        "schema_version": "2.0.0",
+        "run_id": manifest.get("run_id") or os.path.basename(run_dir),
+        "flow_account": ACTIVE_FLOW_ACCOUNT,
+        "monthly_pool_credits": FLOW_ACCOUNTS.get(ACTIVE_FLOW_ACCOUNT, {}).get("monthly_credits", 10000),
+        "estimated_total_credits": total_est,
+        "daily_spent_today_utc": get_daily_credits_spent(),
+        "preflight_ok": pf_ok,
+        "preflight_errors": pf_errs,
+        "preflight_warnings": pf_warns,
+        "clips": pack_clips,
+    }
+    out_path = os.path.join(out_dir, "flow_omni_prompts.json")
+    with open(out_path, "w", encoding="utf-8") as fp:
+        json.dump(payload, fp, indent=2, ensure_ascii=False)
+    return out_path
+
+
+def record_credit_event(run_id: str, clip_code: str, flow_model: str, duration_sec: int, credits: int, refunded: bool = False) -> None:
+    os.makedirs(os.path.dirname(CREDIT_LEDGER_PATH), exist_ok=True)
+    ledger = _load_credit_ledger()
+    ledger["events"].append(
+        {
+            "timestamp_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            "account": ACTIVE_FLOW_ACCOUNT,
+            "email": EXPECTED_FLOW_EMAIL,
+            "run_id": run_id,
+            "clip_code": clip_code,
+            "flow_model": flow_model,
+            "duration_sec": duration_sec,
+            "credits": int(credits),
+            "refunded": bool(refunded),
+        }
+    )
+    ledger["last_updated_utc"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    with open(CREDIT_LEDGER_PATH, "w", encoding="utf-8") as fp:
+        json.dump(ledger, fp, indent=2, ensure_ascii=False)
+
+
+def audit_manifest_preflight_guard(manifest: Dict[str, Any], allow_warnings: bool = True) -> Tuple[bool, List[str], List[str]]:
+    """Pre-Submit Credit & Speech Safety Guard (v4.0): blocks silent spoken B-roll, over-packed clips, and Flow spam triggers BEFORE spending 1 credit."""
+    errors: List[str] = []
+    warnings: List[str] = []
+    for clip in manifest.get("clips", []):
+        if clip.get("camera") in NON_FLOW_CAMERAS or clip.get("flow_model") in NON_FLOW_MODELS:
+            continue
+        code = clip.get("code", "?")
+        text = (clip.get("text") or "").strip()
+        spoken_hi = (clip.get("spoken_text_hi") or "").strip()
+        check_text = spoken_hi or text
+        dur = int(clip.get("duration_sec", 8))
+        fm = clip.get("flow_model", "omni_1_2_flash")
+
+        # 1. Hard block: silent veo_3_1_lite with spoken dialogue
+        if fm == "veo_3_1_lite" and check_text:
+            errors.append(
+                f"PREFLIGHT_SILENT_BROLL: {code} uses silent 'veo_3_1_lite' with spoken text ({len(check_text.split())} words). "
+                "Switch to 'omni_1_2_flash' so the act has real spoken voiceover!"
+            )
+
+        # 2. Word-density cap to prevent Omni end-of-clip garbling
+        wc = len(check_text.split())
+        max_w = 19 if dur <= 8 else 24
+        if wc > max_w:
+            errors.append(
+                f"PREFLIGHT_WORD_OVERFLOW: {code} ({dur}s) has {wc} words (hard cap {max_w} words for crisp Omni articulation)."
+            )
+
+        # 3. Flow automated promo-spam trigger guard
+        low = text.lower()
+        for phrase in FLOW_PROMO_SPAM_TRIGGERS:
+            if phrase in low:
+                errors.append(
+                    f"PREFLIGHT_FLOW_POLICY_TRIGGER: {code} spoken text contains '{phrase}' which triggers Flow policy rejections. "
+                    "Keep referral links/codes on Remotion overlays + caption and use natural editorial speech."
+                )
+
+        # 4. Known Omni Hindi stutter trap warning
+        for trap in FLOW_STUTTER_TRAPS:
+            if trap in low:
+                warnings.append(
+                    f"PREFLIGHT_STUTTER_RISK: {code} contains '{trap}' which can stutter in Hindi Omni TTS; prefer clearer phrasing."
+                )
+
+    return (len(errors) == 0), errors, warnings
+
+
+def audit_speech_clarity_clips(
+    manifest: Dict[str, Any],
+    clips_dir: str,
+    min_mean_db: float = -34.0,
+    min_word_ratio: float = 0.55,
+) -> List[str]:
+    """Gate 2.5: Inline per-clip raw audio volume + faster-whisper speech intelligibility audit. Removes bad clips for single-clip retry."""
+    bad_clips: List[str] = []
+    spoken_clips = [
+        c for c in manifest.get("clips", [])
+        if c.get("camera") != "remotion_pure_card" and (c.get("text") or "").strip()
+    ]
+    if not spoken_clips:
+        return bad_clips
+
+    whisper_model = None
+    try:
+        from faster_whisper import WhisperModel  # type: ignore
+        whisper_model = WhisperModel("small", device="cpu", compute_type="int8")
+    except Exception as exc:
+        print(f"[GATE 2.5 WARN] faster-whisper unavailable ({exc}); running volume-only speech check.", flush=True)
+
+    for clip in spoken_clips:
+        code = clip["code"]
+        p = os.path.join(clips_dir, clip["filename"])
+        if not os.path.isfile(p):
+            continue
+
+        # 1. Mean volume check (catches silent acts immediately)
+        vol_proc = subprocess.run(
+            [FFMPEG_BIN, "-hide_banner", "-nostats", "-i", p, "-af", "volumedetect", "-f", "null", "-"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        m_mean = re.search(r"mean_volume:\s*(-?\d+(?:\.\d+)?)\s*dB", vol_proc.stderr)
+        mean_db = float(m_mean.group(1)) if m_mean else -91.0
+        if mean_db < min_mean_db:
+            print(f"[GATE 2.5 SILENT CLIP] {code}: mean_volume={mean_db:.1f} dB (< {min_mean_db} dB) -> Removing", flush=True)
+            bad_clips.append(code)
+            os.remove(p)
+            continue
+
+        # 2. Raw faster-whisper spoken word coverage & ACT01 hook-onset check
+        if whisper_model is not None:
+            expected_wc = max(1, len(clip["text"].split()))
+            segs, _info = whisper_model.transcribe(p, word_timestamps=True)
+            spoken_words = [w for s in segs for w in (s.words or []) if w.word.strip()]
+            ratio = len(spoken_words) / expected_wc
+            first_start = float(spoken_words[0].start) if spoken_words else 99.0
+            if ratio < min_word_ratio:
+                print(
+                    f"[GATE 2.5 MISSING SPEECH] {code}: Whisper heard {len(spoken_words)}/{expected_wc} words "
+                    f"(ratio={ratio:.2f} < {min_word_ratio}) -> Removing",
+                    flush=True,
+                )
+                bad_clips.append(code)
+                os.remove(p)
+                continue
+            if code == "ACT01" and first_start > 1.4:
+                print(
+                    f"[GATE 2.5 LATE HOOK ONSET] {code}: first word at {first_start:.2f}s (> 1.4s TRIBE v2 threshold) -> Removing",
+                    flush=True,
+                )
+                bad_clips.append(code)
+                os.remove(p)
+                continue
+            print(
+                f"[GATE 2.5 SPEECH PASS] {code}: mean={mean_db:.1f} dB | words={len(spoken_words)}/{expected_wc} | onset={first_start:.2f}s",
+                flush=True,
+            )
+
+    return bad_clips
+
+
 def audit_camera_lock_portrait(
     manifest: Dict[str, Any],
     clips_dir: str,
@@ -762,14 +1887,24 @@ def audit_gate1_hd_and_dedup(manifest: Dict[str, Any], clips_dir: str) -> Tuple[
     return missing, low_res, dups
 
 
-def run_production_queue(manifest: Dict[str, Any], clips_dir: str, plates_dir: str, max_passes: int = 3) -> None:
+def run_production_queue(
+    manifest: Dict[str, Any],
+    clips_dir: str,
+    plates_dir: str,
+    max_passes: int = 3,
+    max_reel_credits: int = 120,
+    max_daily_credits: int = 160,
+) -> None:
     os.makedirs(clips_dir, exist_ok=True)
+    run_id = manifest.get("run_id") or os.path.basename(os.path.dirname(clips_dir))
     for pass_num in range(1, max_passes + 1):
         clean_failed_flow_cards()
         todo = [
             c
             for c in manifest["clips"]
-            if c.get("camera") != "remotion_pure_card" and not is_clip_done(c, clips_dir)
+            if c.get("camera") not in NON_FLOW_CAMERAS
+            and c.get("flow_model") not in NON_FLOW_MODELS
+            and not is_clip_done(c, clips_dir)
         ]
         print(f"\n[FLOW 9:16 PASS {pass_num}/{max_passes}] Remaining clips: {len(todo)} (plates: {plates_dir})", flush=True)
         if not todo:
@@ -778,16 +1913,44 @@ def run_production_queue(manifest: Dict[str, Any], clips_dir: str, plates_dir: s
         batches = [todo[i : i + 2] for i in range(0, len(todo), 2)]
         for b_idx, batch in enumerate(batches, start=1):
             clean_failed_flow_cards()
-            print(f"\n=== BATCH {b_idx}/{len(batches)}: {[c['code'] for c in batch]} ===", flush=True)
+            spent_so_far = get_run_credits_spent(run_id)
+            daily_spent = get_daily_credits_spent()
+            batch_cost = sum(estimate_clip_credits(c) for c in batch)
+            if spent_so_far + batch_cost > max_reel_credits:
+                raise RuntimeError(
+                    f"CREDIT_BUDGET_GUARD_ABORT: {run_id} already spent {spent_so_far} cr; "
+                    f"batch {[c['code'] for c in batch]} needs +{batch_cost} cr > hard cap {max_reel_credits} cr. "
+                    "Fix prompt/plate or raise --max-reel-credits explicitly."
+                )
+            if daily_spent + batch_cost > max_daily_credits:
+                raise RuntimeError(
+                    f"DAILY_CREDIT_CAP_ABORT: today already spent {daily_spent} cr; "
+                    f"batch {[c['code'] for c in batch]} needs +{batch_cost} cr > daily cap {max_daily_credits} cr. "
+                    "Raise --max-daily-credits explicitly if running a tentpole drop."
+                )
+            print(
+                f"\n=== BATCH {b_idx}/{len(batches)}: {[c['code'] for c in batch]} "
+                f"(est +{batch_cost} cr | run total {spent_so_far}/{max_reel_credits} cr) ===",
+                flush=True,
+            )
             for clip in batch:
                 submit_clip(clip, manifest, plates_dir)
             time.sleep(12)
             arr = wait_top_n_ready(len(batch))
             for i, clip in enumerate(batch):
                 card_idx = len(batch) - 1 - i
+                clip_cost = estimate_clip_credits(clip)
                 if card_idx < len(arr) and ("Failed" in arr[card_idx] or "can't generate" in arr[card_idx]):
-                    print(f"[{clip['code']}] Card {card_idx} failed generation; queued for retry pass.", flush=True)
+                    record_credit_event(
+                        run_id, clip["code"], clip.get("flow_model", "omni_1_2_flash"),
+                        int(clip.get("duration_sec", 8)), clip_cost, refunded=True,
+                    )
+                    print(f"[{clip['code']}] Card {card_idx} failed generation (refunded); queued for retry pass.", flush=True)
                     continue
+                record_credit_event(
+                    run_id, clip["code"], clip.get("flow_model", "omni_1_2_flash"),
+                    int(clip.get("duration_sec", 8)), clip_cost, refunded=False,
+                )
                 try:
                     raw_mp4 = download_single_card_1080p(card_idx, clip["code"])
                     sharpen_and_store_clip(clip, raw_mp4, clips_dir)
@@ -797,20 +1960,75 @@ def run_production_queue(manifest: Dict[str, Any], clips_dir: str, plates_dir: s
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Aegis Health AI Google Flow 9:16 Portrait Reels Engine (v2.0)")
+    parser = argparse.ArgumentParser(description="Aegis Health AI Google Flow 9:16 Portrait Reels & Free Image Engine (v4.0 — 10K Pool)")
     parser.add_argument("--manifest", help="Path to reel_manifest.json")
     parser.add_argument("--plates-dir", help="Optional override directory for per-video 1080x1920 studio plates")
+    parser.add_argument("--max-reel-credits", type=int, default=120, help="Hard Flow credit cap per Reel to prevent runaway retry burn (default: 120)")
+    parser.add_argument("--max-daily-credits", type=int, default=160, help="Hard Flow credit cap per UTC day (default: 160)")
+    parser.add_argument("--export-prompt-pack", default="", help="Export verified flow_omni_prompts.json for a manifest without spending credits")
+    parser.add_argument("--preflight-only", action="store_true", help="Run manifest preflight credit & speech guard only (0 credits, no browser)")
+    parser.add_argument("--skip-speech-gate", action="store_true", help="Skip inline Gate 2.5 raw Whisper speech clarity audit")
+    parser.add_argument("--skip-trim", action="store_true", help="Skip Gate 2.9 dead-air auto-trimming & SFX synthesis")
+    parser.add_argument(
+        "--flow-account",
+        choices=("pro", "ultra", "auto"),
+        default=DEFAULT_FLOW_ACCOUNT if DEFAULT_FLOW_ACCOUNT in ("pro", "ultra") else "pro",
+        help="Google Flow account profile: 'pro' (<your-google-account>, 10,000 cr pool + 0-cr Nano Banana 3) or 'ultra' (<your-google-account>)",
+    )
     parser.add_argument("--preflight", action="store_true", help="Run SSD, plates, FFmpeg, and Flow Chrome tab check")
     parser.add_argument("--init-project", action="store_true", help="Create a fresh named 9:16 Google Flow project")
     parser.add_argument("--audit-only", action="store_true", help="Run Gate 1 + Gate 2 audits without submitting clips")
+    parser.add_argument("--generate-image", default="", help="Submit a 0-credit free image prompt via Google Flow Nano Banana 3")
+    parser.add_argument("--ref-images", nargs="*", default=[], help="Optional reference image path(s) for Nano Banana 3 via Google Flow")
+    parser.add_argument("--out-image", default="", help="Optional output file path to download & save Nano Banana 3 image")
+    parser.add_argument("--generate-plates-for-manifest", default="", help="Generate all 3 canonical-face-locked 1080x1920 plates via Flow Nano Banana 3 (0 cr)")
+    parser.add_argument("--force-plates", action="store_true", help="Overwrite existing plates when running --generate-plates-for-manifest")
+    parser.add_argument("--aspect-ratio", default="16:9", help="Aspect ratio for --generate-image (e.g. 16:9, 9:16, 1:1)")
+    parser.add_argument("--image-model", default="Nano Banana 3", help="Flow free image model (Nano Banana 3 / 2.1 / 2 Lite)")
+    parser.add_argument("--image-res", default="2k", choices=("1k", "2k"), help="Resolution for Nano Banana 3 (0 credits)")
+    parser.add_argument("--strict-account", action="store_true", help="Fast-fail if desktop Chrome does not have EXPECTED_FLOW_EMAIL signed in across /u/0..2")
     args = parser.parse_args()
 
-    plates_dir = resolve_plates_dir(args.manifest, args.plates_dir)
+    profile = configure_flow_account(args.flow_account)
+    print(f"[FLOW ACCOUNT] profile={ACTIVE_FLOW_ACCOUNT} | email={profile['email']} | tier={profile['tier']} | url={FLOW_URL}", flush=True)
+
+    plates_dir = resolve_plates_dir(args.manifest or args.generate_plates_for_manifest, args.plates_dir)
+
+    if args.export_prompt_pack:
+        if not os.path.isfile(args.export_prompt_pack):
+            print(f"Error: manifest not found: {args.export_prompt_pack}", file=sys.stderr)
+            return 2
+        out_pack = export_flow_prompt_pack(args.export_prompt_pack, plates_dir)
+        data = json.loads(open(out_pack, "r", encoding="utf-8").read())
+        print(f"FLOW_PROMPT_PACK={out_pack} | est_credits={data['estimated_total_credits']} | preflight_ok={data['preflight_ok']}", flush=True)
+        return 0 if data["preflight_ok"] else 4
 
     if args.preflight:
-        ok, report = preflight_check(plates_dir)
+        ok, report = preflight_check(plates_dir, strict_account=args.strict_account)
         print(json.dumps(report, indent=2))
         return 0 if ok else 1
+
+    if args.generate_plates_for_manifest:
+        if args.strict_account:
+            verify_or_locate_flow_account(strict=True)
+        qa_grid = generate_plates_for_manifest(args.generate_plates_for_manifest, force=args.force_plates)
+        print(f"PLATES_FACE_QA={qa_grid}", flush=True)
+        return 0
+
+    if args.generate_image:
+        if args.strict_account:
+            verify_or_locate_flow_account(strict=True)
+        tsize = (1080, 1920) if args.aspect_ratio == "9:16" else ((1920, 1080) if args.aspect_ratio == "16:9" else None)
+        status = generate_flow_free_image(
+            prompt=args.generate_image,
+            aspect_ratio=args.aspect_ratio,
+            model_name=args.image_model,
+            resolution=args.image_res,
+            ref_images=args.ref_images or None,
+            out_image=args.out_image or None,
+            target_size=tsize,
+        )
+        return 0 if ("SUBMITTED" in status or status.startswith("SAVED:")) else 1
 
     if not args.manifest or not os.path.isfile(args.manifest):
         print("Error: --manifest <path/to/reel_manifest.json> is required.", file=sys.stderr)
@@ -822,23 +2040,60 @@ def main() -> int:
     run_dir = os.path.dirname(os.path.abspath(args.manifest))
     clips_dir = os.path.join(run_dir, "clips")
 
+    if args.preflight_only:
+        pf_ok, pf_errs, pf_warns = audit_manifest_preflight_guard(manifest)
+        est_total = sum(estimate_clip_credits(c) for c in manifest.get("clips", []))
+        print(json.dumps({
+            "run_id": manifest.get("run_id"),
+            "estimated_credits": est_total,
+            "daily_spent_today_utc": get_daily_credits_spent(),
+            "max_reel_credits": args.max_reel_credits,
+            "max_daily_credits": args.max_daily_credits,
+            "preflight_ok": pf_ok,
+            "errors": pf_errs,
+            "warnings": pf_warns,
+        }, indent=2, ensure_ascii=False))
+        return 0 if pf_ok else 4
+
+    if not args.audit_only:
+        pf_ok, pf_errs, pf_warns = audit_manifest_preflight_guard(manifest)
+        for w in pf_warns:
+            print(f"[PREFLIGHT WARN] {w}", flush=True)
+        if not pf_ok:
+            for e in pf_errs:
+                print(f"[PREFLIGHT BLOCKED] {e}", file=sys.stderr, flush=True)
+            return 4
+
+    if not args.audit_only and args.strict_account:
+        verify_or_locate_flow_account(strict=True)
+
     if args.init_project:
         proj_name = f"Aegis Reel {manifest['date']} - {manifest['slug']}"
         create_new_flow_project(proj_name, duration_sec=8)
 
     if not args.audit_only:
-        run_production_queue(manifest, clips_dir, plates_dir)
+        run_production_queue(
+            manifest, clips_dir, plates_dir,
+            max_reel_credits=args.max_reel_credits,
+            max_daily_credits=args.max_daily_credits,
+        )
 
-    # Closed-Loop Gate 2 Camera-Lock Audit + Auto-Regeneration (up to 2 QA passes; MAD <= 20.0 handles bright ivory/camel blazer gestures while catching all camera cuts MAD > 30)
+    # Closed-Loop Gate 2 (Camera-Lock) + Gate 2.5 (Raw Whisper Speech Clarity) Audit + Single-Clip Auto-Regen
     for qa_pass in range(1, 3):
         drifted = audit_camera_lock_portrait(manifest, clips_dir, plates_dir, mad_threshold=20.0)
-        if not drifted:
-            print(f"[QA PASS {qa_pass}] All portrait studio clips passed Gate 2 Camera-Lock MAD <= 20.0!", flush=True)
+        bad_speech = [] if args.skip_speech_gate else audit_speech_clarity_clips(manifest, clips_dir)
+        regen_needed = sorted(set(drifted + bad_speech))
+        if not regen_needed:
+            print(f"[QA PASS {qa_pass}] All clips passed Gate 2 Camera-Lock (MAD <= 20.0) & Gate 2.5 Raw Speech Clarity!", flush=True)
             break
         if args.audit_only:
             break
-        print(f"Auto-regenerating {len(drifted)} drifted clip(s): {drifted}", flush=True)
-        run_production_queue(manifest, clips_dir, plates_dir, max_passes=2)
+        print(f"Auto-regenerating {len(regen_needed)} clip(s) (drift={drifted}, speech={bad_speech}): {regen_needed}", flush=True)
+        run_production_queue(
+            manifest, clips_dir, plates_dir, max_passes=2,
+            max_reel_credits=args.max_reel_credits,
+            max_daily_credits=args.max_daily_credits,
+        )
 
     missing, low_res, dups = audit_gate1_hd_and_dedup(manifest, clips_dir)
     print(
@@ -847,6 +2102,14 @@ def main() -> int:
     )
     if missing or low_res or dups:
         return 3
+
+    # Gate 2.9 (v6.2 Zero-Pause Law): Auto-trim dead air + synthesize 48kHz stereo micro-SFX library
+    if not args.audit_only and not args.skip_trim:
+        trim_script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "trim_and_sfx_studio.py")
+        if os.path.isfile(trim_script):
+            run_dir = os.path.dirname(os.path.abspath(args.manifest))
+            print("[GATE 2.9] Running dead-air auto-trimmer & micro-SFX synthesizer...", flush=True)
+            subprocess.run([sys.executable, trim_script, "--run-dir", run_dir, "--language", "hi"], check=False)
 
     print("=== FLOW 9:16 ENGINE COMPLETED SUCCESSFULLY ===", flush=True)
     return 0

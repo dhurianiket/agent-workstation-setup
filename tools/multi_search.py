@@ -136,9 +136,39 @@ def _domain_of(url: str) -> str:
     return urllib.parse.urlsplit(url).netloc.lower().removeprefix("www.")
 
 
+_HTTP_SESSION: Any = None
+_HTTP_SESSION_LOCK = __import__("threading").Lock()
+
+
+def _get_http_session() -> Any:
+    """Returns a lazily initialized pooled requests.Session for HTTP Keep-Alive socket reuse."""
+    global _HTTP_SESSION
+    if _HTTP_SESSION is not None:
+        return _HTTP_SESSION
+    with _HTTP_SESSION_LOCK:
+        if _HTTP_SESSION is None:
+            try:
+                import requests
+                from requests.adapters import HTTPAdapter
+
+                sess = requests.Session()
+                adapter = HTTPAdapter(pool_connections=16, pool_maxsize=32)
+                sess.mount("https://", adapter)
+                sess.mount("http://", adapter)
+                _HTTP_SESSION = sess
+            except ImportError:
+                _HTTP_SESSION = False
+    return _HTTP_SESSION
+
+
 def _http_post_json(url: str, payload: Dict[str, Any], headers: Dict[str, str], timeout: int = 20) -> Dict[str, Any]:
-    req_headers = {"Content-Type": "application/json", "User-Agent": "Antigravity-Workstation/4.3"}
+    req_headers = {"Content-Type": "application/json", "User-Agent": "Antigravity-Workstation/4.4"}
     req_headers.update(headers)
+    sess = _get_http_session()
+    if sess:
+        resp = sess.post(url, json=payload, headers=req_headers, timeout=timeout)
+        resp.raise_for_status()
+        return resp.json()
     req = urllib.request.Request(
         url,
         data=json.dumps(payload).encode("utf-8"),
@@ -421,10 +451,16 @@ def verify_github_repo(owner_repo: str) -> Dict[str, Any]:
     if gh_token:
         headers["Authorization"] = f"Bearer {gh_token}"
 
-    req = urllib.request.Request(f"https://api.github.com/repos/{slug}", headers=headers)
     try:
-        with urllib.request.urlopen(req, timeout=12) as resp:
-            d = json.loads(resp.read().decode("utf-8", errors="replace"))
+        sess = _get_http_session()
+        if sess:
+            resp = sess.get(f"https://api.github.com/repos/{slug}", headers=headers, timeout=12)
+            resp.raise_for_status()
+            d = resp.json()
+        else:
+            req = urllib.request.Request(f"https://api.github.com/repos/{slug}", headers=headers)
+            with urllib.request.urlopen(req, timeout=12) as resp:
+                d = json.loads(resp.read().decode("utf-8", errors="replace"))
         return {
             "ok": True,
             "full_name": d.get("full_name", slug),

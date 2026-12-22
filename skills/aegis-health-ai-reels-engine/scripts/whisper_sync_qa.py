@@ -101,6 +101,7 @@ def align_clean_script_to_speech_window(
                 "start": round(cursor, 3),
                 "end": round(cursor + max(0.10, dur * 0.94), 3),
                 "clip_code": clip_code,
+                "clip": clip_code,
                 "speaker": speaker,
             }
         )
@@ -124,6 +125,7 @@ def run_whisper_audit(
     model_size: str = "small",
     estimate_missing: bool = False,
     remove_flagged: bool = False,
+    language: str = "hi",
 ) -> Tuple[bool, Dict[str, Any]]:
     whisper_model = None
     if not estimate_missing:
@@ -180,8 +182,11 @@ def run_whisper_audit(
             timeline_cursor += actual_dur
             continue
 
-        # Transcribe spoken clip with word timestamps (auto-detect Hindi/English/Hinglish)
-        segs, info = whisper_model.transcribe(clip_path, word_timestamps=True, vad_filter=True)
+        # Transcribe spoken clip with word timestamps (vad_filter=False prevents Silero VAD dropping Hinglish tech words)
+        transcribe_kwargs: Dict[str, Any] = {"word_timestamps": True, "vad_filter": False}
+        if language and language != "auto":
+            transcribe_kwargs["language"] = language
+        segs, info = whisper_model.transcribe(clip_path, **transcribe_kwargs)
         seg_list = list(segs)
         transcript = " ".join(s.text.strip() for s in seg_list).strip()
         extracted_words: List[Dict[str, Any]] = []
@@ -196,6 +201,7 @@ def run_whisper_audit(
                         "start": round(timeline_cursor + float(w.start), 3),
                         "end": round(timeline_cursor + float(w.end), 3),
                         "clip_code": code,
+                        "clip": code,
                         "speaker": speaker,
                     }
                 )
@@ -258,6 +264,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Gate 3 faster-whisper Hinglish Speech QA & Caption Timestamps")
     parser.add_argument("--manifest", required=True, help="Path to reel_manifest.json")
     parser.add_argument("--model", default="small", help="faster-whisper model size (tiny/small/medium)")
+    parser.add_argument("--language", default="hi", help="faster-whisper language hint (default: hi; pass 'auto' to auto-detect)")
     parser.add_argument("--estimate-missing", action="store_true", help="Allow estimated word timings when MP4s are absent")
     parser.add_argument("--remove-flagged", action="store_true", help="Delete flagged MP4 clips for auto-regeneration")
     args = parser.parse_args()
@@ -273,6 +280,7 @@ def main() -> int:
         model_size=args.model,
         estimate_missing=args.estimate_missing,
         remove_flagged=args.remove_flagged,
+        language=args.language,
     )
 
     out_path = os.path.join(run_dir, "captions_words.json")

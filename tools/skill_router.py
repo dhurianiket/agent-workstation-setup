@@ -8,6 +8,7 @@ to the 32 installed tool repositories and 1,041+ SKILL.md runbooks without requi
 to ever mention the repository or skill name.
 """
 
+import functools
 import json
 import os
 import re
@@ -343,6 +344,20 @@ DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
         ]
     },
     {
+        "domain": "Aegis Blog & News Auto-Publisher (Cloudflare Workers + NB3)",
+        "repos": ["aegis-blog-autopublisher", "exa-tavily-serper-search", "build-with-exa", "tavily-search"],
+        "keywords": [
+            "aegis blog", "blog.aegishealthai", "autopublisher", "build-blog",
+            "documentvisual", "publish article", "daily brief blog", "blog visual",
+            "cloudflare blog", "blog post", "news autopublisher"
+        ],
+        "priority_files": [
+            "../skills/aegis-blog-autopublisher/SKILL.md",
+            "../skills/exa-tavily-serper-search/SKILL.md",
+            "../skills/build-with-exa/SKILL.md"
+        ]
+    },
+    {
         "domain": "Aegis Health AI 9:16 Reels & Short-Form Video Production",
         "repos": ["aegis-health-ai-reels-engine", "explainer-video", "exa-tavily-serper-search", "remotion-skills", "build-with-exa", "tavily-search"],
         "keywords": [
@@ -608,7 +623,7 @@ def build_or_load_skill_index(force_rebuild: bool = False) -> List[Dict[str, str
                 })
 
     try:
-        SKILL_INDEX_CACHE.write_text(json.dumps(entries, indent=2), encoding="utf-8")
+        SKILL_INDEX_CACHE.write_text(json.dumps(entries, separators=(",", ":")), encoding="utf-8")
         _MEM_INDEX_CACHE["entries"] = entries
         _MEM_INDEX_CACHE["mtime"] = SKILL_INDEX_CACHE.stat().st_mtime
         _MEM_INDEX_CACHE["repo_count"] = repo_count
@@ -618,15 +633,20 @@ def build_or_load_skill_index(force_rebuild: bool = False) -> List[Dict[str, str
     return entries
 
 
+@functools.lru_cache(maxsize=512)
+def _compiled_kw_regex(kw: str) -> re.Pattern[str]:
+    return re.compile(rf"(?<![a-z0-9_]){re.escape(kw)}(?![a-z0-9_])")
+
+
 def _keyword_matches(keyword: str, text_lower: str) -> bool:
-    """Matches keywords on whole-word boundaries to prevent false substring hits (e.g. 'work' -> 'workshop')."""
+    """Matches keywords on whole-word boundaries using LRU-cached compiled regexes."""
     kw = keyword.strip().lower()
     if not kw:
         return False
     # Slash commands or symbol-prefixed keywords (e.g. '/spec', 'go.mod')
     if kw.startswith("/") or "." in kw:
         return kw in text_lower
-    return re.search(rf"(?<![a-z0-9_]){re.escape(kw)}(?![a-z0-9_])", text_lower) is not None
+    return _compiled_kw_regex(kw).search(text_lower) is not None
 
 
 def auto_route_domain_tools(task: str, max_skills: int = 3, max_chars: int = 1600) -> Dict[str, Any]:

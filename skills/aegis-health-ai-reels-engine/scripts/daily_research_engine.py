@@ -39,8 +39,10 @@ STUDIO_ROOT = os.environ.get(
     "AEGIS_REELS_STUDIO",
     os.path.abspath("./aegis-reels-studio"),
 )
+HERMES_BRIEF_ROOT = os.environ.get("HERMES_BRIEF_ROOT", os.path.expanduser(os.environ.get("AI_DAILY_BRIEF_DIR", "~/Documents/AI-Daily-Brief")))
 CURRICULUM_PATH = os.path.join(STUDIO_ROOT, "config", "curriculum_banks.json")
 LEDGER_PATH = os.path.join(STUDIO_ROOT, "state", "content_ledger.json")
+REELS_INSIGHTS_PATH = os.path.join(STUDIO_ROOT, "state", "reels_insights.json")
 DAILY_RUNS_DIR = os.path.join(STUDIO_ROOT, "daily_runs")
 
 USER_AGENT = "AegisHealthAI-ResearchBot/1.0 (+https://aegishealthai.co.in)"
@@ -93,6 +95,171 @@ def strip_html(raw: str) -> str:
     text = re.sub(r"<[^>]+>", " ", raw or "")
     text = re.sub(r"\s+", " ", text).strip()
     return text
+
+
+def strip_markdown_and_cites(raw: str) -> str:
+    text = re.sub(r"\[\d+\]", "", raw or "")
+    text = re.sub(r"\*\*(.+?)\*\*", r"\1", text)
+    text = re.sub(r"\*([^*]+?)\*", r"\1", text)
+    text = re.sub(r"`([^`]+)`", r"\1", text)
+    text = re.sub(r"\s+", " ", text).strip()
+    return text
+
+
+def fetch_hermes_daily_brief(
+    date_str: str,
+    pillar: str,
+    brief_date_override: Optional[str] = None,
+) -> List[Dict[str, Any]]:
+    """Tier-0 Priority Feed: ingest Hermes Desktop App's grounded edition.json + ledger.json."""
+    items: List[Dict[str, Any]] = []
+    if not os.path.isdir(HERMES_BRIEF_ROOT):
+        return items
+
+    base_date = dt.date.fromisoformat(date_str)
+    candidate_dates = (
+        [brief_date_override]
+        if brief_date_override
+        else [(base_date - dt.timedelta(days=offset)).isoformat() for offset in (0, 1, 2)]
+    )
+
+    chosen_dir: Optional[str] = None
+    chosen_date: Optional[str] = None
+    for cand_date in candidate_dates:
+        d = os.path.join(HERMES_BRIEF_ROOT, cand_date)
+        if os.path.isfile(os.path.join(d, "edition.json")) and os.path.isfile(os.path.join(d, "ledger.json")):
+            chosen_dir = d
+            chosen_date = cand_date
+            break
+    if not chosen_dir or not chosen_date:
+        return items
+
+    try:
+        edition = load_json(os.path.join(chosen_dir, "edition.json"))
+        ledger = load_json(os.path.join(chosen_dir, "ledger.json"))
+    except Exception as exc:
+        print(f"[WARN] Hermes Daily Brief load failed ({chosen_dir}): {exc}", file=sys.stderr)
+        return items
+
+    entries = ledger.get("sources") or ledger.get("entries") or []
+    id_to_src: Dict[int, Dict[str, str]] = {}
+    if isinstance(entries, dict):
+        for k, v in entries.items():
+            cid = int(v.get("id", k)) if isinstance(v, dict) else int(k)
+            if isinstance(v, dict):
+                id_to_src[cid] = {"url": str(v.get("url", "")), "title": str(v.get("title") or v.get("url") or "")}
+            else:
+                id_to_src[cid] = {"url": str(v), "title": str(v)}
+    else:
+        for v in entries:
+            if isinstance(v, dict) and v.get("url"):
+                cid = int(v["id"])
+                id_to_src[cid] = {"url": str(v["url"]), "title": str(v.get("title") or v["url"])}
+
+    def resolve_citations(text: str) -> List[Dict[str, str]]:
+        resolved: List[Dict[str, str]] = []
+        seen_urls: set[str] = set()
+        for m in re.finditer(r"\[(\d+)\]", text or ""):
+            cid = int(m.group(1))
+            src = id_to_src.get(cid)
+            if src and src["url"].startswith("http") and src["url"] not in seen_urls:
+                seen_urls.add(src["url"])
+                resolved.append({"label": src["title"][:90], "url": src["url"]})
+        return resolved
+
+    def append_story(st: Dict[str, Any], section_name: str, idx: int) -> None:
+        title = (st.get("title") or "").strip()
+        body = (st.get("body") or "").strip()
+        resolved = resolve_citations(body)
+        if not title or not resolved:
+            return
+        primary = resolved[0]
+        clean_summary = strip_markdown_and_cites(body)[:380]
+        tag = (st.get("tag") or section_name).strip()
+        items.append(
+            {
+                "source": f"Hermes Brief ({chosen_date} · {tag})",
+                "source_type": "hermes_daily_brief",
+                "brief_date": chosen_date,
+                "brief_section": section_name,
+                "title": title,
+                "summary": clean_summary,
+                "url": primary["url"],
+                "extra_sources": resolved,
+                "published": chosen_date,
+                "score_bonus": 26.0 if idx == 0 else max(16.0, 22.0 - idx * 1.5),
+                "multi_engine_consensus": True,
+                "hash": url_hash(primary["url"]),
+            }
+        )
+
+    if pillar in ("medical_ai_news", "india_global_healthtech", "weekly_digest"):
+        for idx, st in enumerate(edition.get("health_stories") or []):
+            append_story(st, "Health Tech", idx)
+
+    if pillar in ("tech_ai_news", "weekly_digest", "ai_concept"):
+        for idx, st in enumerate(edition.get("ai_work_stories") or []):
+            append_story(st, "AI & Work", idx)
+        for idx, repo in enumerate((edition.get("github_repos") or [])[:4]):
+            repo_url = (repo.get("url") or "").strip()
+            full_name = (repo.get("full_name") or "").strip()
+            if not full_name or not repo_url.startswith("http"):
+                continue
+            stars = int(repo.get("stars") or 0)
+            lang = (repo.get("language") or "Open Source").strip()
+            resolved = [{"label": f"GitHub {full_name} ({stars:,}★ · {lang})", "url": repo_url}]
+            for extra in resolve_citations(repo.get("summary") or ""):
+                if extra["url"] != repo_url:
+                    resolved.append(extra)
+            clean_summary = strip_markdown_and_cites(repo.get("summary") or "")[:340]
+            items.append(
+                {
+                    "source": f"Hermes Brief ({chosen_date} · GitHub {stars:,}★)",
+                    "source_type": "hermes_daily_brief",
+                    "brief_date": chosen_date,
+                    "brief_section": "GitHub Trending",
+                    "title": f"{full_name} ({stars:,}★): {clean_summary[:72]}",
+                    "summary": clean_summary,
+                    "url": repo_url,
+                    "extra_sources": resolved,
+                    "published": (repo.get("created_at") or chosen_date),
+                    "score_bonus": 10.5 if idx == 0 else 9.0,
+                    "multi_engine_consensus": True,
+                    "hash": url_hash(repo_url),
+                }
+            )
+
+    # Also surface India Health Tech raw signals captured by Hermes scout v2.0 when on India pillar
+    if pillar == "india_global_healthtech":
+        raw_path = os.path.join(chosen_dir, "raw_signals.json")
+        if os.path.isfile(raw_path):
+            try:
+                raw_data = load_json(raw_path)
+                for idx, n in enumerate((raw_data.get("serper_news") or {}).get("india_health_tech") or []):
+                    u = (n.get("url") or "").strip()
+                    t = (n.get("title") or "").strip()
+                    if t and u.startswith("http"):
+                        items.append(
+                            {
+                                "source": f"Hermes India Health Scout ({n.get('source') or 'Google News IN'})",
+                                "source_type": "serper_news",
+                                "brief_date": chosen_date,
+                                "title": t,
+                                "summary": (n.get("snippet") or "")[:320],
+                                "url": u,
+                                "published": (n.get("date") or chosen_date),
+                                "score_bonus": 9.5 if idx < 2 else 6.5,
+                                "hash": url_hash(u),
+                            }
+                        )
+            except Exception as exc:
+                print(f"[WARN] Hermes raw_signals.json load skipped: {exc}", file=sys.stderr)
+
+    print(
+        f"[TIER-0 HERMES BRIEF] Ingested {len(items)} grounded candidates from {chosen_dir}",
+        flush=True,
+    )
+    return items
 
 
 def fetch_rss_items(source_name: str, feed_url: str, max_items: int = 6) -> List[Dict[str, Any]]:
@@ -305,7 +472,27 @@ def sanitize_flow_prompt(prompt: str, replacements: Dict[str, str]) -> str:
     return sanitized
 
 
-def score_candidate(item: Dict[str, Any], pillar: str) -> float:
+def load_reels_feedback_keywords() -> Dict[str, float]:
+    """Loads audience-proven topic keyword weights from state/reels_insights.json (closed-loop feedback)."""
+    if not os.path.isfile(REELS_INSIGHTS_PATH):
+        return {}
+    try:
+        data = load_json(REELS_INSIGHTS_PATH)
+        rows = (data.get("feedback_signals") or {}).get("top_performing_keywords") or []
+        return {
+            str(r["keyword"]).lower(): float(r["weight"])
+            for r in rows
+            if r.get("keyword") and float(r.get("weight") or 0) > 0
+        }
+    except Exception:
+        return {}
+
+
+def score_candidate(
+    item: Dict[str, Any],
+    pillar: str,
+    feedback_keywords: Optional[Dict[str, float]] = None,
+) -> float:
     text = f"{item.get('title', '')} {item.get('summary', '')}".lower()
     score = 10.0 + float(item.get("score_bonus", 0))
     high_signal_terms = [
@@ -317,6 +504,14 @@ def score_candidate(item: Dict[str, Any], pillar: str) -> float:
     for kw in high_signal_terms:
         if kw in text:
             score += 2.5
+    if feedback_keywords:
+        fb_bonus = 0.0
+        for kw, weight in feedback_keywords.items():
+            if kw in text:
+                fb_bonus += min(weight * 0.15, 2.0)
+        score += min(fb_bonus, 5.0)
+    if item.get("source_type") == "hermes_daily_brief":
+        score += 12.0
     if item.get("source_type") in ("pubmed", "arxiv"):
         score += 4.0
     if item.get("source_type") in ("exa_news", "tavily_news", "serper_news"):
@@ -501,7 +696,7 @@ def build_concept_or_biomarker_manifest(
         "date": date_str,
         "pillar": pillar,
         "slug": slug,
-        "language": "hindi_hinglish",
+        "language": "hindi_hi_in",
         "title": entry["hindi_title"],
         "topic_term": entry["term"],
         "category_badge": entry["category"],
@@ -511,18 +706,27 @@ def build_concept_or_biomarker_manifest(
         "total_duration_sec": sum(c["duration_sec"] for c in clips),
         "estimated_flow_credits": {
             "raw_credits": sum(
+                10 if c["flow_model"] == "veo_3_1_lite" else (0 if c["flow_model"] == "remotion_only" else c["duration_sec"] * 3)
+                for c in clips
+            ),
+            "pro_dhurianiket_raw_credits": sum(
+                10 if c["flow_model"] == "veo_3_1_lite" else (0 if c["flow_model"] == "remotion_only" else c["duration_sec"] * 3)
+                for c in clips
+            ),
+            "ultra_deoyani_raw_credits": sum(
                 5 if c["flow_model"] == "veo_3_1_lite" else (0 if c["flow_model"] == "remotion_only" else c["duration_sec"] * 3)
                 for c in clips
             ),
             "with_retry_buffer_1_6x": int(
                 round(
                     sum(
-                        5 if c["flow_model"] == "veo_3_1_lite" else (0 if c["flow_model"] == "remotion_only" else c["duration_sec"] * 3)
+                        10 if c["flow_model"] == "veo_3_1_lite" else (0 if c["flow_model"] == "remotion_only" else c["duration_sec"] * 3)
                         for c in clips
                     )
                     * 1.6
                 )
             ),
+            "free_images_credits": 0,
         },
         "cast_wardrobe": {
             "aniket": aniket_outfit,
@@ -573,14 +777,14 @@ def build_live_news_manifest(
         "weekly_digest": "WEEKLY TECH + HEALTH",
     }.get(pillar, "TECH & HEALTH UPDATE")
 
-    clean_title = re.sub(r"\s*-\s*[^-]+$", "", lead["title"]).strip()
+    clean_title = re.sub(r"\s+[-|—–]\s+[^-|—–]{2,35}$", "", lead["title"]).strip()
     short_headline = clean_title[:78]
 
     if is_digest:
         items_for_card = [
             {
                 "num": i + 1,
-                "headline": re.sub(r"\s*-\s*[^-]+$", "", n["title"]).strip()[:68],
+                "headline": re.sub(r"\s+[-|—–]\s+[^-|—–]{2,35}$", "", n["title"]).strip()[:68],
                 "source": n["source"][:34],
             }
             for i, n in enumerate(top_news[:3])
@@ -605,7 +809,16 @@ def build_live_news_manifest(
         act4_text = (
             f"Roz aisi hi fun, visual aur accurate health-tech updates ke liye Aegis Health A-I ko follow aur save karo!"
         )
-        sources = [{"label": lead["source"], "url": lead["url"]}]
+        sources = []
+        seen_src_urls: set[str] = set()
+        for extra in lead.get("extra_sources") or [{"label": lead["source"], "url": lead["url"]}]:
+            u = (extra.get("url") or "").strip()
+            if u.startswith("http") and u not in seen_src_urls:
+                seen_src_urls.add(u)
+                sources.append({"label": extra.get("label") or lead["source"], "url": u})
+        if not sources:
+            sources = [{"label": lead["source"], "url": lead["url"]}]
+        sources = sources[:5]
         overlay_data = {
             "headline": short_headline,
             "source": lead["source"],
@@ -714,7 +927,7 @@ def build_live_news_manifest(
         "date": date_str,
         "pillar": pillar,
         "slug": slug,
-        "language": "hindi_hinglish",
+        "language": "hindi_hi_in",
         "title": short_headline,
         "topic_term": badge,
         "category_badge": badge,
@@ -724,18 +937,27 @@ def build_live_news_manifest(
         "total_duration_sec": sum(c["duration_sec"] for c in clips),
         "estimated_flow_credits": {
             "raw_credits": sum(
+                10 if c["flow_model"] == "veo_3_1_lite" else (0 if c["flow_model"] == "remotion_only" else c["duration_sec"] * 3)
+                for c in clips
+            ),
+            "pro_dhurianiket_raw_credits": sum(
+                10 if c["flow_model"] == "veo_3_1_lite" else (0 if c["flow_model"] == "remotion_only" else c["duration_sec"] * 3)
+                for c in clips
+            ),
+            "ultra_deoyani_raw_credits": sum(
                 5 if c["flow_model"] == "veo_3_1_lite" else (0 if c["flow_model"] == "remotion_only" else c["duration_sec"] * 3)
                 for c in clips
             ),
             "with_retry_buffer_1_6x": int(
                 round(
                     sum(
-                        5 if c["flow_model"] == "veo_3_1_lite" else (0 if c["flow_model"] == "remotion_only" else c["duration_sec"] * 3)
+                        10 if c["flow_model"] == "veo_3_1_lite" else (0 if c["flow_model"] == "remotion_only" else c["duration_sec"] * 3)
                         for c in clips
                     )
                     * 1.6
                 )
             ),
+            "free_images_credits": 0,
         },
         "cast_wardrobe": {
             "aniket": aniket_outfit,
@@ -790,11 +1012,14 @@ def run_gate0_clinical_audit(manifest: Dict[str, Any], safety_rules: Dict[str, A
         if clip.get("camera") == "remotion_pure_card":
             continue
         words = clip.get("text", "").split()
-        dur = int(clip.get("duration_sec", 8))
-        lo, hi = (10, 24) if dur <= 8 else (14, 28)
+        dur = float(clip.get("duration_sec", 8))
+        if clip.get("camera") in ("lemo_proof_video", "remotion_proof_card") and dur > 10.0:
+            lo, hi = (12, max(28, int(round(dur * 3.2))))
+        else:
+            lo, hi = (10, 24) if dur <= 8 else (14, 28)
         if not (lo <= len(words) <= hi):
             errors.append(
-                f"GATE0_WORD_BUDGET: {clip['code']} ({dur}s) has {len(words)} words (expected {lo}..{hi})."
+                f"GATE0_WORD_BUDGET: {clip['code']} ({int(dur)}s) has {len(words)} words (expected {lo}..{hi})."
             )
         if clip.get("camera") == "broll_3d_medical":
             bp = (clip.get("broll_prompt") or "").lower()
@@ -823,7 +1048,10 @@ def main() -> int:
         help="Content pillar override (defaults to weekly calendar)",
     )
     parser.add_argument("--dry-run", action="store_true", help="Do not mutate content_ledger.json")
-    parser.add_argument("--offline", action="store_true", help="Skip external HTTP scrapers (curriculum only)")
+    parser.add_argument("--offline", action="store_true", help="Skip external HTTP scrapers (curriculum + local Hermes brief only)")
+    parser.add_argument("--brief-date", default="", help="Optional explicit Hermes AI-Daily-Brief date YYYY-MM-DD")
+    parser.add_argument("--run-dir", default="", help="Optional explicit output directory for this run")
+    parser.add_argument("--force", action="store_true", help="Allow overwriting a run directory that already has final_reel_1080x1920.mp4")
     args = parser.parse_args()
 
     curriculum = load_json(CURRICULUM_PATH)
@@ -834,13 +1062,29 @@ def main() -> int:
     weekday = run_date.strftime("%A")
     pillar = curriculum["weekly_pillar_calendar"].get(weekday, "ai_concept") if args.pillar == "auto" else args.pillar
 
-    run_dir = os.path.join(DAILY_RUNS_DIR, args.date)
+    if args.run_dir:
+        run_dir = args.run_dir
+    else:
+        default_run_dir = os.path.join(DAILY_RUNS_DIR, args.date)
+        if os.path.isfile(os.path.join(default_run_dir, "final_reel_1080x1920.mp4")) and not args.force:
+            run_dir = os.path.join(DAILY_RUNS_DIR, f"{args.date}_hermes")
+            print(
+                f"[PROTECT] Completed reel already exists in {default_run_dir}; routing new manifest to {run_dir}",
+                flush=True,
+            )
+        else:
+            run_dir = default_run_dir
     os.makedirs(run_dir, exist_ok=True)
 
     print(f"=== AEGIS DAILY INTELLIGENCE BRAIN ({args.date} | {weekday} | Pillar: {pillar}) ===", flush=True)
 
-    # Gather live news candidates across Exa + Tavily + Serper (Multi-Engine Consensus) + PubMed, arXiv, GitHub, HN, STAT, FDA
+    # Tier-0: Ingest Hermes Desktop App's grounded Daily Brief (edition.json + ledger.json) before live web fetches
     live_candidates: List[Dict[str, Any]] = []
+    live_candidates.extend(
+        fetch_hermes_daily_brief(args.date, pillar, brief_date_override=args.brief_date or None)
+    )
+
+    # Tier-1..3: Gather live news candidates across Exa + Tavily + Serper (Multi-Engine Consensus) + PubMed, arXiv, GitHub, HN, STAT, FDA
     if not args.offline:
         if msm is not None:
             try:
@@ -858,6 +1102,7 @@ def main() -> int:
             live_candidates.extend(fetch_rss_items(src_name, feed_url, max_items=5))
 
     seen_hashes = set(ledger.get("covered_source_hashes", []))
+    feedback_keywords = load_reels_feedback_keywords()
     deduped_live: List[Dict[str, Any]] = []
     local_seen: set[str] = set()
     for cand in live_candidates:
@@ -865,7 +1110,7 @@ def main() -> int:
         if h in seen_hashes or h in local_seen:
             continue
         local_seen.add(h)
-        cand["score"] = score_candidate(cand, pillar)
+        cand["score"] = score_candidate(cand, pillar, feedback_keywords=feedback_keywords)
         deduped_live.append(cand)
     deduped_live.sort(key=lambda x: x["score"], reverse=True)
 
@@ -914,15 +1159,20 @@ def main() -> int:
     with open(manifest_path, "w", encoding="utf-8") as f:
         json.dump(manifest, f, indent=2, ensure_ascii=False)
 
-    # Gate 0b: Generate multi-engine verified fact_check_report.json (Exa + Tavily + Serper + Perplexity when online)
+    # Gate 0b: Generate multi-engine verified fact_check_report.json (Hermes Ledger + Exa + Tavily + Serper)
     fc_path = os.path.join(run_dir, "fact_check_report.json")
     verified_claims: List[Dict[str, Any]] = []
     for src in manifest.get("sources", []):
-        verified_claims.append({"claim": manifest["title"], "source": src["url"]})
+        verified_claims.append({"claim": f"{manifest['title']} — {src.get('label', 'Primary Source')}", "source": src["url"]})
     multi_engine_check: Dict[str, Any] = {}
+    verify_query = (
+        manifest["title"]
+        if pillar in ("medical_ai_news", "tech_ai_news", "india_global_healthtech", "weekly_digest")
+        else manifest["topic_term"]
+    )
     if not args.offline and msm is not None:
         try:
-            multi_engine_check = msm.fact_check_claim_multi_engine(manifest["topic_term"])
+            multi_engine_check = msm.fact_check_claim_multi_engine(verify_query)
             for ev in (multi_engine_check.get("top_evidence") or [])[:3]:
                 verified_claims.append(
                     {"claim": f"{ev['title']} ({ev['domain']})", "source": ev["url"], "engines": ev["engines"]}
@@ -933,6 +1183,7 @@ def main() -> int:
         "run_id": args.date,
         "slug": manifest["slug"],
         "verified_on": args.date,
+        "tier0_hermes_brief_used": any(c.get("source_type") == "hermes_daily_brief" for c in deduped_live[:3]),
         "all_claims_verified": len(verified_claims) >= 2,
         "clinical_compliance_telemedicine_2020_cl54": passed,
         "multi_engine_verification": multi_engine_check,
@@ -943,6 +1194,7 @@ def main() -> int:
         json.dump(fc_payload, f, indent=2, ensure_ascii=False)
 
     print(f"Generated Reel Manifest -> {manifest_path}", flush=True)
+    print(f"MANIFEST_PATH={manifest_path}", flush=True)
     print(
         f"Topic: {manifest['title']} | Duration: {manifest['total_duration_sec']}s | "
         f"Est. Flow Credits: {manifest['estimated_flow_credits']['raw_credits']} raw "

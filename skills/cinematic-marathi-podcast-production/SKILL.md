@@ -8,7 +8,7 @@ description: >
   pre-sharpening), automated New Project creation, project naming, and Credit-Optimal Hybrid
   10s (30 credits = 3.0 cr/sec default) / selective 15s (60 credits = 4.0 cr/sec ONLY on
   credit-neutral 26-36w single-take turns & 51-61w hybrids) duration switching with 16:9
-  Landscape (crop_16_9) lock on Google Flow (<your-google-ultra-account>), Episode Wardrobe
+  Landscape (crop_16_9) lock on Google Flow (<your-google-account>), Episode Wardrobe
   Customization with Non-Repeating Outfit Registry (Ep 01-07 completed), 3-Camera + B-Roll
   Documentary Switching (all B-Roll locked to 10s / 30 credits) with global zero-repeat
   wide-shot guard, pre-flight manifest validation + credit budget estimator, duration-grouped
@@ -35,13 +35,13 @@ A battle-tested operational guide and automation runbook for producing broadcast
   * **Screen Position**: **LEFT** side of curved wooden podcast desk (with glasses and mustache).
   * **Vocal Persona**: Authoritative, mature, deep, resonant male voice ($F_0 \approx 115 - 165\text{ Hz}$).
   * **Prompt Character Descriptor**: *"The mature Indian man with glasses and mustache in [CHATE_OUTFIT]"* (NEVER use real personal names in generation prompts).
-  * **Free TTS Voice**: `mr-IN-ManoharNeural`
+  * **Regional Indian Marathi TTS Voice (Gemini 3.8 Flash TTS `v1beta/interactions`)**: Primary `mr-in-assistant-2` (or custom `POST /v1beta/voices` `language_code="mr-IN"` male persona) with pure **Devanagari Marathi** input; legacy fallback `mr-IN-ManoharNeural`. NEVER use `en-US` voices (`Puck`, `Charon`, etc.).
 * **Co-Host & Investigative Anchor (Anchor 2 — Camera B)**:
   * **Identity**: Roohi (Young Indian Female Anchor)
   * **Screen Position**: **RIGHT** side of curved wooden podcast desk (with glasses and dark wavy hair).
   * **Vocal Persona**: Expressive, clear, journalistic, energetic young female voice ($F_0 \approx 220 - 275\text{ Hz}$).
   * **Prompt Character Descriptor**: *"The young Indian woman with glasses in [ROOHI_OUTFIT]"*
-  * **Free TTS Voice**: `mr-IN-AarohiNeural`
+  * **Regional Indian Marathi TTS Voice (Gemini 3.8 Flash TTS `v1beta/interactions`)**: Primary `mr-in-assistant-1` (or custom `POST /v1beta/voices` `language_code="mr-IN"` female persona) with pure **Devanagari Marathi** input; legacy fallback `mr-IN-AarohiNeural`. NEVER use `en-US` voices (`Kore`, `Aoede`, etc.).
 
 ---
 
@@ -51,9 +51,9 @@ For every new script/episode:
 1. **All Files Strictly in the Episode Folder (with Clean Archive for Re-Runs)**:
    * Save all episode manifests (`build_scriptX_manifest.py`, `parsed_scriptX_scenes.json`), character sheets (`character_sheets/`), studio plates (`scriptX_*_1080p.jpg`), production scripts (`run_scriptX_production.py`, `verify_scriptX_audio.py`), scene clips, `thumbnails/`, `Scenes_01_to_NN/`, and the final `EPISODE0X_..._1080P_MASTER.mp4` inside the script's dedicated folder (`$EPISODE_DIR/`).
    * If re-running an episode with updated plates/outfits, archive prior plates and clips into `<EPISODE_DIR>/_archive_prev_run/` and clear `Scenes_01_to_NN/` and `thumbnails/` first.
-   * **External SSD Resilience**: Verify `$STUDIO_VOLUME SSD` is mounted before launching batches. Because `is_clip_done()` checks completed clips per duration (`> 1.5 MB` for `10s`, `> 2.0 MB` for `15s`) idempotently, any interrupted run or brief SSD disconnect resumes cleanly from the exact remaining missing clips.
+   * **External SSD Resilience**: Verify `$STUDIO_VOLUME` is mounted before launching batches. Because `is_clip_done()` checks completed clips per duration (`> 1.5 MB` for `10s`, `> 2.0 MB` for `15s`) idempotently, any interrupted run or brief SSD disconnect resumes cleanly from the exact remaining missing clips.
 2. **Create a Brand-New Named Project on Google Flow (`flow.google.com`) & Lock `16:9` (`crop_16_9`) + Credit-Optimal Hybrid `10s / 15s` Switching (`v6.1`)**:
-   * Navigate to `https://flow.google.com/u/3/` and verify the signed-in Google account is **`<your-google-ultra-account>`** (`Google ULTRA` account).
+   * Navigate to `https://flow.google.com/u/3/` and verify the signed-in Google account is **`<your-google-account>`** (`Google ULTRA` account).
    * Click `+ New project`, then immediately **name the project properly** via `input[aria-label="Editable text"]` by setting `FLOW_PROJECT_NAME` in `run_scriptX_production.py` and passing it explicitly to `engine.create_new_flow_project(os.environ["FLOW_PROJECT_NAME"])` (e.g., `Script 8 - Episode Title (Episode 08)`).
    * **CRITICAL (`Omni 1.2 Flash` Credit Economics & `crop_9_16` Portrait Trap — v6.1)**:
      * **`10s` = `30 credits` (`3.0 cr/sec`)** vs **`15s` = `60 credits` (`4.0 cr/sec` — 2× credit cost for only 1.5× duration!)**.

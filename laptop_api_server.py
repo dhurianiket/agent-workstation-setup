@@ -1,6 +1,6 @@
 """
-Laptop Unified AI Agent & Model API Server (v4.3 — Cloud-First, Exa+Tavily+Serper Multi-Search & 55-Repo Control Center)
-========================================================================================================================
+Laptop Unified AI Agent & Model API Server (v4.4 — High-Efficiency Pooled Keep-Alive & Auto-Updating 55-Repo Control Center)
+==============================================================================================================================
 Key capabilities:
 - Multi-Provider BYOK + AWS Bedrock Gateway:
     * NVIDIA NIM Developer Free Tier ($0.00 — zero local RAM usage)
@@ -38,6 +38,8 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 import boto3
+import requests
+from requests.adapters import HTTPAdapter
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -53,7 +55,7 @@ _env_path = _REPO_DIR / ".env"
 if _env_path.exists():
     load_dotenv(_env_path)
 
-app = FastAPI(title="Antigravity Autonomous Workstation Gateway", version="4.3.0")
+app = FastAPI(title="Antigravity Autonomous Workstation Gateway", version="4.4.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -74,7 +76,15 @@ _FILE_JSON_CACHE: Dict[str, tuple] = {}
 _CATALOG_CACHE: Dict[str, Any] = {"ts": 0.0, "data": None}
 _SYSTEM_METRICS_CACHE: Dict[str, Any] = {"ts": 0.0, "data": None}
 _WORKSPACES_CACHE: Dict[str, Any] = {"ts": 0.0, "data": None}
+_SEARCH_ENGINES_CACHE: Dict[str, Any] = {"ts": 0.0, "data": None}
 _DASHBOARD_HTML_CACHE: Dict[str, Any] = {"sig": None, "html": ""}
+_STATIC_TOTAL_RAM_GB: Optional[float] = None
+
+# Pooled HTTP Keep-Alive session eliminating repeated TCP+TLS handshakes across cloud LLM calls
+_HTTP_SESSION = requests.Session()
+_HTTP_ADAPTER = HTTPAdapter(pool_connections=16, pool_maxsize=32)
+_HTTP_SESSION.mount("https://", _HTTP_ADAPTER)
+_HTTP_SESSION.mount("http://", _HTTP_ADAPTER)
 
 # Circuit breaker for providers hitting 401/402/403 (5 minute cooldown; cleared on key reload)
 _PROVIDER_COOLDOWNS: Dict[str, Dict[str, Any]] = {}
@@ -619,6 +629,8 @@ def reload_runtime_credentials() -> None:
     with _FILE_CACHE_LOCK:
         _PROVIDER_COOLDOWNS.clear()
         _SYSTEM_METRICS_CACHE["ts"] = 0.0
+        _SEARCH_ENGINES_CACHE["ts"] = 0.0
+        _SEARCH_ENGINES_CACHE["data"] = None
 
     aws_profile = os.environ.get("AWS_PROFILE", "").strip()
     aws_region = os.environ.get("AWS_DEFAULT_REGION", "us-east-1").strip() or "us-east-1"
@@ -685,11 +697,13 @@ def _persist_env_flag(key: str, value: str) -> None:
 
 
 def _stop_and_disable_ollama_os() -> Dict[str, Any]:
-    """Stops running Ollama processes and disables macOS LaunchAgent autostart."""
+    """Stops running Ollama app/daemon processes cleanly and disables macOS LaunchAgent autostart."""
     stopped = False
     if platform.system() == "Darwin":
         uid = os.getuid()
-        subprocess.run(["pkill", "-if", "ollama"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+        subprocess.run(["osascript", "-e", 'tell application "Ollama" to quit'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False, timeout=5)
+        subprocess.run(["pkill", "-x", "Ollama"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+        subprocess.run(["pkill", "-f", "ollama serve"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
         subprocess.run(["launchctl", "bootout", f"gui/{uid}/com.ollama.ollama"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
         subprocess.run(["launchctl", "disable", f"gui/{uid}/com.ollama.ollama"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
         subprocess.run(["launchctl", "disable", f"user/{uid}/com.ollama.ollama"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
@@ -704,15 +718,16 @@ def _stop_and_disable_ollama_os() -> Dict[str, Any]:
 
 
 def _collect_system_metrics() -> Dict[str, Any]:
-    """Collects lightweight live RAM, CPU load, Antigravity, and Ollama telemetry (3s cached)."""
+    """Collects lightweight live RAM, CPU load, Antigravity, and Ollama telemetry (5s cached, concurrent probes)."""
+    global _STATIC_TOTAL_RAM_GB
     now = time.time()
     with _FILE_CACHE_LOCK:
-        if _SYSTEM_METRICS_CACHE["data"] is not None and (now - _SYSTEM_METRICS_CACHE["ts"]) < 3.0:
+        if _SYSTEM_METRICS_CACHE["data"] is not None and (now - _SYSTEM_METRICS_CACHE["ts"]) < 5.0:
             return _SYSTEM_METRICS_CACHE["data"]
 
     os_name = platform.system()
     cpu_cores = os.cpu_count() or 4
-    total_gb = 8.0
+    total_gb = _STATIC_TOTAL_RAM_GB or 8.0
     used_gb = 0.0
     free_gb = 0.0
     swap_used_mb = 0.0
@@ -733,11 +748,23 @@ def _collect_system_metrics() -> Dict[str, Any]:
 
     try:
         if os_name == "Darwin":
-            mem_res = subprocess.run(["sysctl", "-n", "hw.memsize"], capture_output=True, text=True, timeout=2, check=False)
-            if mem_res.returncode == 0 and mem_res.stdout.strip().isdigit():
-                total_gb = round(int(mem_res.stdout.strip()) / (1024 ** 3), 1)
+            if _STATIC_TOTAL_RAM_GB is None:
+                mem_res = subprocess.run(["sysctl", "-n", "hw.memsize"], capture_output=True, text=True, timeout=2, check=False)
+                if mem_res.returncode == 0 and mem_res.stdout.strip().isdigit():
+                    _STATIC_TOTAL_RAM_GB = round(int(mem_res.stdout.strip()) / (1024 ** 3), 1)
+                    total_gb = _STATIC_TOTAL_RAM_GB
 
-            vm_res = subprocess.run(["vm_stat"], capture_output=True, text=True, timeout=2, check=False)
+            def _run_cmd(cmd: List[str]) -> subprocess.CompletedProcess[str]:
+                return subprocess.run(cmd, capture_output=True, text=True, timeout=2, check=False)
+
+            with ThreadPoolExecutor(max_workers=3) as pool:
+                f_vm = pool.submit(_run_cmd, ["vm_stat"])
+                f_sw = pool.submit(_run_cmd, ["sysctl", "vm.swapusage"])
+                f_ps = pool.submit(_run_cmd, ["ps", "-Ao", "pid,pcpu,rss,comm"])
+                vm_res = f_vm.result()
+                sw_res = f_sw.result()
+                ps_res = f_ps.result()
+
             if vm_res.returncode == 0:
                 page_size = 16384
                 m_ps = re.search(r"page size of (\d+) bytes", vm_res.stdout)
@@ -757,14 +784,12 @@ def _collect_system_metrics() -> Dict[str, Any]:
                 used_gb = round(((active_p + wired_p + comp_p) * page_size) / (1024 ** 3), 2)
                 free_gb = round(max(0.0, total_gb - used_gb), 2) if used_gb > 0 else round((free_p * page_size) / (1024 ** 3), 2)
 
-            sw_res = subprocess.run(["sysctl", "vm.swapusage"], capture_output=True, text=True, timeout=2, check=False)
             if sw_res.returncode == 0:
                 m_sw = re.search(r"used\s*=\s*([0-9.]+)([MG])", sw_res.stdout)
                 if m_sw:
                     val = float(m_sw.group(1))
                     swap_used_mb = round(val * 1024.0 if m_sw.group(2) == "G" else val, 1)
 
-            ps_res = subprocess.run(["ps", "-Ao", "pid,pcpu,rss,comm"], capture_output=True, text=True, timeout=2, check=False)
             if ps_res.returncode == 0:
                 parsed: List[Dict[str, Any]] = []
                 for line in ps_res.stdout.splitlines()[1:]:
@@ -926,12 +951,13 @@ def root(req: Request):
         return dashboard()
     return {
         "status": "online",
-        "version": "4.3.0",
+        "version": "4.4.0",
         "description": "Antigravity Autonomous Workstation Unified AI Gateway & Control Center",
         "ollama_enabled": is_ollama_enabled(),
         "endpoints": [
             "/dashboard", "/health", "/v1/models", "/v1/chat/completions",
             "/v1/usage", "/v1/system/metrics", "/v1/providers/test", "/v1/workspaces",
+            "/v1/tools/catalog", "/v1/tools/updates", "/v1/tools/update",
             "/v1/skills/index", "/v1/skills/read", "/v1/skills/route", "/v1/skills/sync-local",
             "/v1/search/status", "/v1/search/multi", "/v1/search/verify",
         ],
@@ -961,18 +987,27 @@ def dashboard():
 
 
 def _get_search_engines_status() -> Dict[str, bool]:
+    """Returns 60s-cached search engine availability flags so /health stays <3ms."""
+    now = time.time()
+    with _FILE_CACHE_LOCK:
+        if _SEARCH_ENGINES_CACHE["data"] is not None and (now - _SEARCH_ENGINES_CACHE["ts"]) < 60.0:
+            return _SEARCH_ENGINES_CACHE["data"]
     try:
         if str(TOOLS_DIR) not in sys.path:
             sys.path.insert(0, str(TOOLS_DIR))
         import multi_search
-        return multi_search.load_search_credentials()
+        status = multi_search.load_search_credentials()
     except Exception:
-        return {
+        status = {
             "exa": bool(os.environ.get("EXA_API_KEY")),
             "tavily": bool(os.environ.get("TAVILY_API_KEY")),
             "serper": bool(os.environ.get("SERPER_API_KEY")),
             "perplexity": bool(os.environ.get("PERPLEXITY_API_KEY")),
         }
+    with _FILE_CACHE_LOCK:
+        _SEARCH_ENGINES_CACHE["ts"] = now
+        _SEARCH_ENGINES_CACHE["data"] = status
+    return status
 
 
 @app.get("/health")
@@ -981,7 +1016,7 @@ def health():
     active_count = sum(1 for info in MODEL_MAP.values() if ollama_on or info["provider"] != "ollama")
     return {
         "status": "healthy",
-        "version": "4.3.0",
+        "version": "4.4.0",
         "ollama_enabled": ollama_on,
         "providers": {
             "bedrock": bedrock is not None,
@@ -1050,6 +1085,8 @@ def system_cleanup_endpoint():
         _CATALOG_CACHE["ts"] = 0.0
         _SYSTEM_METRICS_CACHE["ts"] = 0.0
         _WORKSPACES_CACHE["ts"] = 0.0
+        _SEARCH_ENGINES_CACHE["ts"] = 0.0
+        _SEARCH_ENGINES_CACHE["data"] = None
     return {
         "status": "ok",
         "cleaned_appledouble_files": cleaned_files,
@@ -1602,6 +1639,39 @@ def tools_catalog_endpoint():
     return get_tools_catalog_summary()
 
 
+@app.get("/v1/tools/updates")
+async def tools_check_updates_endpoint():
+    """Fast parallel check of upstream updates across all 55 curated repositories."""
+    try:
+        if str(TOOLS_DIR) not in sys.path:
+            sys.path.insert(0, str(TOOLS_DIR))
+        import manage_tools
+        return await asyncio.to_thread(manage_tools.check_updates_all_repositories)
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Repo update check failed: {exc}")
+
+
+@app.post("/v1/tools/update")
+async def tools_apply_updates_endpoint():
+    """Repairs missing .git dirs, fast-forwards clean outdated repos, re-registers skills, and rebuilds index."""
+    try:
+        if str(TOOLS_DIR) not in sys.path:
+            sys.path.insert(0, str(TOOLS_DIR))
+        import manage_tools
+        summary = await asyncio.to_thread(manage_tools.fetch_all_repositories, None, 6, True)
+        with _FILE_CACHE_LOCK:
+            _CATALOG_CACHE["ts"] = 0.0
+            _CATALOG_CACHE["data"] = None
+        msg = (
+            f"Updated {summary['updated']}, recloned {summary['recloned']}, "
+            f"up-to-date {summary['up_to_date']}, notes/errors {summary['errors']} "
+            f"({summary['indexed_skills']} indexed skills)."
+        )
+        return {"status": "ok", "message": msg, **summary}
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Repo update failed: {exc}")
+
+
 @app.get("/v1/telemetry/snapshot")
 def telemetry_snapshot_endpoint():
     """Unified single-request snapshot for the Command Center dashboard."""
@@ -1869,12 +1939,15 @@ def stream_openai_compatible_events(endpoint_url: str, api_key: str, payload: di
     if extra_headers:
         headers.update(extra_headers)
     payload["stream"] = True
-    req = urllib.request.Request(endpoint_url, data=json.dumps(payload).encode("utf-8"), headers=headers)
-    with urllib.request.urlopen(req, timeout=120) as resp:
-        for line in resp:
-            if not line:
-                continue
-            yield line.decode("utf-8", errors="replace")
+    resp = _HTTP_SESSION.post(endpoint_url, json=payload, headers=headers, stream=True, timeout=120)
+    try:
+        if not resp.ok:
+            raise urllib.error.HTTPError(endpoint_url, resp.status_code, resp.reason or "HTTP error", resp.headers, None)
+        for raw_line in resp.iter_lines(decode_unicode=True):
+            if raw_line:
+                yield f"{raw_line}\n"
+    finally:
+        resp.close()
     yield "data: [DONE]\n\n"
 
 
@@ -1882,14 +1955,15 @@ def call_openai_compatible(endpoint_url: str, api_key: str, payload: dict, extra
     headers = {"Content-Type": "application/json", "Authorization": f"Bearer {api_key}"}
     if extra_headers:
         headers.update(extra_headers)
-    req = urllib.request.Request(endpoint_url, data=json.dumps(payload).encode("utf-8"), headers=headers)
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        data = json.loads(resp.read().decode("utf-8"))
-        for choice in data.get("choices", []):
-            msg = choice.get("message", {})
-            if not msg.get("content") and msg.get("reasoning_content"):
-                msg["content"] = msg["reasoning_content"]
-        return data
+    resp = _HTTP_SESSION.post(endpoint_url, json=payload, headers=headers, timeout=timeout)
+    if not resp.ok:
+        raise urllib.error.HTTPError(endpoint_url, resp.status_code, resp.reason or "HTTP error", resp.headers, None)
+    data = resp.json()
+    for choice in data.get("choices", []):
+        msg = choice.get("message", {})
+        if not msg.get("content") and msg.get("reasoning_content"):
+            msg["content"] = msg["reasoning_content"]
+    return data
 
 
 def _call_ollama_chat(ollama_body: dict) -> dict:

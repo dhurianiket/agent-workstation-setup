@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
 """
 agent_workstation_mcp.py
-Antigravity Autonomous Developer Workstation - Model Context Protocol (MCP) Server (v4.3).
+Antigravity Autonomous Developer Workstation - Model Context Protocol (MCP) Server (v4.4).
 
-Exposes 13 native tools & skill:// resources for Cursor, Windsurf, Claude Code, and Antigravity:
-  - workstation_health: Gateway health, active models, latency.
+Exposes 14 native tools & skill:// resources for Cursor, Windsurf, Claude Code, and Antigravity:
+  - workstation_health: Gateway health, active models, latency (proxy-bypass safe).
   - workstation_spend: Real-time token metrics and USD budget guardrails.
   - workstation_orchestrate: Autonomous 5-tier task execution with AST sensors.
   - workstation_judge: Frontier critic consensus review on git diffs.
   - workstation_scan_secrets: GitGuardian (ggshield) zero-leakage secret audit.
   - workstation_sync_graph / workstation_query_graph: Graphify AST knowledge graph tools.
-  - workstation_list_tools: Inspection and status of all 55 curated repos & 78 bundled skills.
+  - workstation_list_tools: Inspection and status of all 55 curated repos & 79 bundled skills.
+  - workstation_update_repos: Parallel check/update of all 55 curated GitHub repos.
   - workstation_complete: Live inference through the Unified AI Gateway (NVIDIA/Gemini/Bedrock/Ollama).
-  - workstation_auto_route_skills: Natural language tool & runbook routing (55 repos + 78 bundled skills).
+  - workstation_auto_route_skills: Natural language tool & runbook routing (55 repos + 79 bundled skills).
   - workstation_read_skill: Read any bundled or repo SKILL.md runbook directly.
   - workstation_sync_local_skills: Harvest & sanitize local skills into portable repo skills/.
   - workstation_web_search: Parallel Exa + Tavily + Serper consensus web/news search.
@@ -55,13 +56,19 @@ _EXTRA_PATH = os.pathsep.join([
 if str(Path.home() / ".local" / "bin") not in os.environ.get("PATH", ""):
     os.environ["PATH"] = f"{_EXTRA_PATH}{os.pathsep}{os.environ.get('PATH', '')}"
 
+def _localhost_opener():
+    """Returns a urllib opener that bypasses shell HTTP_PROXY for 127.0.0.1 gateway calls."""
+    import urllib.request
+    return urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+
 @mcp.tool()
 async def workstation_health() -> str:
-    """Check gateway health, active providers (AWS Bedrock, Ollama GPU, BYOK), and latency."""
+    """Check gateway health, active providers (AWS Bedrock, Ollama GPU, BYOK), search engines, and latency."""
     import urllib.request
     try:
         req = urllib.request.Request("http://127.0.0.1:8000/health")
-        with urllib.request.urlopen(req, timeout=3.0) as resp:
+        with _localhost_opener().open(req, timeout=3.0) as resp:
             data = json.loads(resp.read().decode("utf-8"))
             return json.dumps(data, indent=2)
     except Exception as e:
@@ -283,7 +290,7 @@ async def workstation_complete(
             data=json.dumps(payload).encode("utf-8"),
             headers={"Content-Type": "application/json"}
         )
-        with urllib.request.urlopen(req, timeout=90) as resp:
+        with _localhost_opener().open(req, timeout=90) as resp:
             data = json.loads(resp.read().decode("utf-8"))
             content = ""
             for choice in data.get("choices", []):
@@ -438,6 +445,30 @@ async def workstation_fact_check(claim: str, days: int = 0) -> str:
         return json.dumps(result, indent=2, ensure_ascii=False)
     except Exception as exc:
         return f"[FACT-CHECK ERROR] {exc}"
+
+
+@mcp.tool()
+async def workstation_update_repos(check_only: bool = True) -> str:
+    """
+    Check or update all 55 curated developer tool repositories in parallel.
+    When check_only=True, runs fast `git ls-remote` comparison; when False, repairs missing `.git`
+    dirs, fast-forwards outdated clean repos, re-registers skills, and rebuilds the compact skill index.
+    """
+    manage_py = TOOLS_DIR / "manage_tools.py"
+    if not manage_py.exists():
+        return "manage_tools.py not found in tools/."
+    subcmd = "check-updates" if check_only else "update"
+    proc = await asyncio.create_subprocess_exec(
+        sys.executable, str(manage_py), subcmd,
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.PIPE,
+    )
+    stdout, stderr = await proc.communicate()
+    out = stdout.decode("utf-8", errors="replace").strip()
+    err = stderr.decode("utf-8", errors="replace").strip()
+    if proc.returncode != 0:
+        return f"[REPO UPDATE ERROR (code {proc.returncode})]\n{err}\n{out}"
+    return out or "[REPO UPDATE COMPLETE]"
 
 
 @mcp.resource("skill://{skill_name}")

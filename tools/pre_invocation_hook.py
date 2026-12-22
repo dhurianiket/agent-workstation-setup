@@ -31,6 +31,7 @@ STATE_DIR.mkdir(parents=True, exist_ok=True)
 LAST_ROUTE_FILE = STATE_DIR / "last_route.json"
 DEDUP_STATE_FILE = STATE_DIR / "route_dedup.json"
 LOCK_FILE = STATE_DIR / "pre_invocation.lock"
+_ENV_MAP_CACHE: Dict[str, Any] = {"loaded": False, "values": {}}
 
 
 def _acquire_lock():
@@ -57,25 +58,39 @@ def _release_lock(fh) -> None:
         pass
 
 
-def _read_env_flag(name: str, default: str = "") -> str:
-    val = os.environ.get(name)
-    if val is not None and val.strip() != "":
-        return val.strip()
+def _get_env_map() -> Dict[str, str]:
+    """Reads local .env files once per hook invocation to eliminate redundant disk I/O."""
+    if _ENV_MAP_CACHE["loaded"]:
+        return _ENV_MAP_CACHE["values"]
+    values: Dict[str, str] = {}
     candidates = [
-        Path.home() / ".agent-workstation" / "repo" / ".env",
         REPO_ROOT / ".env",
+        Path.home() / ".agent-workstation" / "repo" / ".env",
     ]
-    prefix = f"{name}="
     for env_path in candidates:
         if env_path.exists():
             try:
                 for line in env_path.read_text(encoding="utf-8", errors="ignore").splitlines():
                     s = line.strip()
-                    if s.startswith(prefix):
-                        return s.split("=", 1)[1].strip().strip("\"'")
+                    if not s or s.startswith("#") or "=" not in s:
+                        continue
+                    k, v = s.split("=", 1)
+                    k = k.strip()
+                    v = v.strip().strip("\"'")
+                    if k and v:
+                        values[k] = v
             except Exception:
                 continue
-    return default
+    _ENV_MAP_CACHE["loaded"] = True
+    _ENV_MAP_CACHE["values"] = values
+    return values
+
+
+def _read_env_flag(name: str, default: str = "") -> str:
+    val = os.environ.get(name)
+    if val is not None and val.strip() != "":
+        return val.strip()
+    return _get_env_map().get(name, default)
 
 
 def is_ollama_enabled() -> bool:
@@ -84,34 +99,19 @@ def is_ollama_enabled() -> bool:
 
 
 def check_credentials_configured() -> bool:
-    """Returns True if at least one cloud credential or AWS profile is configured in local .env."""
-    candidates = [
-        Path.home() / ".agent-workstation" / "repo" / ".env",
-        REPO_ROOT / ".env",
-    ]
-    key_prefixes = (
-        "NVIDIA_API_KEY=",
-        "AWS_PROFILE=",
-        "AWS_BEARER_TOKEN_BEDROCK=",
-        "GEMINI_API_KEY=",
-        "DEEPSEEK_API_KEY=",
-        "OPENROUTER_API_KEY=",
-        "GROQ_API_KEY=",
-        "OPENAI_API_KEY=",
+    """Returns True if at least one cloud credential or AWS profile is configured in local .env or env."""
+    keys = (
+        "NVIDIA_API_KEY",
+        "AWS_PROFILE",
+        "AWS_BEARER_TOKEN_BEDROCK",
+        "GEMINI_API_KEY",
+        "DEEPSEEK_API_KEY",
+        "OPENROUTER_API_KEY",
+        "GROQ_API_KEY",
+        "OPENAI_API_KEY",
     )
-    for env_path in candidates:
-        if env_path.exists():
-            try:
-                for line in env_path.read_text(encoding="utf-8", errors="ignore").splitlines():
-                    s = line.strip()
-                    if not s or s.startswith("#"):
-                        continue
-                    for pref in key_prefixes:
-                        if s.startswith(pref) and len(s.split("=", 1)[1].strip()) > 2:
-                            return True
-            except Exception:
-                pass
-    return False
+    env_map = _get_env_map()
+    return any(len((os.environ.get(k) or env_map.get(k) or "").strip()) > 2 for k in keys)
 
 
 def resolve_transcript_file(payload: dict) -> Path:
@@ -179,7 +179,7 @@ def _save_dedup_map(data: Dict[str, Dict[str, Any]]) -> None:
         if len(data) > 30:
             items = sorted(data.items(), key=lambda kv: kv[1].get("epoch", 0), reverse=True)[:30]
             data = dict(items)
-        DEDUP_STATE_FILE.write_text(json.dumps(data, indent=2), encoding="utf-8")
+        DEDUP_STATE_FILE.write_text(json.dumps(data, separators=(",", ":")), encoding="utf-8")
     except Exception:
         pass
 
@@ -304,7 +304,7 @@ def handle_pre_invocation(payload: dict) -> None:
         "ollama_enabled": is_ollama_enabled(),
     }
     try:
-        LAST_ROUTE_FILE.write_text(json.dumps(route_record, indent=2), encoding="utf-8")
+        LAST_ROUTE_FILE.write_text(json.dumps(route_record, separators=(",", ":")), encoding="utf-8")
     except Exception:
         pass
 

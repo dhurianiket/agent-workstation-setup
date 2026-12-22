@@ -4,16 +4,17 @@ This document provides the foundational, high-fidelity context for any AI coding
 
 ---
 
-## 1. System Architecture & Gateway (`v4.3`)
+## 1. System Architecture & Gateway (`v4.4`)
 
 * **Unified Local AI API Gateway**: `http://127.0.0.1:8000/v1`
-  * OpenAI-compatible `/v1/chat/completions` (with `model="auto"`, SSE streaming, optional `inject_skills`, Decision/Flash aliases `nemotron-decision`, `gemini-decision-2`, `deepseek-v4.1-flash`, and 5-minute provider circuit breakers) & `/v1/models`.
-  * **First-Class Multi-Engine Web Search & Gate 0b Fact-Checking (`tools/multi_search.py`)**: Unifies **Exa + Tavily + Serper + optional Perplexity Sonar + live GitHub REST API** via CLI, Gateway (`/v1/search/status`, `/v1/search/multi`, `/v1/search/verify`), and FastMCP (`workstation_web_search`, `workstation_fact_check`).
-  * **Interactive Control Center (`dashboard_ui.html`)**: `http://127.0.0.1:8000/dashboard` (5-tab workbench: AI Chat, Registered Workspaces & Ops Runner, Multi-Engine Live Search + Bundled/Repo Skills Browser + 1-click Local Skill Sync, UI Sandbox, and Mac/Provider/Spend Diagnostics).
+  * OpenAI-compatible `/v1/chat/completions` (with `model="auto"`, SSE streaming, **pooled HTTP Keep-Alive**, optional `inject_skills`, Decision/Flash aliases `nemotron-decision`, `gemini-decision-2`, `deepseek-v4.1-flash`, and 5-minute provider circuit breakers) & `/v1/models`.
+  * **High-Efficiency Caching & Telemetry**: 60s-cached `/health` search engine check (`<5ms`), concurrent 5s-cached macOS telemetry, clean `Ollama.app` quit on disable, compact JSON skill index, and `@functools.lru_cache` router regexes.
+  * **First-Class Multi-Engine Web Search & Gate 0b Fact-Checking (`tools/multi_search.py`)**: Unifies **Exa + Tavily + Serper + optional Perplexity Sonar + live GitHub REST API** with pooled Keep-Alive sockets via CLI, Gateway (`/v1/search/status`, `/v1/search/multi`, `/v1/search/verify`), and FastMCP (`workstation_web_search`, `workstation_fact_check`).
+  * **Interactive Control Center (`dashboard_ui.html`)**: `http://127.0.0.1:8000/dashboard` (5-tab workbench: AI Chat, Registered Workspaces & Ops Runner, Multi-Engine Live Search + Bundled/Repo Skills Browser + 1-click Local Skill Sync + Repo Update buttons, UI Sandbox, and Mac/Provider/Spend Diagnostics).
   * **Interactive Graphify AST Viewer**: `http://127.0.0.1:8000/graphify` & `/graphify/report`.
   * **Cloud-First Tier 1 & Opt-In Ollama**: `OLLAMA_ENABLED=false` by default on ≤ 8 GB RAM machines (`0 MB` local RAM, routing Tier 1 to `$0.00` NVIDIA NIM cloud); optional hardware-adaptive Ollama (`http://127.0.0.1:11434`) toggleable in 1 click via `/v1/system/ollama` or `INSTALL_OLLAMA=1`.
   * **Bring Your Own Keys (BYOK) & AWS Bedrock**: Native 5-tier fallback across NVIDIA NIM, AWS Bedrock (`$AWS_PROFILE`), Google Gemini, OpenRouter, DeepSeek, Groq, and OpenAI.
-  * **FastMCP Server (`agent_workstation_mcp.py`)**: Exposes **13 MCP tools** (including `workstation_web_search`, `workstation_fact_check`, `workstation_read_skill`, and `workstation_sync_local_skills`) plus **`skill://{skill_name}` MCP resources** for native skill access from any MCP client.
+  * **FastMCP Server (`agent_workstation_mcp.py`)**: Exposes **14 MCP tools** (proxy-bypass safe on localhost, including `workstation_update_repos`, `workstation_web_search`, `workstation_fact_check`, `workstation_read_skill`, and `workstation_sync_local_skills`) plus **`skill://{skill_name}` MCP resources**.
 
 ---
 
@@ -61,10 +62,10 @@ When orchestrating multi-step workflows or autonomous browser/desktop actions, l
 
 ---
 
-## 5. Master Curated Tools & Bundled Skills Index (55 Repos + 78 Bundled Skills = 801 Runbooks)
+## 5. Master Curated Tools & Bundled Skills Index (55 Repos + 79 Bundled Skills = 830+ Runbooks)
 
-All **55 curated repositories** in `tools/` and **78 portable bundled skills** in `skills/` are automatically synced, registered (zero-duplication mode), and indexed by `python3 tools/setup_wizard.py` and `python3 tools/manage_tools.py`:
-* **Workspace-Priority & Custom Bundled Skills (`skills/` & `.agents/skills/`)**: `aegis-health-ai-reels-engine` (`v3.1`), `exa-tavily-serper-search` (`v4.3`), `cinematic-marathi-podcast-production` (`v6.2`), `build-with-exa` (`v0.3.0`), `tavily-search`, `tavily-research`, `tavily-monitor`, `cpp-presentation-generator`, 6 Indian Legal/Forensics skills (`indian-*`), `prp-context-engineering`, `vibe-workflow-5-stage`, `android-cli`, plus 61 core SDLC/UI/security skills.
+All **55 curated repositories** in `tools/` and **79 portable bundled skills** in `skills/` are automatically synced, updated (`manage_tools.py update`), registered (zero-duplication mode), and indexed by `python3 tools/setup_wizard.py` and `python3 tools/manage_tools.py`:
+* **Workspace-Priority & Custom Bundled Skills (`skills/` & `.agents/skills/`)**: `aegis-health-ai-reels-engine` (`v6.4`, 20 files), `aegis-blog-autopublisher` (`v2.0`, 3 files), `exa-tavily-serper-search` (`v4.4`), `cinematic-marathi-podcast-production` (`v6.2`), `build-with-exa` (`v0.3.0`), `tavily-search`, `tavily-research`, `tavily-monitor`, `cpp-presentation-generator`, 6 Indian Legal/Forensics skills (`indian-*`), `prp-context-engineering`, `vibe-workflow-5-stage`, `android-cli`, plus 61 core SDLC/UI/security skills.
 * **Dec 2026 Breakout Tools (`tools/`)**: `freefall`, `0security`, `explainer-video`, `sculta`, `zword`, `awesome-free-ai-apis`, `fastsh`, `pixelcore`.
 * **Harnesses & Spec Workflows (`tools/`)**: `9router`, `ruflo`, `openclaude`, `jcode`, `agent-reach`, `agentmemory`, `hindsight`, `OpenDots`, `radiant`, `agent-skills`, `anthropic-skills`, `elephant-goldfish-model`, `context7`, `ai-engineering-from-scratch`, `TradingAgents`.
 * **Media, Video & Code Cinema (`tools/`)**: `lemo-opuscar`, `remotion-skills`, `open-higgsfield`, `higgsfield-video`, `LongCat-Video`, `bible-strong-avatar-lab`.
@@ -74,6 +75,8 @@ All **55 curated repositories** in `tools/` and **78 portable bundled skills** i
 Tool verification, multi-engine search, cross-PC local skill harvesting, and zero-name skill router commands:
 ```bash
 python3 tools/manage_tools.py audit
+python3 tools/manage_tools.py check-updates
+python3 tools/manage_tools.py update
 python3 tools/manage_tools.py sync-local-skills
 python3 tools/multi_search.py status
 python3 tools/skill_router.py "<any task description>"

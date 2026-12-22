@@ -53,7 +53,13 @@ def verify_fact_check_dossier(run_dir: str, manifest: dict) -> None:
     print(f"[GATE 0 + 0B PASS] {manifest['slug']} | {len(claims)} verified primary claims", flush=True)
 
 
-def process_single_reel(run_id: str, force: bool = False) -> None:
+def process_single_reel(
+    run_id: str,
+    force: bool = False,
+    flow_account: str = "pro",
+    publish_mode: str = "approval_queue",
+    regenerate_plates: bool = False,
+) -> None:
     run_dir = os.path.join(STUDIO_ROOT, "daily_runs", run_id)
     manifest_path = os.path.join(run_dir, "reel_manifest.json")
     if not os.path.isfile(manifest_path):
@@ -74,16 +80,30 @@ def process_single_reel(run_id: str, force: bool = False) -> None:
 
     verify_fact_check_dossier(run_dir, manifest)
 
-    # Verify all 3 custom studio plates exist for this reel
+    # Verify all 3 custom studio plates exist; auto-generate via Google Flow Nano Banana 3 (0 credits, canonical face lock) if missing
     plates_dir = os.path.join(run_dir, "plates")
-    for pname in (
+    required_plates = (
         "plate_aniket_sentinel_1080x1920.jpg",
         "plate_meera_sentinel_1080x1920.jpg",
         "plate_duo_sentinel_1080x1920.jpg",
-    ):
+    )
+    missing_plates = [p for p in required_plates if not os.path.isfile(os.path.join(plates_dir, p))]
+    if regenerate_plates or missing_plates:
+        plate_cmd = [
+            PY_BIN,
+            os.path.join(SKILL_SCRIPTS, "flow_9x16_reel_engine.py"),
+            "--flow-account",
+            flow_account,
+            "--generate-plates-for-manifest",
+            manifest_path,
+        ]
+        if regenerate_plates:
+            plate_cmd.append("--force-plates")
+        run_step(plate_cmd, f"{run_id} | Stage 1.5 Flow Nano Banana 3 Plates (0 cr)")
+    for pname in required_plates:
         pp = os.path.join(plates_dir, pname)
         if not os.path.isfile(pp):
-            raise FileNotFoundError(f"Missing per-video studio plate: {pp}")
+            raise FileNotFoundError(f"Missing per-video studio plate after Nano Banana 3 generation: {pp}")
 
     # Stage 2: Google Flow ULTRA 9:16 Generation (only init new project if clips dir is empty)
     clips_dir = os.path.join(run_dir, "clips")
@@ -92,21 +112,40 @@ def process_single_reel(run_id: str, force: bool = False) -> None:
         if os.path.isdir(clips_dir)
         else []
     )
-    flow_cmd = [PY_BIN, os.path.join(SKILL_SCRIPTS, "flow_9x16_reel_engine.py"), "--manifest", manifest_path]
+    flow_cmd = [
+        PY_BIN,
+        os.path.join(SKILL_SCRIPTS, "flow_9x16_reel_engine.py"),
+        "--flow-account",
+        flow_account,
+        "--manifest",
+        manifest_path,
+    ]
     if len(existing_clips) < 4:
         flow_cmd.append("--init-project")
-    run_step(flow_cmd, f"{run_id} | Stage 2 Flow ULTRA")
+    run_step(flow_cmd, f"{run_id} | Stage 2 Flow ({flow_account.upper()})")
+
+    # Stage 2.9: Gate 2.9 Dead-Air Auto-Trimmer + 48kHz Stereo Micro-SFX Studio (idempotent, backs up raw_untrimmed/)
+    run_step(
+        [PY_BIN, os.path.join(SKILL_SCRIPTS, "trim_and_sfx_studio.py"), "--run-dir", run_dir, "--language", "hi"],
+        f"{run_id} | Gate 2.9 Trim & SFX",
+    )
 
     # Stage 3: Gate 3 faster-whisper Speech QA + Clean Hinglish Envelope Alignment
     run_step(
-        [PY_BIN, os.path.join(SKILL_SCRIPTS, "whisper_sync_qa.py"), "--manifest", manifest_path],
+        [PY_BIN, os.path.join(SKILL_SCRIPTS, "whisper_sync_qa.py"), "--manifest", manifest_path, "--language", "hi"],
         f"{run_id} | Gate 3 Whisper Sync",
     )
 
     # Stage 4: Gate 4 Remotion Full 41s Master + Viral Cover Thumbnail + IG Grid Preview
     run_step([PY_BIN, RENDER_SCRIPT, "--manifest", manifest_path], f"{run_id} | Gate 4 Remotion Master")
 
-    # Stage 5: Approval-Queue Staging
+    # Stage 4.5: Gate 5 Pre-Publish Edit, Technical & Fact-Check QA (blocks staging/publishing on failure)
+    run_step(
+        [PY_BIN, os.path.join(SKILL_SCRIPTS, "verify_reel_edit_qa.py"), "--run-dir", run_dir],
+        f"{run_id} | Gate 5 Edit & Fact QA",
+    )
+
+    # Stage 5: Approval-Queue Staging (or configured publish_mode)
     run_step(
         [
             PY_BIN,
@@ -114,9 +153,9 @@ def process_single_reel(run_id: str, force: bool = False) -> None:
             "--manifest",
             manifest_path,
             "--mode",
-            "approval_queue",
+            publish_mode,
         ],
-        f"{run_id} | Stage 5 Staging",
+        f"{run_id} | Stage 5 Staging ({publish_mode})",
     )
 
     # Update ledger idempotently
@@ -133,22 +172,48 @@ def process_single_reel(run_id: str, force: bool = False) -> None:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Aegis Health AI Batch Reels Production Orchestrator (v3.0)")
-    parser.add_argument("run_ids", nargs="+", help="Run folder names under daily_runs/ (e.g. s01_03_mcp_usb_c ...)")
+    parser = argparse.ArgumentParser(description="Aegis Health AI Batch Reels Production Orchestrator (v3.4)")
+    parser.add_argument("run_ids", nargs="*", help="Run folder names under daily_runs/ (e.g. s01_03_mcp_usb_c ...)")
+    parser.add_argument("--only", nargs="+", default=[], help="Optional explicit run folder names under daily_runs/")
     parser.add_argument("--force", action="store_true", help="Re-render even if final MP4 already exists")
+    parser.add_argument("--regenerate-plates", action="store_true", help="Force regenerate studio plates via Google Flow Nano Banana 3 (0 credits)")
+    parser.add_argument(
+        "--flow-account",
+        "--flow-profile",
+        dest="flow_account",
+        choices=("pro", "ultra", "auto"),
+        default=os.environ.get("AEGIS_FLOW_ACCOUNT", "ultra"),
+        help="Google Flow account profile: 'ultra' (<your-google-account>, PRIMARY 10,050 cr, Watermark OFF) or 'pro' (<your-google-account> backup)",
+    )
+    parser.add_argument(
+        "--publish-mode",
+        choices=("approval_queue", "autopublish", "dry_run"),
+        default="approval_queue",
+        help="Stage 5 publishing mode (default: approval_queue)",
+    )
     args = parser.parse_args()
+
+    target_ids = list(args.only) if args.only else list(args.run_ids)
+    if not target_ids:
+        parser.error("Provide positional run_ids or --only <run_id ...>")
 
     completed = []
     failed = []
-    for rid in args.run_ids:
+    for rid in target_ids:
         try:
-            process_single_reel(rid, force=args.force)
+            process_single_reel(
+                rid,
+                force=args.force,
+                flow_account=args.flow_account,
+                publish_mode=args.publish_mode,
+                regenerate_plates=args.regenerate_plates,
+            )
             completed.append(rid)
         except Exception as exc:
             print(f"[ERROR] Failed {rid}: {exc}", file=sys.stderr, flush=True)
             failed.append((rid, str(exc)))
 
-    print(f"\n=== BATCH SUMMARY: Completed={len(completed)}/{len(args.run_ids)} | Failed={failed} ===", flush=True)
+    print(f"\n=== BATCH SUMMARY: Completed={len(completed)}/{len(target_ids)} | Failed={failed} ===", flush=True)
     return 0 if not failed else 1
 
 

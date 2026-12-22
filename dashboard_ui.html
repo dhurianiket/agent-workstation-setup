@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Antigravity Workstation v4.3 — Control Center</title>
+  <title>Antigravity Workstation v4.4 — Control Center</title>
   <style>
     :root {
       --bg: #0b0e14;
@@ -629,9 +629,9 @@
       <div>
         <div class="brand-title">
           Antigravity Workstation
-          <span class="version-tag mono">v4.3</span>
+          <span class="version-tag mono">v4.4</span>
         </div>
-        <div class="brand-sub">Cloud-First 5-Tier AI Gateway • Exa + Tavily + Serper Multi-Search • 55 Repos &amp; 78 Bundled Skills</div>
+        <div class="brand-sub">Cloud-First 5-Tier AI Gateway • Pooled Keep-Alive • Exa+Tavily+Serper • 55 Repos &amp; 79 Bundled Skills</div>
       </div>
     </div>
 
@@ -875,12 +875,15 @@
             <span class="card-title">Indexed Skills Browser</span>
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
               <span class="mono muted" id="skills-match-count" style="font-size:11.5px;">Loading...</span>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-check-updates" onclick="checkRepoUpdates()" title="Check all 55 curated repos for upstream updates">🔍 Check Repos</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-update-repos" onclick="updateAllRepos()" title="Update all 55 curated repos & rebuild compact index">⬆ Update 55 Repos</button>
               <button type="button" class="btn btn-ghost btn-sm" id="btn-sync-skills" onclick="syncLocalSkills()" title="Harvest ~/.gemini/config/skills into portable repo skills/ and rebuild index">🔄 Sync Local Skills</button>
             </div>
           </div>
+          <div id="repo-update-status" class="mono muted" style="font-size:11px;margin-bottom:6px;display:none;"></div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;" id="skill-source-filters">
             <button type="button" class="chip" id="filter-src-all" onclick="setSkillSourceFilter('all')" style="border-color:var(--accent);color:var(--accent);">All Skills</button>
-            <button type="button" class="chip" id="filter-src-bundled" onclick="setSkillSourceFilter('bundled')">Bundled (78)</button>
+            <button type="button" class="chip" id="filter-src-bundled" onclick="setSkillSourceFilter('bundled')">Bundled (79)</button>
             <button type="button" class="chip" id="filter-src-repo" onclick="setSkillSourceFilter('repo')">55-Repo Skills</button>
           </div>
           <input type="search" id="skill-search-input" placeholder="Search 800+ skills (e.g. aegis, exa, tavily, serper, explainer, sculta, 0security, freefall)..." style="margin-bottom:10px;" />
@@ -1771,6 +1774,48 @@
         el.style.color = active ? 'var(--accent)' : '';
       });
       loadSkillsIndex(document.getElementById('skill-search-input').value || '');
+    }
+
+    async function checkRepoUpdates() {
+      const btn = document.getElementById('btn-check-updates');
+      const box = document.getElementById('repo-update-status');
+      if (btn) { btn.disabled = true; btn.textContent = 'Checking...'; }
+      if (box) { box.style.display = 'block'; box.textContent = 'Checking 55 curated repositories via git ls-remote...'; }
+      try {
+        const r = await fetch('/v1/tools/updates');
+        const d = await r.json();
+        const msg = d.updates_available > 0
+          ? `${d.updates_available} repo update(s) available (${d.up_to_date}/${d.total} up-to-date). Click "Update 55 Repos".`
+          : `All ${d.up_to_date}/${d.total} repositories are up-to-date (${d.errors || 0} errors).`;
+        if (box) box.textContent = msg;
+        showToast(msg);
+      } catch (e) {
+        if (box) box.textContent = 'Check error: ' + e.message;
+        showToast('Check error: ' + e.message);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '🔍 Check Repos'; }
+      }
+    }
+
+    async function updateAllRepos() {
+      const btn = document.getElementById('btn-update-repos');
+      const box = document.getElementById('repo-update-status');
+      if (btn) { btn.disabled = true; btn.textContent = 'Updating...'; }
+      if (box) { box.style.display = 'block'; box.textContent = 'Updating all 55 curated repositories in parallel (this may take 20-45s)...'; }
+      try {
+        const r = await fetch('/v1/tools/update', { method: 'POST' });
+        const d = await r.json();
+        const msg = d.message || `Updated ${d.updated || 0}, recloned ${d.recloned || 0}, up-to-date ${d.up_to_date || 0}.`;
+        if (box) box.textContent = msg;
+        showToast(msg, 4200);
+        await fetchSnapshot(true);
+        await loadSkillsIndex(document.getElementById('skill-search-input').value || '');
+      } catch (e) {
+        if (box) box.textContent = 'Update error: ' + e.message;
+        showToast('Update error: ' + e.message);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '⬆ Update 55 Repos'; }
+      }
     }
 
     async function syncLocalSkills() {

@@ -578,11 +578,18 @@ def sanitize_skill_text_for_portability(text: str, is_python: bool = False) -> s
             )
             needs_shutil = True
 
-        out = re.sub(
-            r'PY_BIN\s*=\s*["\']/[^"\']+/python3?["\']',
-            'PY_BIN = os.environ.get("PYTHON_BIN") or (os.path.expanduser("~/.miniforge_ssd_link/bin/python3") if os.path.exists(os.path.expanduser("~/.miniforge_ssd_link/bin/python3")) else sys.executable)',
-            out,
-        )
+        if re.search(r'PY_BIN\s*=\s*["\']/[^"\']+/python3?["\']', out):
+            out = re.sub(
+                r'PY_BIN\s*=\s*["\']/[^"\']+/python3?["\']',
+                'PY_BIN = os.environ.get("PYTHON_BIN") or (os.path.expanduser("~/.miniforge_ssd_link/bin/python3") if os.path.exists(os.path.expanduser("~/.miniforge_ssd_link/bin/python3")) else sys.executable)',
+                out,
+            )
+            if not re.search(r'^\s*import sys\b', out, re.MULTILINE):
+                if re.search(r'^\s*import os\b', out, re.MULTILINE):
+                    out = re.sub(r'^(\s*import os\b[^\n]*\n)', r'\1import sys\n', out, count=1, flags=re.MULTILINE)
+                else:
+                    out = "import sys\n" + out
+
         out = re.sub(
             r'SKILL_SCRIPTS\s*=\s*["\']/[^"\']+/scripts["\']',
             'SKILL_SCRIPTS = os.path.dirname(os.path.abspath(__file__))',
@@ -591,6 +598,11 @@ def sanitize_skill_text_for_portability(text: str, is_python: bool = False) -> s
         out = re.sub(
             r'STUDIO_ROOT\s*=\s*["\']/Volumes/[^"\']+["\']',
             'STUDIO_ROOT = os.environ.get("AEGIS_REELS_STUDIO", os.path.abspath("./aegis-reels-studio"))',
+            out,
+        )
+        out = re.sub(
+            r'["\']/Volumes/[^"\']*aegishealthai-blog["\']',
+            'os.environ.get("AEGIS_BLOG_ROOT", os.path.abspath("./workers/aegishealthai-blog"))',
             out,
         )
         out = re.sub(
@@ -609,6 +621,18 @@ def sanitize_skill_text_for_portability(text: str, is_python: bool = False) -> s
             out,
         )
         out = re.sub(
+            r'["\']/Users/[^/]+/Documents/AI-Daily-Brief["\']',
+            'os.path.expanduser(os.environ.get("AI_DAILY_BRIEF_DIR", "~/Documents/AI-Daily-Brief"))',
+            out,
+        )
+        if re.search(r'["\']/Users/[^/]+/google-cloud-sdk/bin/gcloud["\']', out):
+            out = re.sub(
+                r'["\']/Users/[^/]+/google-cloud-sdk/bin/gcloud["\']',
+                '(shutil.which("gcloud") or os.path.expanduser("~/google-cloud-sdk/bin/gcloud"))',
+                out,
+            )
+            needs_shutil = True
+        out = re.sub(
             r'glob\.glob\(["\']/Users/[^/]+/Downloads/\*\.mp4["\']\)',
             'glob.glob(os.path.join(os.path.expanduser(os.environ.get("DOWNLOADS_DIR", "~/Downloads")), "*.mp4"))',
             out,
@@ -623,9 +647,9 @@ def sanitize_skill_text_for_portability(text: str, is_python: bool = False) -> s
             'EXPECTED_FLOW_EMAIL = os.environ.get("AEGIS_FLOW_EMAIL", os.environ.get("FLOW_ACCOUNT_EMAIL", ""))',
             out,
         )
-        out = re.sub(r'[A-Za-z0-9._%+-]+@gmail\.com', '<your-google-ultra-account>', out)
+        out = re.sub(r'[A-Za-z0-9._%+-]+@gmail\.com', '<your-google-account>', out)
         out = re.sub(r'/Users/[A-Za-z0-9._-]+/', '~/', out)
-        out = re.sub(r'/Volumes/[^/"\'\s`]+', '$STUDIO_VOLUME', out)
+        out = re.sub(r'/Volumes/[^/"\'\s`]+(?:\\ SSD|%20SSD|\s+SSD)?', '$STUDIO_VOLUME', out)
 
         if needs_shutil and not re.search(r'^\s*import shutil\b', out, re.MULTILINE):
             if re.search(r'^\s*import os\b', out, re.MULTILINE):
@@ -636,6 +660,7 @@ def sanitize_skill_text_for_portability(text: str, is_python: bool = False) -> s
 
     # Markdown / JSON / Shell portability cleanup
     out = re.sub(r'/Users/[^/\s`"]+/\.miniforge_ssd_link/bin/python3?', 'python3', out)
+    out = re.sub(r'/Applications/Hermes\\ Agent\.app/[^\s`"]+/python3?', 'python3', out)
     out = re.sub(r'/Users/[^/\s`"]+/\.gemini/config/skills/', '~/.gemini/config/plugins/antigravity-workstation/skills/', out)
     out = re.sub(r'/Users/[^/\s`"]+/\.agent-workstation/', '~/.agent-workstation/', out)
     out = re.sub(r'/Users/[^/\s`"]+/Downloads/', '~/Downloads/', out)
@@ -647,8 +672,9 @@ def sanitize_skill_text_for_portability(text: str, is_python: bool = False) -> s
     )
     out = re.sub(r'/Volumes/[^`\n)]+/script-X/', '$EPISODE_DIR/', out)
     out = re.sub(r'/Volumes/[^`\n)]+/male host pic\s*', '$HOST_REF_DIR', out)
+    out = re.sub(r'/Volumes/[^/\n`"\')]+(?:\\ SSD|%20SSD|\s+SSD)', '$STUDIO_VOLUME', out)
     out = re.sub(r'/Volumes/[^/\s`"\')]+', '$STUDIO_VOLUME', out)
-    out = re.sub(r'[A-Za-z0-9._%+-]+@gmail\.com', '<your-google-ultra-account>', out)
+    out = re.sub(r'[A-Za-z0-9._%+-]+@gmail\.com', '<your-google-account>', out)
     return out
 
 
@@ -755,7 +781,11 @@ def register_bundled_first_party_skills() -> int:
     ignore_fn = shutil.ignore_patterns("._*", "__pycache__", ".pytest_cache", ".DS_Store", "*.pyc", "*.pyo")
     ws_agents_skills = REPO_ROOT / ".agents" / "skills"
     ws_agents_skills.mkdir(parents=True, exist_ok=True)
-    ws_priority_skills = {"aegis-health-ai-reels-engine", "exa-tavily-serper-search"}
+    ws_priority_skills = {
+        "aegis-health-ai-reels-engine",
+        "aegis-blog-autopublisher",
+        "exa-tavily-serper-search",
+    }
     registered = 0
 
     for sdir in sorted(repo_skills_dir.iterdir()):
@@ -777,42 +807,183 @@ def register_bundled_first_party_skills() -> int:
     return registered
 
 
-def _fetch_or_clone_single_repo(name: str, url: str, target_path: Optional[Path] = None) -> Tuple[str, str, str]:
-    """Clones if missing; fetches latest updates from origin if already present."""
+def _fetch_or_clone_single_repo(
+    name: str,
+    url: str,
+    target_path: Optional[Path] = None,
+    apply_updates: bool = True,
+) -> Tuple[str, str, str]:
+    """
+    Clones missing repositories, repairs directories missing `.git` via atomic shallow re-clone,
+    fetches upstream HEAD, and (when apply_updates=True & working tree is clean) fast-forwards
+    to FETCH_HEAD via `git reset --hard FETCH_HEAD`.
+    """
     if target_path is None:
         target_path = TOOLS_DIR / name
 
     if not target_path.exists() or not any(target_path.iterdir()):
         return _clone_single_repo(name, url)
 
-    git_dir = target_path / ".git"
-    if not git_dir.exists():
-        return (name, "present", "already present (not a git repository)")
-
     env = os.environ.copy()
     env["GIT_TERMINAL_PROMPT"] = "0"
+
+    git_dir = target_path / ".git"
+    if not git_dir.exists():
+        tmp_dir = target_path.parent / f".{name}.reclone_tmp"
+        if tmp_dir.exists():
+            shutil.rmtree(tmp_dir, ignore_errors=True)
+        try:
+            res = subprocess.run(
+                [
+                    "git", "clone", "--depth", "1", "--single-branch",
+                    "--no-tags", "--filter=blob:none", url, str(tmp_dir)
+                ],
+                capture_output=True,
+                text=True,
+                timeout=120,
+                check=False,
+                env=env,
+            )
+            if res.returncode == 0 and (tmp_dir / ".git").exists():
+                new_sha = subprocess.run(
+                    ["git", "-C", str(tmp_dir), "rev-parse", "--short", "HEAD"],
+                    capture_output=True, text=True, timeout=5, check=False, env=env
+                ).stdout.strip() or "ok"
+                shutil.rmtree(target_path, ignore_errors=True)
+                tmp_dir.rename(target_path)
+                return (name, "recloned", new_sha)
+            err = (res.stderr or res.stdout or f"exit {res.returncode}").strip()[:80]
+            shutil.rmtree(tmp_dir, ignore_errors=True)
+            return (name, "reclone_failed", err)
+        except Exception as exc:
+            shutil.rmtree(tmp_dir, ignore_errors=True)
+            return (name, "reclone_error", str(exc)[:80])
+
     try:
+        old_sha = subprocess.run(
+            ["git", "-C", str(target_path), "rev-parse", "--short", "HEAD"],
+            capture_output=True, text=True, timeout=5, check=False, env=env
+        ).stdout.strip()
+
         res = subprocess.run(
             ["git", "-C", str(target_path), "fetch", "--depth=1", "origin"],
             capture_output=True,
             text=True,
-            timeout=15,
+            timeout=25,
             check=False,
             env=env,
         )
-        if res.returncode == 0:
-            return (name, "fetched", "fetched latest updates from origin")
-        else:
+        if res.returncode != 0:
             err = (res.stderr or res.stdout or f"exit {res.returncode}").strip()[:80]
             return (name, "fetch_failed", err)
+
+        new_sha = subprocess.run(
+            ["git", "-C", str(target_path), "rev-parse", "--short", "FETCH_HEAD"],
+            capture_output=True, text=True, timeout=5, check=False, env=env
+        ).stdout.strip()
+
+        if old_sha and new_sha and old_sha == new_sha:
+            return (name, "up_to_date", old_sha)
+
+        if not apply_updates:
+            return (name, "fetched", f"{old_sha} -> {new_sha}")
+
+        dirty_mods = subprocess.run(
+            ["git", "-C", str(target_path), "-c", "core.fileMode=false", "diff", "--diff-filter=M", "--name-only"],
+            capture_output=True, text=True, timeout=10, check=False, env=env
+        ).stdout.strip()
+        if dirty_mods:
+            return (name, "skipped_dirty", f"local edits; remote={new_sha}")
+
+        # Normalize exFAT fileMode noise & flattened symlink directories so upstream fast-forward succeeds
+        subprocess.run(
+            ["git", "-C", str(target_path), "config", "core.fileMode", "false"],
+            capture_output=True, text=True, timeout=5, check=False, env=env
+        )
+        deleted_modes = subprocess.run(
+            ["git", "-C", str(target_path), "-c", "core.fileMode=false", "diff", "--summary"],
+            capture_output=True, text=True, timeout=10, check=False, env=env
+        ).stdout.splitlines()
+        for line in deleted_modes:
+            if line.strip().startswith("delete mode 120000 "):
+                rel_sym = line.strip().split("delete mode 120000 ", 1)[1].strip()
+                sym_path = target_path / rel_sym
+                if sym_path.is_dir() and not sym_path.is_symlink():
+                    shutil.rmtree(sym_path, ignore_errors=True)
+
+        rst = subprocess.run(
+            ["git", "-C", str(target_path), "reset", "--hard", "FETCH_HEAD"],
+            capture_output=True, text=True, timeout=20, check=False, env=env
+        )
+        if rst.returncode == 0:
+            return (name, "updated", f"{old_sha} -> {new_sha}")
+        err = (rst.stderr or rst.stdout or f"exit {rst.returncode}").strip()[:80]
+        return (name, "reset_failed", err)
     except Exception as exc:
         return (name, "fetch_error", str(exc)[:80])
 
 
-def fetch_all_repositories(repo_names: Optional[List[str]] = None, parallel_workers: int = 6) -> None:
+def check_updates_all_repositories(parallel_workers: int = 10) -> Dict[str, Any]:
+    """Fast parallel upstream check via `git ls-remote origin HEAD` (~3-5s for all 55 repos)."""
+    env = os.environ.copy()
+    env["GIT_TERMINAL_PROMPT"] = "0"
+
+    def _probe(name: str, url: str) -> Dict[str, str]:
+        d = TOOLS_DIR / name
+        if not d.exists() or not any(d.iterdir()):
+            return {"name": name, "status": "missing", "local_sha": "", "remote_sha": "", "local_date": ""}
+        if not (d / ".git").exists():
+            return {"name": name, "status": "missing_git", "local_sha": "", "remote_sha": "", "local_date": ""}
+        try:
+            local_sha = subprocess.run(
+                ["git", "-C", str(d), "rev-parse", "HEAD"],
+                capture_output=True, text=True, timeout=5, check=False, env=env
+            ).stdout.strip()
+            local_date = subprocess.run(
+                ["git", "-C", str(d), "log", "-1", "--format=%cs"],
+                capture_output=True, text=True, timeout=5, check=False, env=env
+            ).stdout.strip()
+            ls_r = subprocess.run(
+                ["git", "-C", str(d), "ls-remote", "origin", "HEAD"],
+                capture_output=True, text=True, timeout=12, check=False, env=env
+            )
+            remote_sha = ls_r.stdout.strip().split()[0] if (ls_r.returncode == 0 and ls_r.stdout.strip()) else ""
+            if not remote_sha:
+                return {"name": name, "status": "error", "local_sha": local_sha[:7], "remote_sha": "", "local_date": local_date}
+            status = "update_available" if remote_sha != local_sha else "up_to_date"
+            return {"name": name, "status": status, "local_sha": local_sha[:7], "remote_sha": remote_sha[:7], "local_date": local_date}
+        except Exception:
+            return {"name": name, "status": "error", "local_sha": "", "remote_sha": "", "local_date": ""}
+
+    rows: List[Dict[str, str]] = []
+    with ThreadPoolExecutor(max_workers=parallel_workers) as pool:
+        futs = [pool.submit(_probe, n, u) for n, u in CURATED_REPOS]
+        for fut in as_completed(futs):
+            rows.append(fut.result())
+    rows.sort(key=lambda r: r["name"].lower())
+
+    outdated = [r for r in rows if r["status"] in ("update_available", "missing_git", "missing")]
+    up_to_date = sum(1 for r in rows if r["status"] == "up_to_date")
+    errors = sum(1 for r in rows if r["status"] == "error")
+    return {
+        "total": len(rows),
+        "updates_available": len(outdated),
+        "up_to_date": up_to_date,
+        "errors": errors,
+        "outdated_repos": outdated,
+        "repos": rows,
+    }
+
+
+def fetch_all_repositories(
+    repo_names: Optional[List[str]] = None,
+    parallel_workers: int = 6,
+    apply_updates: bool = True,
+) -> Dict[str, Any]:
     """
-    Automatically fetches latest updates for all 47 curated repositories (cloning any missing ones)
-    plus personal ecosystem repositories in parallel. If repo_names is specified, only fetches those.
+    Fetches, repairs missing `.git` dirs, and fast-forwards all curated repositories (cloning any
+    missing ones) plus optional WORKSTATION_EXTRA_REPOS in parallel, then re-registers skills and
+    rebuilds the compact skill router index.
     """
     all_targets = [(name, url, TOOLS_DIR / name) for name, url in CURATED_REPOS]
     for name, url, p in _load_extra_repos_from_env():
@@ -824,34 +995,71 @@ def fetch_all_repositories(repo_names: Optional[List[str]] = None, parallel_work
         all_targets = [t for t in all_targets if t[0].lower() in filter_set]
 
     print("=" * 68, flush=True)
-    print(f"  [TOOLS MANAGER] Fetching & Updating {len(all_targets)} Repositories (Parallel)", flush=True)
+    print(f"  [TOOLS MANAGER] Updating {len(all_targets)} Repositories (Parallel, apply={apply_updates})", flush=True)
     print("=" * 68, flush=True)
 
+    updated = 0
+    recloned = 0
     cloned = 0
-    fetched = 0
+    up_to_date = 0
     errors = 0
+    details: List[Dict[str, str]] = []
 
     with ThreadPoolExecutor(max_workers=parallel_workers) as pool:
-        futures = {pool.submit(_fetch_or_clone_single_repo, n, u, p): n for n, u, p in all_targets}
+        futures = {
+            pool.submit(_fetch_or_clone_single_repo, n, u, p, apply_updates): n
+            for n, u, p in all_targets
+        }
         for fut in as_completed(futures):
             name, status, detail = fut.result()
-            if status in ("cloned", "present"):
+            details.append({"name": name, "status": status, "detail": detail})
+            if status == "updated":
+                updated += 1
+                print(f"  [UPDATED]   {name:<30} -> {detail}", flush=True)
+            elif status == "recloned":
+                recloned += 1
+                print(f"  [RECLONED]  {name:<30} -> {detail}", flush=True)
+            elif status == "cloned":
                 cloned += 1
-                print(f"  [CLONED]  {name:<28} -> {detail}", flush=True)
-            elif status == "fetched":
-                fetched += 1
-                print(f"  [FETCHED] {name:<28} -> {detail}", flush=True)
+                print(f"  [CLONED]    {name:<30} -> {detail}", flush=True)
+            elif status in ("up_to_date", "fetched", "present"):
+                up_to_date += 1
+                print(f"  [OK]        {name:<30} -> {status} ({detail})", flush=True)
             else:
                 errors += 1
-                print(f"  [NOTE]    {name:<28} -> {detail}", flush=True)
+                print(f"  [NOTE]      {name:<30} -> {status}: {detail}", flush=True)
 
     print("-" * 68, flush=True)
-    print(f"Summary: {fetched} fetched, {cloned} present/cloned, {errors} failed/noted across {len(all_targets)} repositories.", flush=True)
+    print(
+        f"Summary: {updated} updated, {recloned} recloned, {cloned} cloned, "
+        f"{up_to_date} up-to-date, {errors} failed/noted across {len(all_targets)} repos.",
+        flush=True,
+    )
     print("-" * 68, flush=True)
 
     register_all_32_repo_skills()
     register_curated_subskills()
     register_bundled_first_party_skills()
+    indexed_count = 0
+    try:
+        if str(TOOLS_DIR) not in sys.path:
+            sys.path.insert(0, str(TOOLS_DIR))
+        import skill_router
+        indexed_count = len(skill_router.build_or_load_skill_index(force_rebuild=True))
+        print(f"  [OK] Rebuilt compact workstation skill index: {indexed_count} indexed skills.")
+    except Exception as exc:
+        print(f"  [WARN] Could not rebuild skill index: {exc}")
+
+    return {
+        "total": len(all_targets),
+        "updated": updated,
+        "recloned": recloned,
+        "cloned": cloned,
+        "up_to_date": up_to_date,
+        "errors": errors,
+        "indexed_skills": indexed_count,
+        "details": sorted(details, key=lambda d: d["name"].lower()),
+    }
 
 
 def clone_missing_tools() -> None:
@@ -945,9 +1153,18 @@ if __name__ == "__main__":
             print(f"  [OK] Rebuilt workstation skill index: {len(idx)} total indexed skills.")
         except Exception as exc:
             print(f"  [WARN] Could not rebuild skill index: {exc}")
-    elif action in ("fetch", "auto-fetch", "pull"):
+    elif action in ("check-updates", "outdated"):
+        summary = check_updates_all_repositories()
+        print(json.dumps({
+            "total": summary["total"],
+            "updates_available": summary["updates_available"],
+            "up_to_date": summary["up_to_date"],
+            "errors": summary["errors"],
+            "outdated_repos": summary["outdated_repos"],
+        }, indent=2))
+    elif action in ("fetch", "auto-fetch", "pull", "update", "upgrade"):
         repo_filter = sys.argv[2:] if len(sys.argv) > 2 else None
-        fetch_all_repositories(repo_names=repo_filter)
+        fetch_all_repositories(repo_names=repo_filter, apply_updates=True)
         audit_tools()
     else:
         clone_missing_tools()
