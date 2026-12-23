@@ -11,10 +11,10 @@ Exposes 16 native tools & skill:// resources for Cursor, Windsurf, Claude Code, 
   - workstation_scan_secrets: GitGuardian (ggshield) zero-leakage secret audit.
   - workstation_security_audit: CVE-2026-70094 / Node / zotero-mcp / skill exfil audit & safe hardening.
   - workstation_sync_graph / workstation_query_graph: Graphify AST knowledge graph tools.
-  - workstation_list_tools: Inspection and status of all 62 curated repos & 79 bundled skills.
+  - workstation_list_tools: Inspection and status of all 62 curated repos & 82 bundled skills.
   - workstation_update_repos: Parallel check/update of all 62 curated GitHub repos.
   - workstation_complete: Live inference through the Unified AI Gateway (NVIDIA/Gemini/OpenRouter/Bedrock/Ollama).
-  - workstation_auto_route_skills: Natural language tool & runbook routing (62 repos + 79 bundled skills).
+  - workstation_auto_route_skills: Natural language tool & runbook routing (62 repos + 82 bundled skills).
   - workstation_read_skill: Read any bundled or repo SKILL.md runbook directly.
   - workstation_sync_local_skills: Harvest & sanitize local skills into portable repo skills/.
   - workstation_web_search: Parallel Exa + Tavily + Serper consensus web/news search.
@@ -341,7 +341,7 @@ def _resolve_skill_file(skill_name: str) -> Optional[Path]:
 async def workstation_auto_route_skills(prompt: str) -> str:
     """
     Automatically match any natural-language user prompt (from any project on the laptop)
-    against the 62 installed repositories, 79 bundled first-party skills, and 850+ indexed
+    against the 62 installed repositories, 82 bundled first-party skills, and 870+ indexed
     SKILL.md files without needing to know the repository or skill names.
     """
     router_py = TOOLS_DIR / "skill_router.py"

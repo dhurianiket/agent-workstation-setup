@@ -1,6 +1,11 @@
 #!/usr/bin/env python3
 """
-Aegis Health AI — Meta TRIBE v2 In-Silico Cortical Neuro-Engagement Scorer (v1.0)
+Aegis Health AI — Meta TRIBE v2 In-Silico Cortical Neuro-Engagement Scorer (v2.0)
+
+427-Reel Creator Corpus Calibrated (22 Dec 2026: 423 creator + 4 Aegis benchmarks;
+175/175 stratified A100 TRIBE v2 scans, 0 failures; 427/427 Whisper transcripts).
+Embeds empirical CREATOR_CORPUS_BENCHMARKS (P50/P75/P90) and `benchmark_vs_creators()`
+auto-grading inside `ingest-results` plus standalone `benchmark-report` CLI.
 
 Bridges local Aegis 9:16 Reels Studio runs (`aegis-reels-studio/daily_runs/<run_id>`)
 with Google Colab GPU execution of Meta FAIR's TRIBE v2 trimodal brain-predictive
@@ -53,6 +58,126 @@ HCP_NETWORK_ROIS: Dict[str, List[str]] = {
     "narrative_dmn": ["9m", "10r", "10v", "d23ab", "v23ab", "31pv", "31pd", "7m", "POS2", "PGs"],
     "executive_load": ["9-46d", "46", "a9-46v", "p9-46v", "IFSp", "PFm", "IP1", "IP2"],
 }
+
+# Verified empirical percentiles from 423 creator reels (TRIBE v2 n=171; editing/audio n=423; speech n=420)
+# Source: state/tribe_v2_creator_corpus_2026-12-22.json
+CREATOR_CORPUS_BENCHMARKS: Dict[str, Dict[str, float]] = {
+    "composite_neuro_score": {"P50": 66.5, "P75": 92.75, "P90": 100.0},
+    "hook_3s_arrest_score": {"P50": 89.2, "P75": 100.0, "P90": 100.0},
+    "hook_arrest_score": {"P50": 100.0, "P75": 100.0, "P90": 100.0},
+    "cta_encoding_score": {"P50": 82.3, "P75": 100.0, "P90": 100.0},
+    "mid_reel_retention_delta": {"P50": -0.0021, "P75": 0.0972, "P90": 0.1704},
+    "cognitive_overload_index": {"P50": -0.0287, "P75": 0.0169, "P90": 0.0525},  # lower is cleaner
+    "net_visual_motion": {"P50": 0.0677, "P75": 0.1162, "P90": 0.1785},
+    "net_auditory_prosody": {"P50": 0.1437, "P75": 0.1821, "P90": 0.2113},
+    "net_language_semantic": {"P50": 0.0723, "P75": 0.1103, "P90": 0.1497},
+    "net_attention_salience": {"P50": 0.0851, "P75": 0.1136, "P90": 0.1602},
+    "net_narrative_dmn": {"P50": -0.0155, "P75": 0.0174, "P90": 0.0444},
+    "net_executive_load": {"P50": 0.0531, "P75": 0.0733, "P90": 0.1003},
+    "cuts_per_10s": {"P50": 2.57, "P75": 4.02, "P90": 5.206},
+    "cuts_first_6s": {"P50": 1.0, "P75": 2.0, "P90": 4.0},
+    "words_per_sec": {"P25": 2.8043, "P50": 3.382, "P75": 3.712, "P90": 3.9626},
+    "first_word_sec": {"P50": 0.0, "P75": 0.0, "P90": 0.0},
+}
+
+
+def benchmark_vs_creators(entry: Dict[str, Any]) -> Dict[str, Any]:
+    """
+    Grade a scored Aegis reel against the verified 423-reel creator corpus benchmarks.
+    Returns percentile tier, per-metric comparisons, diagnostic flags, and concrete fixes.
+    """
+    wn = entry.get("whole_reel_networks") or {}
+    rk = entry.get("raw_kpis") or {}
+
+    comp = entry.get("composite_neuro_score")
+    h3 = entry.get("hook_3s_arrest_score")
+    cta = entry.get("cta_encoding_score")
+    vis = wn.get("visual_motion", entry.get("net_visual_motion"))
+    aud = wn.get("auditory_prosody", entry.get("net_auditory_prosody"))
+    lang = wn.get("language_semantic", entry.get("net_language_semantic"))
+    attn = wn.get("attention_salience", entry.get("net_attention_salience"))
+    dmn = wn.get("narrative_dmn", entry.get("net_narrative_dmn"))
+    ovl = rk.get("cognitive_overload_index", entry.get("cognitive_overload_index"))
+    wps = entry.get("words_per_sec")
+    cuts10 = entry.get("cuts_per_10s")
+
+    def _tier(val: Optional[float], key: str, lower_better: bool = False) -> str:
+        if val is None or key not in CREATOR_CORPUS_BENCHMARKS:
+            return "N/A"
+        b = CREATOR_CORPUS_BENCHMARKS[key]
+        if lower_better:
+            if val <= b["P50"]:
+                return "ABOVE_P50_CLEAN"
+            if val <= b["P75"]:
+                return "P50_TO_P75"
+            return "HIGH_OVERLOAD"
+        if val >= b["P90"]:
+            return ">=P90"
+        if val >= b["P75"]:
+            return "P75-P89"
+        if val >= b["P50"]:
+            return "P50-P74"
+        return "<P50"
+
+    flags: List[str] = []
+    fixes: List[str] = []
+    if vis is not None and float(vis) < CREATOR_CORPUS_BENCHMARKS["net_visual_motion"]["P50"]:
+        flags.append("VISUAL_MOTION_BELOW_P50")
+        fixes.append(
+            f"visual_motion={float(vis):.4f} < Creator P50 ({CREATOR_CORPUS_BENCHMARKS['net_visual_motion']['P50']}): "
+            "add scene/state changes every 2.0-3.5s, continuous AnimatedCursor travel, and >=2 visual changes in 0-6s."
+        )
+    if dmn is not None and float(dmn) < 0.0:
+        flags.append("DMN_NEGATIVE")
+        fixes.append(
+            f"narrative_dmn={float(dmn):.4f} < 0.0 (2nd strongest outlier predictor, r=+0.151): "
+            "anchor all acts around one relatable Indian user/family story thread."
+        )
+    if h3 is not None and float(h3) < CREATOR_CORPUS_BENCHMARKS["hook_3s_arrest_score"]["P50"]:
+        flags.append("HOOK3S_BELOW_P50")
+        fixes.append(
+            f"hook_3s_arrest_score={float(h3):.1f} < Creator P50 ({CREATOR_CORPUS_BENCHMARKS['hook_3s_arrest_score']['P50']}): "
+            "lead with question/number_or_cost/contrast/news hook + instant 0.00s onset + motion burst in 0-3s."
+        )
+    if ovl is not None and float(ovl) > 0.02:
+        flags.append("OVERLOAD_HIGH")
+        fixes.append(
+            f"cognitive_overload_index={float(ovl):.4f} > 0.02: simplify technical jargon and split dense numbers across beats."
+        )
+    if wps is not None and float(wps) > 0 and float(wps) < CREATOR_CORPUS_BENCHMARKS["words_per_sec"]["P25"]:
+        flags.append("WPS_BELOW_P25")
+        fixes.append(
+            f"words_per_sec={float(wps):.2f} < Creator P25 ({CREATOR_CORPUS_BENCHMARKS['words_per_sec']['P25']:.2f}): "
+            "tighten Devanagari phrasing and dead air toward 2.9-3.6 WPS."
+        )
+    if cuts10 is not None and float(cuts10) < CREATOR_CORPUS_BENCHMARKS["cuts_per_10s"]["P50"]:
+        flags.append("CUTS_BELOW_P50")
+        fixes.append(
+            f"cuts_per_10s={float(cuts10):.2f} < Creator P50 ({CREATOR_CORPUS_BENCHMARKS['cuts_per_10s']['P50']}): "
+            "increase hard cuts / full UI view flips toward 2.6-5.0/10s."
+        )
+
+    return {
+        "schema_version": "2.0.0",
+        "benchmark_corpus": "423_creator_reels_tribe_v2_2026-12-22",
+        "composite_tier": _tier(comp, "composite_neuro_score"),
+        "metric_tiers": {
+            "composite_neuro_score": _tier(comp, "composite_neuro_score"),
+            "hook_3s_arrest_score": _tier(h3, "hook_3s_arrest_score"),
+            "cta_encoding_score": _tier(cta, "cta_encoding_score"),
+            "net_visual_motion": _tier(vis, "net_visual_motion"),
+            "net_auditory_prosody": _tier(aud, "net_auditory_prosody"),
+            "net_language_semantic": _tier(lang, "net_language_semantic"),
+            "net_attention_salience": _tier(attn, "net_attention_salience"),
+            "net_narrative_dmn": _tier(dmn, "net_narrative_dmn"),
+            "cognitive_overload_index": _tier(ovl, "cognitive_overload_index", lower_better=True),
+            "words_per_sec": _tier(wps, "words_per_sec") if (wps and float(wps) > 0) else "N/A",
+            "cuts_per_10s": _tier(cuts10, "cuts_per_10s"),
+        },
+        "flags": flags,
+        "recommended_fixes": fixes,
+        "passed_creator_p50_gate": ("VISUAL_MOTION_BELOW_P50" not in flags and "OVERLOAD_HIGH" not in flags),
+    }
 
 
 def _resolve_ffmpeg() -> str:
@@ -404,17 +529,18 @@ def ingest_results(
             print(f"[WARN] Skipping missing run_dir: {rdir}")
             continue
         per_run = {
-            "schema_version": "1.0.0",
+            "schema_version": "2.0.0",
             "model": payload.get("model", "facebook/tribev2"),
             "paper": payload.get("paper", "arXiv:2605.04326"),
             "text_encoder_override": payload.get("text_encoder_override", "unsloth/Llama-3.2-3B"),
-            "gpu": payload.get("gpu", "NVIDIA A100-SXM4-40GB"),
+            "gpu": payload.get("gpu", "NVIDIA A100-SXM4-80GB"),
             "license_notice": payload.get(
                 "license_notice",
                 "Meta TRIBE v2 (CC-BY-NC-4.0) — offline non-commercial R&D editorial neuroscience diagnostic only.",
             ),
             "ingested_at_utc": dt.datetime.now(dt.timezone.utc).isoformat(),
             **entry,
+            "creator_corpus_grade": benchmark_vs_creators(entry),
         }
         out_file = rdir / "tribe_neuro_report.json"
         out_file.write_text(json.dumps(per_run, indent=2, ensure_ascii=False), encoding="utf-8")
@@ -458,6 +584,10 @@ def main(argv: Optional[List[str]] = None) -> int:
     p_ing.add_argument("--ab-json", default=None, help="Optional path to site_neuro_ab_results.json")
     p_ing.add_argument("--date", default=None, help="YYYY-MM-DD tag for state archive file")
 
+    p_bm = sub.add_parser("benchmark-report", help="Grade an existing TRIBE v2 report or corpus entry locally (0 GPU cost)")
+    p_bm.add_argument("--report", required=True, help="Path to tribe_neuro_report.json or tribe_corpus_results.json")
+    p_bm.add_argument("--video-id", default=None, help="Optional video_id/run_id key when reading a multi-video JSON")
+
     args = parser.parse_args(argv)
     if args.cmd == "prepare-bundle":
         prepare_bundle(args.run_ids, pathlib.Path(args.out_dir))
@@ -471,6 +601,21 @@ def main(argv: Optional[List[str]] = None) -> int:
             pathlib.Path(args.ab_json) if args.ab_json else None,
             args.date,
         )
+    elif args.cmd == "benchmark-report":
+        raw = json.loads(pathlib.Path(args.report).read_text(encoding="utf-8"))
+        if args.video_id:
+            vmap = raw.get("videos") or raw.get("reels") or {}
+            if args.video_id not in vmap:
+                raise KeyError(f"video_id '{args.video_id}' not found in {args.report}")
+            entry = vmap[args.video_id]
+        elif "videos" in raw and isinstance(raw["videos"], dict):
+            out = {k: benchmark_vs_creators(v) for k, v in raw["videos"].items() if str(k).startswith("aegis__")}
+            print(json.dumps(out, indent=2, ensure_ascii=False))
+            return 0
+        else:
+            entry = raw
+        grade = benchmark_vs_creators(entry)
+        print(json.dumps({"video_id": entry.get("video_id") or entry.get("run_id"), **grade}, indent=2, ensure_ascii=False))
     return 0
 
 

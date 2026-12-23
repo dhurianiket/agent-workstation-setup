@@ -64,10 +64,10 @@ When orchestrating multi-step workflows or autonomous browser/desktop actions, l
 
 ---
 
-## 5. Master Curated Tools & Bundled Skills Index (62 Repos + 79 Bundled Skills = 860+ Runbooks)
+## 5. Master Curated Tools & Bundled Skills Index (62 Repos + 82 Bundled Skills = 870+ Runbooks)
 
-All **62 curated repositories** in `tools/` and **79 portable bundled skills** in `skills/` are automatically synced, updated (`manage_tools.py update`), registered across Antigravity + Hermes Agent/Desktop + Claude + Codex (zero-duplication mode), and indexed by `python3 tools/setup_wizard.py` and `python3 tools/manage_tools.py`:
-* **Workspace-Priority & Custom Bundled Skills (`skills/` & `.agents/skills/`)**: `aegis-health-ai-reels-engine` (`v6.4`, 20 files), `aegis-blog-autopublisher` (`v2.0`, 3 files), `exa-tavily-serper-search` (`v4.4`), `cinematic-marathi-podcast-production` (`v6.2`), `build-with-exa` (`v0.3.0`), `tavily-search`, `tavily-research`, `tavily-monitor`, `cpp-presentation-generator`, 6 Indian Legal/Forensics skills (`indian-*`), `prp-context-engineering`, `vibe-workflow-5-stage`, `android-cli`, plus 61 core SDLC/UI/security skills.
+All **62 curated repositories** in `tools/` and **82 portable bundled skills** in `skills/` are automatically synced, updated (`manage_tools.py update`), registered across Antigravity + Hermes Agent/Desktop + Claude + Codex (zero-duplication mode), and indexed by `python3 tools/setup_wizard.py` and `python3 tools/manage_tools.py`:
+* **Workspace-Priority & Custom Bundled Skills (`skills/` & `.agents/skills/`)**: `aegis-health-ai-reels-engine` (`v8.6`, 21 files), `aegis-motion-3d-director` (`v8.6`), `aegis-script-writer` (`v3.6`), `find-skills` (`vercel-labs/skills`, MIT), `aegis-blog-autopublisher` (`v2.0`, 3 files), `exa-tavily-serper-search` (`v4.4`), `cinematic-marathi-podcast-production` (`v6.2`), `build-with-exa` (`v0.3.0`), `tavily-search`, `tavily-research`, `tavily-monitor`, `cpp-presentation-generator`, 6 Indian Legal/Forensics skills (`indian-*`), `prp-context-engineering`, `vibe-workflow-5-stage`, `android-cli`, plus 61 core SDLC/UI/security skills.
 * **Dec 17–22 2026 Breakout Tools (`tools/`)**: `deskdive`, `bob`, `opentv`, `chicane`, `blender-anything`, `sleepytoken`, `spannercg`.
 * **Dec 15–16 2026 Breakout Tools (`tools/`)**: `freefall`, `0security`, `explainer-video`, `sculta`, `zword`, `awesome-free-ai-apis`, `fastsh`, `pixelcore`.
 * **Harnesses & Spec Workflows (`tools/`)**: `9router`, `ruflo`, `openclaude`, `jcode`, `agent-reach`, `agentmemory`, `hindsight`, `OpenDots`, `radiant`, `agent-skills`, `anthropic-skills`, `elephant-goldfish-model`, `context7`, `ai-engineering-from-scratch`, `TradingAgents`.

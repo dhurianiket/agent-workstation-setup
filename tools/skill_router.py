@@ -30,7 +30,7 @@ _MEM_INDEX_CACHE: Dict[str, Any] = {"mtime": 0.0, "repo_count": 0, "entries": No
 DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
     {
         "domain": "Workstation Orchestration, Performance, Gateway & Model Routing",
-        "repos": ["agent-orchestrator", "workstation-auto-router", "9router"],
+        "repos": ["agent-orchestrator", "workstation-auto-router", "find-skills", "9router"],
         "keywords": [
             "banner", "auto-router", "auto router", "skill router", "auto skill", "auto model",
             "auto ai model", "ai model", "model routing", "model tier", "telemetry", "pre_invocation",
@@ -38,11 +38,13 @@ DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
             "smart model", "model selection", "routing status", "gateway routing", "5-tier",
             "fastmcp", "nemotron", "argon", "carbon", "gemini-4-argon", "gemini-4-carbon",
             "gemini-3.8-flash", "manage_tools", "setup_wizard", "ollama", "antigravity",
-            "laptop_api_server", "dashboard", "gateway", "disable ollama", "slowing", "ram usage"
+            "laptop_api_server", "dashboard", "gateway", "disable ollama", "slowing", "ram usage",
+            "find-skills", "find skills", "find a skill", "skills.sh", "npx skills", "install skill", "discover skill"
         ],
         "priority_files": [
             "workstation-auto-router/SKILL.md",
             "agent-orchestrator/SKILL.md",
+            "../skills/find-skills/SKILL.md",
             "9router/skills/9router/SKILL.md"
         ]
     },
@@ -376,15 +378,19 @@ DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
     },
     {
         "domain": "Aegis Health AI 9:16 Reels & Short-Form Video Production",
-        "repos": ["aegis-health-ai-reels-engine", "opentv", "explainer-video", "exa-tavily-serper-search", "remotion-skills", "build-with-exa", "tavily-search"],
+        "repos": ["aegis-health-ai-reels-engine", "aegis-motion-3d-director", "aegis-script-writer", "opentv", "explainer-video", "exa-tavily-serper-search", "remotion-skills", "build-with-exa", "tavily-search"],
         "keywords": [
             "aegis", "aegis health", "health reel", "health reels", "hinglish", "9:16",
             "vertical reel", "instagram reel", "youtube shorts", "short-form", "reels engine",
             "medical reel", "ayurveda reel", "health fact", "reel script",
-            "opentv", "short drama", "motion comic", "hook rewriter", "shot designer"
+            "opentv", "short drama", "motion comic", "hook rewriter", "shot designer",
+            "aegis-motion-3d-director", "aegis-script-writer", "beat sync", "beat_sync_director",
+            "tribe v2", "motion 3d director", "3-hook", "hinglish hook", "hybrid 3d reel"
         ],
         "priority_files": [
             "../skills/aegis-health-ai-reels-engine/SKILL.md",
+            "../skills/aegis-motion-3d-director/SKILL.md",
+            "../skills/aegis-script-writer/SKILL.md",
             "opentv/skills/opentv-director/SKILL.md",
             "opentv/skills/short-drama-hook-rewriter/SKILL.md",
             "../skills/exa-tavily-serper-search/SKILL.md",

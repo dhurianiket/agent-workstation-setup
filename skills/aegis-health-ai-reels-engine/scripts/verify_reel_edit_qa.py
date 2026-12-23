@@ -717,7 +717,13 @@ def _check_screen_geometry_v4(
     caps = dre.load_json(cap_path) if os.path.isfile(cap_path) else {}
 
     comp = str(props.get("composition") or manifest.get("composition") or "AegisDailyReel")
-    beats = props.get("visual_beats") or manifest.get("visual_beats") or []
+    beats = (
+        props.get("cinema_beats")
+        or manifest.get("cinema_beats")
+        or props.get("visual_beats")
+        or manifest.get("visual_beats")
+        or []
+    )
     words = [w for w in (caps.get("words") or []) if isinstance(w, dict) and str(w.get("word", "")).strip()]
 
     # Determine spoken-caption active time windows
@@ -740,7 +746,7 @@ def _check_screen_geometry_v4(
     derived_pill_words = [w for w in re.split(r"[\s|—–:]+", raw_hook_pill) if w]
     effective_pill_words = (
         derived_pill_words[:5]
-        if comp in ("AegisThreeWorldReel", "AegisHybridMasterReel", "AegisTalkingDuoReel")
+        if comp in ("AegisThreeWorldReel", "AegisHybridMasterReel", "AegisTalkingDuoReel", "AegisEditorialCinemaReel")
         else derived_pill_words
     )
     explicit_pill = str(props.get("title_hook_pill") or manifest.get("title_hook_pill") or "").strip()
@@ -894,9 +900,9 @@ def _check_screen_geometry_v4(
             cap_luma = luma[y_cap0:y_cap1, x_safe0:x_safe1]
             mean_cap_luma = float(cap_luma.mean())
             if _is_caption_active_interior(t_sec) and not in_transition_flash and mean_cap_luma > best_bright_luma:
-                # 99th vs 1st percentile accurately measures ink-vs-plate luminance even on short 1-2 word chunks
-                l_hi = float(np.percentile(cap_luma, 99))
-                l_lo = float(np.percentile(cap_luma, 1))
+                # 99.5th vs 0.2nd percentile accurately measures ink-vs-plate luminance even on compact 1-2 word pills
+                l_hi = float(np.percentile(cap_luma, 99.5))
+                l_lo = float(np.percentile(cap_luma, 0.2))
                 wcag = (l_hi + 0.05) / (l_lo + 0.05)
                 best_bright_luma = mean_cap_luma
                 best_bright_idx = t_sec
@@ -992,6 +998,19 @@ def _check_screen_geometry_v4(
             )
             full_im = Image.open(hi_frame if os.path.isfile(hi_frame) else best_bright_path).convert("RGB")
             fw, fh = full_im.size
+            # Re-measure WCAG luminance contrast directly on the exact full-res 1080x1920 proof frame shown to the reviewer
+            if os.path.isfile(hi_frame):
+                f_arr = np.asarray(full_im, dtype=np.float32) / 255.0
+                f_lin = np.where(f_arr <= 0.03928, f_arr / 12.92, ((f_arr + 0.055) / 1.055) ** 2.4)
+                f_luma = 0.2126 * f_lin[..., 0] + 0.7152 * f_lin[..., 1] + 0.0722 * f_lin[..., 2]
+                f_cap = f_luma[int(round(fh * 0.68)):int(round(fh * 0.78)), int(round(fw * 0.08)):int(round(fw * 0.88))]
+                if f_cap.size > 0:
+                    fl_hi = float(np.percentile(f_cap, 99.5))
+                    fl_lo = float(np.percentile(f_cap, 0.2))
+                    best_bright_contrast = round((fl_hi + 0.05) / (fl_lo + 0.05), 2)
+                    rule7_ok = best_bright_contrast >= 4.5
+                    if isinstance(brightest_info, dict):
+                        brightest_info["wcag_ratio"] = best_bright_contrast
             out_w, out_h = 1120, 760
             board = Image.new("RGB", (out_w, out_h), (9, 13, 22))
             bd = ImageDraw.Draw(board)
@@ -1236,10 +1255,26 @@ def _check_live_visual_richness(run_dir: str, allow_preview: bool = False) -> Tu
                 has_mp4 = bool(mp4 and os.path.isfile(mp4) and os.path.getsize(mp4) > 150_000)
                 if not (has_mp4 or len(valid_imgs) >= 1):
                     errors.append(f"GATE5_MISSING_TOPIC_VISUALS: {code} ({cam}) needs either a Lemo animated MP4 or bespoke topic visual in 05_assets/.")
-    elif comp == "AegisThreeWorldReel":
+    elif comp in ("AegisThreeWorldReel", "AegisEditorialCinemaReel"):
+        interactive_ui_types = {
+            "bill_slash_hook",
+            "github_repo_live",
+            "interactive_app_demo",
+            "benchmark_catch_matrix",
+            "dark_terminal_flip",
+            "save_stack_summary",
+        }
+        cbeats = manifest.get("cinema_beats") or []
+        ui_beat_types = sorted({str(b.get("cinema_type")) for b in cbeats if str(b.get("cinema_type")) in interactive_ui_types})
+        details["interactive_ui_beat_types"] = ui_beat_types
         if len(valid_imgs) < 2:
             errors.append(
-                f"GATE5_MISSING_TOPIC_VISUALS: AegisThreeWorldReel requires >= 2 bespoke topic visual assets in 05_assets/ (found {len(valid_imgs)}) — empty CSS gradients are banned."
+                f"GATE5_MISSING_TOPIC_VISUALS: {comp} requires >= 2 bespoke topic visual assets in 05_assets/ (found {len(valid_imgs)}) — UI-only empty CSS gradients are banned."
+            )
+        thumb_bg = str((manifest.get("thumbnail") or {}).get("coverBgSrc") or "").strip()
+        if not thumb_bg:
+            errors.append(
+                f"GATE5_MISSING_COVER_ART: {comp} requires thumbnail.coverBgSrc pointing to a bespoke hero visual (no blank 'SAMPLE GUIDE' cover fallback)."
             )
 
     return len(errors) == 0, details, errors
@@ -1313,8 +1348,191 @@ def _check_dead_air_pauses(run_dir: str, allow_preview: bool = False) -> Tuple[b
     return len(errors) == 0, {"checked_clips": act_rows}, errors
 
 
+def _collect_transition_points(run_dir: str, duration_sec: float) -> List[Tuple[float, str]]:
+    """Collects (cut_time_sec, transition_label) tuples from reel_manifest.json."""
+    manifest_path = os.path.join(run_dir, "reel_manifest.json")
+    if not os.path.isfile(manifest_path):
+        return []
+    try:
+        manifest = dre.load_json(manifest_path)
+    except Exception:
+        return []
+    pts: List[Tuple[float, str]] = []
+    vbeats = manifest.get("cinema_beats") or manifest.get("visual_beats") or []
+    if vbeats:
+        for idx, b in enumerate(vbeats):
+            if idx == 0:
+                continue
+            t = float(b.get("start_sec") or 0.0)
+            if 0.35 < t < max(0.5, duration_sec - 0.35):
+                pts.append((round(t, 3), str(b.get("transition_in") or f"beat_{idx + 1}")))
+    else:
+        cursor = 0.0
+        clips = manifest.get("clips") or []
+        for idx, c in enumerate(clips):
+            if idx > 0 and 0.35 < cursor < max(0.5, duration_sec - 0.35):
+                pts.append((round(cursor, 3), str(c.get("transition_in") or c.get("code") or f"act_{idx + 1}")))
+            cursor += float(c.get("duration_sec") or 8.0)
+    return pts
+
+
+def _check_single_frame_pops_and_strips(
+    run_dir: str,
+    video_path: str,
+    duration_sec: float,
+    write_strips: bool = True,
+) -> Tuple[bool, Dict[str, Any], List[str]]:
+    """
+    Gate 5 v5.0 (Prompt-Motion Plan->Check->Fix Loop):
+      1. Scans full frame stream (180x320 gray via cv2) for unintended single-frame pops/glitches
+         outside expected beat/clip transition windows (±0.35s).
+      2. Emits `qa_transition_strips.jpg` showing 7 frames (-0.20s..+0.20s) around up to 6 cuts.
+      3. Emits `motion_craft_audit` (unique transitions, 3D scene usage, beat grid, dup layout warnings).
+    """
+    details: Dict[str, Any] = {
+        "single_frame_pops": [],
+        "transition_strips_path": None,
+        "motion_craft_audit": {},
+    }
+    errors: List[str] = []
+    if not os.path.isfile(video_path) or duration_sec <= 0.5:
+        return True, details, []
+
+    transitions = _collect_transition_points(run_dir, duration_sec)
+    trans_times = [t for t, _ in transitions]
+
+    # 1. Single-frame pop detector via OpenCV (fast ~1.5s for 30s 1080x1920 reel)
+    try:
+        import cv2
+        import numpy as np
+
+        cap = cv2.VideoCapture(video_path)
+        fps = float(cap.get(cv2.CAP_PROP_FPS) or 30.0)
+        frames_small: List[np.ndarray] = []
+        while True:
+            ok, bgr = cap.read()
+            if not ok:
+                break
+            gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
+            small = cv2.resize(gray, (180, 320), interpolation=cv2.INTER_AREA)
+            frames_small.append(small)
+        cap.release()
+
+        n_f = len(frames_small)
+        details["scanned_frames"] = n_f
+        if n_f >= 10:
+            mads = np.array(
+                [float(np.abs(frames_small[i].astype(np.int16) - frames_small[i - 1].astype(np.int16)).mean()) for i in range(1, n_f)],
+                dtype=np.float32,
+            )
+            pops: List[Dict[str, Any]] = []
+            for idx in range(1, len(mads) - 1):
+                t_sec = (idx + 1) / fps
+                if t_sec < 0.45 or t_sec > duration_sec - 0.45:
+                    continue
+                # Ignore intentional transition / punch-in cut windows (±0.38s)
+                if any(abs(t_sec - tt) <= 0.38 for tt in trans_times):
+                    continue
+                win = mads[max(0, idx - 12) : min(len(mads), idx + 13)]
+                loc_med = float(np.median(win)) if win.size else 1.0
+                thr = max(18.0, 4.0 * loc_med)
+                if mads[idx - 1] > thr and mads[idx] > thr:
+                    snap_back = float(
+                        np.abs(frames_small[idx - 1].astype(np.int16) - frames_small[idx + 1].astype(np.int16)).mean()
+                    )
+                    if snap_back < 6.0:
+                        pops.append({
+                            "frame": idx,
+                            "time_sec": round(t_sec, 3),
+                            "mad_in": round(float(mads[idx - 1]), 2),
+                            "mad_out": round(float(mads[idx]), 2),
+                            "snap_back_mad": round(snap_back, 2),
+                        })
+            details["single_frame_pops"] = pops
+            if pops:
+                ts_str = ", ".join(f"{p['time_sec']:.2f}s" for p in pops[:5])
+                errors.append(f"GATE5_SINGLE_FRAME_POP: Detected {len(pops)} glitch frame(s) outside cuts at {ts_str}")
+    except Exception as exc:
+        details["pop_scan_warning"] = str(exc)
+
+    # 2. Transition motion strips (`qa_transition_strips.jpg`)
+    if write_strips and transitions:
+        offsets = [-0.20, -0.13, -0.07, 0.0, 0.07, 0.13, 0.20]
+        sel = transitions[:6]
+        tw, th = 162, 288
+        header_h = 28
+        row_h = th + header_h + 10
+        canvas = Image.new("RGB", (tw * len(offsets), row_h * len(sel)), (9, 13, 22))
+        draw = ImageDraw.Draw(canvas)
+        try:
+            font = ImageFont.truetype("/System/Library/Fonts/Supplemental/Arial Bold.ttf", 15)
+        except Exception:
+            font = ImageFont.load_default()
+        with tempfile.TemporaryDirectory() as td:
+            for r_idx, (cut_t, label) in enumerate(sel):
+                y0 = r_idx * row_h
+                draw.text((10, y0 + 6), f"CUT @ {cut_t:.2f}s  ({label})", fill=(45, 212, 191), font=font)
+                for c_idx, off in enumerate(offsets):
+                    sample_t = max(0.0, min(max(0.0, duration_sec - 0.05), cut_t + off))
+                    fp = os.path.join(td, f"r{r_idx}_c{c_idx}.jpg")
+                    subprocess.run(
+                        [FFMPEG_BIN, "-y", "-v", "error", "-ss", f"{sample_t:.3f}", "-i", video_path, "-vframes", "1", "-vf", f"scale={tw}:{th}", fp],
+                        check=False,
+                    )
+                    if os.path.isfile(fp):
+                        tile = Image.open(fp).convert("RGB")
+                        canvas.paste(tile, (c_idx * tw, y0 + header_h))
+                        tag = f"{off:+.2f}s"
+                        draw.rectangle([c_idx * tw + 4, y0 + header_h + 4, c_idx * tw + 66, y0 + header_h + 22], fill=(0, 0, 0))
+                        draw.text((c_idx * tw + 8, y0 + header_h + 5), tag, fill=(255, 255, 255), font=font)
+        strip_path = os.path.join(run_dir, "qa_transition_strips.jpg")
+        canvas.save(strip_path, "JPEG", quality=88)
+        details["transition_strips_path"] = strip_path
+
+    # 3. Motion Craft & Anti-AI-Slop Diagnostics
+    manifest_path = os.path.join(run_dir, "reel_manifest.json")
+    has_3d = False
+    uniq_trans: List[str] = []
+    dup_layouts: List[str] = []
+    if os.path.isfile(manifest_path):
+        try:
+            mf = dre.load_json(manifest_path)
+            vbeats = mf.get("cinema_beats") or mf.get("visual_beats") or []
+            seen_tr = set()
+            prev_sig = ""
+            max_hold_sec = 0.0
+            for b in vbeats:
+                max_hold_sec = max(max_hold_sec, float(b.get("end_sec", 0.0)) - float(b.get("start_sec", 0.0)))
+                if b.get("scene_3d"):
+                    has_3d = True
+                if b.get("transition_in"):
+                    seen_tr.add(str(b["transition_in"]))
+                sig = f"{b.get('world')}|{b.get('cinema_type') or b.get('card_type')}"
+                if sig == prev_sig and prev_sig:
+                    dup_layouts.append(f"{b.get('id')}:{sig}")
+                prev_sig = sig
+            for c in mf.get("clips") or []:
+                if (c.get("proof_beat") or {}).get("scene_3d"):
+                    has_3d = True
+                if c.get("transition_in"):
+                    seen_tr.add(str(c["transition_in"]))
+            uniq_trans = sorted(seen_tr)
+        except Exception:
+            pass
+    details["motion_craft_audit"] = {
+        "has_3d_scene": has_3d,
+        "has_beat_grid": os.path.isfile(os.path.join(run_dir, "beat_grid.json")),
+        "has_beat_table": os.path.isfile(os.path.join(run_dir, "04_storyboard", "beat_table.md")),
+        "unique_transitions": uniq_trans,
+        "unique_transition_count": len(uniq_trans),
+        "max_beat_hold_sec": round(max_hold_sec, 2) if 'max_hold_sec' in locals() else 0.0,
+        "consecutive_duplicate_layouts": dup_layouts,
+    }
+    return len(errors) == 0, details, errors
+
+
 def verify_reel(run_dir: str, write_grid: bool = True, allow_preview: bool = False) -> Dict[str, Any]:
-    """Run complete Gate 5 QA (v4.3 — includes §19 Screen-Geometry + Anti-Downgrade + Dead-Air Pause Checks)."""
+    """Run complete Gate 5 QA (v5.0 — adds single-frame pop scan, transition strips & motion craft audit)."""
     run_dir = os.path.abspath(run_dir)
     video_path = os.path.join(run_dir, "final_reel_1080x1920.mp4")
 
@@ -1328,6 +1546,9 @@ def verify_reel(run_dir: str, write_grid: bool = True, allow_preview: bool = Fal
     duration_sec = float(media_details.get("duration_sec") or 0.0)
     sync_ok, sync_details, sync_errs = _check_ten_point_av_sync(run_dir, video_path, duration_sec)
     defect_ok, defect_details, defect_errs = _check_visual_defects(video_path, duration_sec)
+    pops_ok, pops_details, pops_errs = _check_single_frame_pops_and_strips(
+        run_dir, video_path, duration_sec, write_strips=write_grid
+    )
     captions_ok, thumbs_ok, ct_details, ct_errs = _check_captions_and_thumbnails(run_dir)
     geometry_ok, geometry_details, geometry_errs = _check_screen_geometry_v4(
         run_dir, video_path, duration_sec, write_visuals=write_grid
@@ -1339,15 +1560,15 @@ def verify_reel(run_dir: str, write_grid: bool = True, allow_preview: bool = Fal
 
     all_errors = (
         fact_errs + social_errs + hindi_voice_errs + richness_errs + dead_air_errs + media_errs + per_act_audio_errs
-        + sync_errs + defect_errs + ct_errs + geometry_errs
+        + sync_errs + defect_errs + pops_errs + ct_errs + geometry_errs
     )
     passed = bool(
         fact_ok and social_ok and hindi_voice_ok and richness_ok and dead_air_ok and video_ok and audio_ok and per_act_audio_ok
-        and sync_ok and defect_ok and captions_ok and thumbs_ok and geometry_ok and not all_errors
+        and sync_ok and defect_ok and pops_ok and captions_ok and thumbs_ok and geometry_ok and not all_errors
     )
 
     report: Dict[str, Any] = {
-        "schema_version": "4.3.0",
+        "schema_version": "5.1.0",
         "gate": "GATE_5_PREPUBLISH_EDIT_AND_FACT_QA",
         "checked_at_utc": dt.datetime.now(dt.timezone.utc).isoformat(),
         "run_dir": run_dir,
@@ -1364,6 +1585,7 @@ def verify_reel(run_dir: str, write_grid: bool = True, allow_preview: bool = Fal
             "per_act_audio_ok": per_act_audio_ok,
             "ten_point_sync_ok": sync_ok,
             "defect_free_ok": defect_ok,
+            "single_frame_pops_ok": pops_ok,
             "captions_ok": captions_ok,
             "thumbnails_ok": thumbs_ok,
             "screen_geometry_ok": geometry_ok,
@@ -1372,9 +1594,11 @@ def verify_reel(run_dir: str, write_grid: bool = True, allow_preview: bool = Fal
         "neuro_pacing_diagnostics": neuro_diag,
         "qa_review_grid": grid_path,
         "qa_frames_0_5s_sheet": sheet_05_path,
+        "qa_transition_strips": pops_details.get("transition_strips_path"),
         "qa_zone_overlay_1fps": (geometry_details.get("artifacts") or {}).get("qa_zone_overlay_1fps"),
         "qa_brightest_frame_contrast": (geometry_details.get("artifacts") or {}).get("qa_brightest_frame_contrast"),
         "zone_check_report": geometry_details.get("zone_check_report_path"),
+        "motion_craft_audit": pops_details.get("motion_craft_audit"),
         "details": {
             "manifest": fact_details,
             "social_metadata": social_details,
@@ -1385,6 +1609,7 @@ def verify_reel(run_dir: str, write_grid: bool = True, allow_preview: bool = Fal
             "per_act_audio": per_act_audio_details,
             "ten_point_sync": sync_details,
             "defects": defect_details,
+            "single_frame_pops": pops_details,
             "captions_and_thumbnails": ct_details,
             "screen_geometry_v4": geometry_details,
         },

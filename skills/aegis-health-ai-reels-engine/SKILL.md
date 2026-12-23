@@ -1,19 +1,20 @@
 ---
 name: aegis-health-ai-reels-engine
 description: >
-  End-to-end daily & batch automated 9:16 vertical Reels & Shorts production engine (v6.2) for
-  Aegis Health AI (https://aegishealthai.co.in). Defaults to Google Flow ULTRA `/u/1/` (Visible
-  Watermarking OFF, 10,050 cr/mo pool) with 0-cr Nano Banana 3 ULTRA 3D plates, Exa + Tavily +
-  Serper + Hermes 2:30 PM IST Daily Brief research, 31-Creator viral blueprints, Meta TRIBE v2
-  Google Colab Pro+ MCP Pre-Scoring, Hard Flow Credit Budget Guard, Gate 2.9 adaptive RMS +
+  End-to-end daily & batch automated 9:16 vertical Reels & Shorts production engine (v8.6) for
+  Aegis Health AI (https://aegishealthai.co.in). Calibrated on 427 Reels (423 creator + 4 Aegis)
+  with openai-whisper-small (427/427) + Meta TRIBE v2 A100 cortical decode (175/175 scans, 0 failures).
+  Defaults to Google Flow ULTRA `/u/1/` (Visible Watermarking OFF, 10,050 cr/mo pool) with 0-cr Nano Banana 3 ULTRA 3D plates,
+  Hybrid 3D × Interactive-UI Cinema (`>= 2` bespoke `05_assets/` artworks + `thumbnail.coverBgSrc` hard-gated in Gate 5 v5.2),
+  `bg_image_src` dark Ken Burns parallax, verbatim `faster-whisper` caption & beat lock (`±0.05s`),
+  Exa + Tavily + Serper + Hermes 2:30 PM IST Daily Brief research, 31-Creator + 20-Big-Creator viral blueprints, Meta TRIBE v2
+  Google Colab Pro+ MCP Pre-Scoring (`tribe_neuro_scorer.py v2.0`), Hard Flow Credit Budget Guard, Gate 2.9 adaptive RMS +
   Whisper (`vad_filter=False`) dead-air auto-trimmer (`trim_and_sfx_studio.py`), 48 kHz stereo
-  micro-SFX (`assets/sfx/`), Remotion v6.2 optical transitions (`whip_zoom`/`whip_left`/`whip_up`/
-  `iris_flash`), eyeline-locked punch-ins (<= 3/Reel), mid-clip `world_switches`, native FB/IG
-  caption routing, and Gate 5 v4.3 QA (`dead_air_pauses_ok` + `live_visual_richness_ok` + §19
-  Screen-Geometry Law) before staggered IST publishing to Instagram & Facebook Reels.
+  micro-SFX (`assets/sfx/`), Remotion v8.6 (`3.0–4.5 cuts/10s`, `2.9–3.6 WPS`),
+  native FB/IG caption routing, and Gate 5 v5.2 QA before staggered IST publishing to Instagram & Facebook Reels.
 ---
 
-# Aegis Health AI — Autonomous 3-Reels + Daily AI Avatar Duo Studio (v6.4)
+# Aegis Health AI — Autonomous 3-Reels + Daily AI Avatar Duo Studio (v8.6)
 
 > **Precedence Anchor:** Always follow [`MASTER_PROMPT.md`]($STUDIO_VOLUME/antigravity%20workspace%20/aniket%20/MASTER_PROMPT.md) (v2.0 + §19 Screen-Geometry Law), [`.agents/rules/aegis-reel-screen-geometry.md`]($STUDIO_VOLUME/antigravity%20workspace%20/aniket%20/.agents/rules/aegis-reel-screen-geometry.md), `CREATOR_RESEARCH.md` (31-video frame-by-frame audit), and `.agents/product-marketing.md` above any installed community skill or generic viral advice.
 
@@ -45,6 +46,21 @@ An operational, zero-hallucination, retention-first **Hindi AI-Knowledge** short
   - **Dedicated Daily AI Avatar Talking Duo (`17:00 IST`, Pre-Authorized 72–160 cr/day ULTRA):** Always runs **in addition to** the 3 standard `0-cr` Reels (`07:30`, `13:30`, `19:45 IST`). Executes `flow_9x16_reel_engine.py --flow-account ultra --strict-account`, which defaults to Desktop Chrome `/u/2/` and auto-scans `/u/2/`, `/u/1/`, `/u/0/`, `/u/3/`, `/u/4/` for `<your-google-account>` (`10,050` cr pool, reserve floor `1,500` cr). Always run `trim_and_sfx_studio.py --language hi` AND `whisper_sync_qa.py --manifest ... --language hi` before `render_composite.py`. Auto-scheduled into `17:00 IST` once Gate 5 v4.3 passes!
   - **Auto-Scheduled Tue/Thu/Sat Carousels (IG + FB):** `carousel_studio.py` now supports multiplatform publishing (`--publish-bundle ... --platforms instagram,facebook`) with atomic state persistence (`status`, `published_at_ist`, `published`, `errors`) and native Facebook hashtag trimming (`<= 3`). After rendering and visually checking `carousel_qa_strip.jpg`, schedule directly via `scheduled_reel_publisher.py --schedule-carousel <bundle_path> --at <YYYY-MM-DDT11:00:00+05:30>` so the 15-min LaunchAgent publishes Carousels alongside Reels.
   - **Queue Hygiene:** Run `scheduled_reel_publisher.py --prune-stale-planned` daily to remove unrendered past `PLANNED` placeholder rows. Reels pause in `AWAITING_APPROVAL` until reviewed unless explicitly approved.
+- **v7.0 Smart Motion & 3D Reel Director (`aegis-motion-3d-director`):**
+  - **Procedural Three.js PBR 3D (`0 Flow Credits`):** `@remotion/three` + `MeshPhysicalMaterial` + `RoomEnvironment` PMREM + `ACESFilmicToneMapping` + 3-point lighting via `Aegis3DStage.tsx` & 4 presets in `Aegis3DHeroScenes.tsx` (`neural_pipeline`, `biomarker_helix`, `kinetic_card_wall`, `bar_tower_3d`), rendered with `--gl=angle` (`--gl=swangle` auto-fallback).
+  - **Pro Transition Craft & Anti-AI-Slop Law (`ProTransitionCraft.tsx`):** Rotates `log_zoom_whip`, `decay_shake_cut`, `iris_aperture_wipe`, `card_flip_3d`, `shared_accent_morph`, and `focus_rack_pull` with restrained optical sheen (`<= 0.16`), exits-before-entries, non-uniform staggers (`getOrganicStaggerFrames`), and `@remotion/paths` (`AnimatedFlowConnector`, `RestrainedBeatPulseBar`).
+  - **Audio Beat-Sync Director (`beat_sync_director.py`):** Pure `numpy` + `scipy.signal` + `ffmpeg` STFT spectral flux beat detector (`beat_grid.json` + `--snap-manifest` ±0.18s + Prompt-Motion pre-render `04_storyboard/beat_table.md`).
+  - **Gate 5 `v5.0` Self-Critique QA (`verify_reel_edit_qa.py`):** Adds full-FPS OpenCV single-frame pop detector (`single_frame_pops_ok`), 7-frame cut strips (`qa_transition_strips.jpg`), and `motion_craft_audit` alongside all v4.3 checks & §19 geometry rules.
+  - **Registered Remotion `4.0.550` Element Libraries (`remotion.config.ts`):** `remotion.dev/elements`, `remocn.dev`, `snapcn.dev`, `banger-elements.dev`.
+  - **Script Writer Agent `v3.0` (`aegis-script-writer`):** Value-First Follow Engine — `1 topic deep OR 1 cohesive stealable stack`, 3 mandatory actionable nuggets (named repo/URL + Indian `₹`/`$` math + non-obvious insider catch), 6-check `--audit-manifest` (`actionable_value_score`), and natural Indian spoken numbers.
+  - **Live Interactive UI Cinema Default (`v8.0` — `AegisEditorialCinemaReel`):** Light editorial dot-grid paper (`#f8f9fa`) + persistent `[1][2][3][4]` slot rack + `AnimatedCursor` click-ripple demos (`bill_slash_hook`, `github_repo_live`, `interactive_app_demo`, `benchmark_catch_matrix`, `dark_terminal_flip`, `save_stack_summary`) + dramatic dark-mode terminal polarity flip (`#090d16`) for offline local AI. ZERO irrelevant generic 3D cubes!
+  - **Permanent Whisper Caption-Span Guard (`gemini_voice_studio.py`):** Auto-rejects collapsed Whisper spans (`< 65%` coverage of cue duration) and falls back cleanly to proportional weighted timing so no act ever goes caption-blank.
+  - **v8.6 — 427-Reel Creator Corpus × Meta TRIBE v2 + Hybrid 3D Anti-Blank Gate (`23 Dec 2026`):**
+    - Grounded in [`CREATOR_TRIBE_V2_DECODE.md`]($STUDIO_VOLUME/antigravity%20workspace%20/aniket%20/aegis-reels-studio/research/creator_corpus_2026_12_22/CREATOR_TRIBE_V2_DECODE.md) and `state/tribe_v2_creator_corpus_2026-12-22.json` (`427/427` Whisper transcripts + verified `ffmpeg gt(scene,0.30)` scene cuts + `175/175` A100 `facebook/tribev2` scans covering `20/20` Big Creators & `31/31` Root Outliers, `0` failures).
+    - **Google Drive Research Archive:** [Meta TRIBE v2 + 427-Reel Decode (23 Dec 2026)](https://drive.google.com/drive/folders/1oDGCE-5KiLfASs45px9htfcPpccDUA3M) (ID `1oDGCE-5KiLfASs45px9htfcPpccDUA3M`) · [Raw Colab TRIBE v2 & Whisper Outputs](https://drive.google.com/drive/folders/1L9i-kq0LHVpGgYKU-8b9dPAmOrUD1eZr) (ID `1L9i-kq0LHVpGgYKU-8b9dPAmOrUD1eZr`).
+    - **Hybrid 3D × Interactive-UI Anti-Blank Gate (`verify_reel_edit_qa.py` v5.2):** Hard-blocks `AegisEditorialCinemaReel` runs missing `>= 2` bespoke image assets in `05_assets/` (`GATE5_MISSING_TOPIC_VISUALS`) or missing `thumbnail.coverBgSrc` (`GATE5_MISSING_COVER_ART`), supports `bg_image_src` dark Ken Burns parallax (`AegisEditorialCinemaReel.tsx` + `aegisTokens.ts` + `render_composite.py`), and enforces 1-to-1 verbatim Whisper-locked caption & beat sync (`±0.05s`).
+    - **Auto-Grader (`tribe_neuro_scorer.py v2.0`):** Embedded `CREATOR_CORPUS_BENCHMARKS` (`P50/P75/P90`) + `benchmark-report --report <json>` CLI (`VISUAL_MOTION_BELOW_P50`, `DMN_NEGATIVE`, `HOOK3S_BELOW_P50`, `WPS_BELOW_P25`, `CUTS_BELOW_P50`).
+    - **Updated Companion Skills:** `aegis-script-writer v3.6` (`2.9–3.6 WPS`, `40–58s` stack sweet spot, `0.00s` onset, 4 winning hook archetypes, `comment_keyword` `18.4×` comment lift, 1-to-1 verbatim Whisper caption parity) and `aegis-motion-3d-director v8.6` (`3–4` bespoke 3D plates + `coverBgSrc`, `bg_image_src` dark parallax, `3.0–4.5 cuts/10s`, `>= 2` polarity cuts in `0–6s`, speech-locked cuts).
 
 ---
 
@@ -98,7 +114,8 @@ python3 ~/.gemini/config/plugins/antigravity-workstation/skills/aegis-health-ai-
 # 2.9. Gate 2.9 Zero-Pause Dead-Air Auto-Trimmer & 48kHz Stereo Micro-SFX Studio (idempotent, backs up raw_untrimmed/)
 python3 ~/.gemini/config/plugins/antigravity-workstation/skills/aegis-health-ai-reels-engine/scripts/trim_and_sfx_studio.py --run-dir "<run_dir>" --language hi
 
-# 3. Build playable pre-render HTML Storyboard (§10.8 — inspect/approve before full render!)
+# 3. Build playable pre-render HTML Storyboard (§10.8) + v7.0 Beat-Sync Director & beat_table.md!
+python3 ~/.gemini/config/plugins/antigravity-workstation/skills/aegis-health-ai-reels-engine/scripts/beat_sync_director.py --run-dir "<run_dir>" --snap-manifest
 python3 ~/.gemini/config/plugins/antigravity-workstation/skills/aegis-health-ai-reels-engine/scripts/storyboard_builder.py --run-dir "<run_dir>"
 
 # 4A. Flagship LEAN Hybrid 3-World Remotion 4 + curated MIT @remocn + Nano Banana 3 ULTRA 3D Plates (SENTINEL DARK w/ 3D hero art / LAB IVORY editorial contrast / REPORT GLASS w/ warm home bokeh + Sentinel Orb + -14 LUFS Flow Music)

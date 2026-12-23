@@ -896,6 +896,16 @@ def _align_tokens_to_spans(
     total_w = sum(weights) or 1.0
 
     if spans and len(spans) >= 2:
+        span_coverage = (spans[-1][1] - spans[0][0]) / max(0.25, dur)
+        if span_coverage < 0.65 or spans[-1][1] < dur * 0.60:
+            print(
+                f"[CAPTION SYNC GUARD] Collapsed Whisper spans ({span_coverage:.0%}) "
+                f"-> proportional weighted fallback",
+                flush=True,
+            )
+            spans = []
+
+    if spans and len(spans) >= 2:
         w_cum: List[float] = [0.0]
         for _, _, sw in spans:
             w_cum.append(w_cum[-1] + sw)

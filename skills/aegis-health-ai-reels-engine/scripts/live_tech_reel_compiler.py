@@ -269,26 +269,118 @@ def _rewrite_english_fact_to_hindi(fact_en: str, kind: str) -> Tuple[str, str]:
     return cap, deva
 
 
+def _author_full_4act_hindi_script(cand: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """
+    v2.0 Story-Specific Scriptwriter (`aegis-script-writer`):
+    Generates 3 competing Hindi/Hinglish hooks, ranks them via `hse.score_hinglish_hook()`,
+    and authors 4 sharp, non-template, source-grounded acts + pure Devanagari `spoken_text_hi`
+    + crisp on-screen beats & captions using `gemini-3.8-flash`.
+    Returns None cleanly if Gemini API is unreachable so caller falls back deterministically.
+    """
+    try:
+        import urllib.request
+        import gemini_voice_studio as gvs  # type: ignore
+
+        api_key = gvs.resolve_gemini_api_key()
+        sources_txt = "\n".join(f"- {s['label']}: {s['url']}" for s in cand.get("sources") or [])
+        prompt = (
+            "You are Aegis Health AI's senior Indian Hindi tech & health Reel scriptwriter (`aegis-script-writer` v3.0 — Value-First Follow Engine).\n"
+            "Write a FOLLOW-WORTHY, deeply concrete 4-act Reel script grounded STRICTLY in the verified story below. "
+            "Never invent numbers, benchmarks, URLs, or claims absent from the source.\n\n"
+            "VALUE-DENSITY LAW (WHY WOULD A VIEWER FOLLOW AFTER WATCHING?):\n"
+            "- NEVER mash 2 unrelated stories superficially. Go DEEP on ONE focused topic OR one cohesive stealable stack.\n"
+            "- Every script MUST deliver at least 3 concrete actionable nuggets: (1) exact named tool/repo/URL (e.g. `owner/repo` or `claude.ai`), "
+            "(2) exact Indian Rupee (`₹`) or USD cost/savings math + independent benchmark/star count, and "
+            "(3) ONE genuine non-obvious insider catch (e.g. API gated, rate limit, local RAM requirement, free default — NEVER generic 'be careful').\n\n"
+            "STRICT RULES:\n"
+            "1. Generate 3 genuinely distinct `hook_candidates` (6-12 words each): "
+            "(a) Rupee/Cost Slash Shock, (b) Counter-Intuitive Paradox, (c) Direct Mistake/Warning. "
+            "Front-load concrete numbers/names in words 1-5.\n"
+            "2. ZERO press-release intros or template clichés. BANNED: 'aaj ka bada AI', 'aaj ki badi medical', "
+            "'30 seconds mein samjho', 'sirf hype mat dekho', 'time, cost ya privacy', 'poora source-backed article', "
+            "'Dr. Meera', 'follow karo!', 'subscribe karo', 'game-changer', em dashes (—) inside spoken text.\n"
+            "3. Exactly 4 tight acts (total 68-92 words in `text` for ~26-34s runtime, each act 14-24 words):\n"
+            "   - ACT 1 (aniket_ai_voice): Winning hook + immediate viewer stake (money/time saved).\n"
+            "   - ACT 2 (aniket_ai_voice): Exact tool/repo/URL + real ₹/$ math + verified benchmark/star proof.\n"
+            "   - ACT 3 (meera_ai_guide): Non-obvious insider catch, API gate, trade-off, or offline boundary + exact live alternative.\n"
+            "   - ACT 4 (aniket_ai_voice): Screenshot-worthy save stack + loop echo repeating 1 anchor word/number from ACT 1.\n"
+            "4. For EVERY act, `spoken_text_hi` MUST be 100% PURE DEVANAGARI HINDI (>=85% Devanagari letters, zero English words; "
+            "write tech terms/acronyms phonetically in Devanagari like एआई, एनपीयू, एपीआई, कैश, प्राइवेसी, मॉडल). "
+            "CRITICAL: speak numbers naturally like Indian creators (e.g. 'सत्रह सौ रुपये', 'पच्चीस रुपये', 'अठानवे परसेंट', 'तीन हज़ार स्टार') — "
+            "NEVER spell robotic textbook decimals like 'शून्य दशमलव शून्य शून्य छह'!\n"
+            "5. `headline_top` and `headline_accent`: <= 3 words each. `title_hook_pill`: <= 5 words.\n"
+            "6. `instagram_caption_body`: 55-95 words, hook Line 1, 3 takeaways, source, disclaimer, AI voice disclosure.\n"
+            "7. `facebook_caption_body`: 40-75 words, builder/family angle, source, disclaimer.\n\n"
+            f"VERIFIED STORY TITLE:\n{cand['title']}\n\n"
+            f"VERIFIED FACTS:\n{cand['body']}\n\n"
+            f"PRIMARY SOURCES:\n{sources_txt}\n\n"
+            "Return STRICT JSON ONLY with keys:\n"
+            '{"hook_candidates": ["...","...","..."], "title_hook_pill": "...", "headline_top": "...", '
+            '"headline_accent": "...", "giant_word": "...", '
+            '"acts": [{"speaker":"aniket_ai_voice","headline":"<=6 words","text":"Roman Hinglish","spoken_text_hi":"शुद्ध देवनागरी"}, ...4 items], '
+            '"before_after": {"before_label":"...","before_text":"<=10w","after_label":"...","after_text":"<=10w"}, '
+            '"checklist_items": [{"title":"<=4w","detail":"<=8w"}, ...3 items], '
+            '"instagram_caption_body":"...", "facebook_caption_body":"..."}'
+        )
+        req = urllib.request.Request(
+            "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
+            data=json.dumps({
+                "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+                "generationConfig": {"temperature": 0.35, "responseMimeType": "application/json"},
+            }).encode("utf-8"),
+            headers={"Content-Type": "application/json", "x-goog-api-key": api_key},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            body = json.loads(resp.read().decode("utf-8"))
+        txt = "".join(
+            str(p.get("text") or "")
+            for p in ((body.get("candidates") or [{}])[0].get("content") or {}).get("parts") or []
+            if isinstance(p, dict)
+        ).strip()
+        parsed = json.loads(txt)
+        acts = parsed.get("acts") or []
+        if len(acts) != 4:
+            return None
+        for a in acts:
+            deva = str(a.get("spoken_text_hi") or "").strip()
+            if not deva or gvs.devanagari_alpha_ratio(deva) < 0.85:
+                return None
+            if len(str(a.get("text") or "").split()) > 26:
+                return None
+        cands = [str(h).strip() for h in (parsed.get("hook_candidates") or []) if str(h).strip()]
+        if cands:
+            ranked = sorted((hse.score_hinglish_hook(h) for h in cands), key=lambda x: x["score"], reverse=True)
+            parsed["winning_hook"] = ranked[0]["hook"]
+            parsed["hook_candidates_ranked"] = ranked
+        else:
+            parsed["winning_hook"] = str(acts[0].get("text") or "")
+        return parsed
+    except Exception:
+        return None
+
+
 def build_hybrid_script_from_live_candidate(cand: Dict[str, Any]) -> Dict[str, Any]:
-    """Turn a live Hermes breaking tech/GitHub/health story into an audited 100% spoken Hindi Hybrid 3-World script."""
+    """Turn a live Hermes breaking tech/GitHub/health story into an audited 100% spoken Hindi Hybrid 3-World script (v2.0)."""
     kind = cand["kind"]
     body = cand["body"]
     fact1 = _clean_sentence(body, 18)
     act2_spoken_hi = ""
+    authored = _author_full_4act_hindi_script(cand)
 
     if kind == "github_repo":
         rshort = cand.get("repo_short", "tool")
         rfull = cand.get("repo_name", rshort)
         stars = cand.get("stars", 0)
         lang = cand.get("language", "Open Source")
-        hook = f"Aapne {stars:,} stars wala ye free AI tool {rshort} dekha? 30 sec mein samjho!"
-        act1 = f"Aapne {stars:,} stars wala free open-source AI tool {rshort} dekha? Developers ise kyun bookmark kar rahe hain!"
-        act2 = f"Simple bhasha mein: {rshort} aapko bina mehenge subscription ke seedha apna automated workflow banane deta hai."
-        act3 = "Par asli catch ye hai: koi bhi open-source tool run karne se pehle uski permissions aur license zaroor check karo!"
-        act4 = "Is tool ka repo link aur 3-step setup checklist save karo! Full verified details Aegis Health AI blog par hain."
+        hook = f"{stars:,} stars wala free AI repo {rshort}: blind install mat karna!"
+        act1 = f"{stars:,} stars wala free open-source AI repo {rshort} viral hai! Developers ise kyun bookmark kar rahe hain?"
+        act2 = f"Seedha kaam: {rshort} bina mehenge SaaS bill ke aapka automated workflow locally run karta hai."
+        act3 = f"Asli catch: {rshort} run karne se pehle uski permissions, API keys aur license zaroor audit karo."
+        act4 = f"{rshort} repo link aur 3-step safety check save karo, aur comment mein batao kaunsa workflow automate karoge!"
         headline_top = rshort.upper()[:16]
         headline_accent = f"{stars:,}★ FREE TOOL!"
-        giant = "OPEN!"
+        giant = "AUDIT!"
         eyebrow = "TRENDING GITHUB · AI"
         tags = ["GitHubTrending", "AITools", "OpenSourceAI", "TechUpdateIndia", "AegisHealthAI"]
         fb_tags = ["AITools", "TechUpdateIndia", "AegisHealthAI"]
@@ -296,34 +388,69 @@ def build_hybrid_script_from_live_candidate(cand: Dict[str, Any]) -> Dict[str, A
         nb3_s2 = "Cinematic 3D glowing emerald shield lock hovering around a translucent terminal glass card with floating golden sparks on dark obsidian"
     elif kind == "health_tech":
         short_t = " ".join(cand["title"].split()[:6])
-        hook = f"Aaj ki badi Medical AI update: {short_t} — aapke liye kya badlega?"
-        act1 = f"Aaj ki badi Medical AI update aayi hai: {short_t}! Indian patients aur families ke liye iska asli matlab kya hai?"
+        hook = f"{short_t}: doctors ke liye kya badla aur limit kya hai?"
+        act1 = f"{short_t}! Indian patients aur families ke liye asli shift aur limit samjho."
         act2, act2_spoken_hi = _rewrite_english_fact_to_hindi(fact1, kind)
-        act3 = "Par asli catch yaad rakho: har nayi medical approval ya AI tool doctor ka replacement nahi, clinical support ke liye hota hai!"
-        act4 = "Is verified breakdown ka screenshot save karo! Poora source-backed article Aegis Health AI blog par padh sakte ho."
+        act3 = "Asli boundary: har clinical AI approval sirf triage support hai, final diagnosis hamesha qualified doctor hi karega."
+        act4 = "Ye 3-point clinical safety note save karo; har nayi report par primary study aur doctor salah check karo."
         headline_top = "MEDICAL AI"
-        headline_accent = "NEW UPDATE!"
-        giant = "VERIFIED!"
-        eyebrow = "MEDICAL AI · BREAKING"
+        headline_accent = "EVIDENCE CHECK"
+        giant = "LIMIT!"
+        eyebrow = "MEDICAL AI · VERIFIED"
         tags = ["MedicalAI", "HealthTechIndia", "AIUpdate", "HealthLiteracy", "AegisHealthAI"]
         fb_tags = ["MedicalAI", "HealthTechIndia", "AegisHealthAI"]
         nb3_s1 = "Apple-style 3D macro studio render of a luminous cyan-emerald glass medical capsule sphere paired with a glowing AI neural crystal prism on dark obsidian glass"
         nb3_s2 = "Cinematic 3D glowing translucent clinical shield ring framing floating emerald DNA-inspired light waves on dark obsidian"
     else:
         short_t = " ".join(cand["title"].split()[:6])
-        hook = f"Aaj ka bada AI Tech update: {short_t} — aapke kaam par kya asar?"
-        act1 = f"Aaj ka bada AI update aaya hai: {short_t}! Aapke daily work aur tools par iska asli asar 30 seconds mein samjho."
+        hook = f"{short_t}: speed aur bill par asli asar kya hai?"
+        act1 = f"{short_t}! Developers ke bill aur privacy par iska asli asar samjho."
         act2, act2_spoken_hi = _rewrite_english_fact_to_hindi(fact1, kind)
-        act3 = "Par asli catch ye hai: sirf hype mat dekho — check karo ki ye update aapka real time, cost ya privacy kaise bachata hai!"
-        act4 = "Is 3-point tech summary ka screenshot save karo! Roz verified AI updates ke liye Aegis Health AI blog check karo."
-        headline_top = "AI TECH"
-        headline_accent = "TODAY'S DROP!"
-        giant = "IMPACT!"
-        eyebrow = "AI TECH UPDATE · LIVE"
+        act3 = "Asli trade-off: saste cloud models public tasks ke liye best hain, sensitive data local offline models par hi rakho."
+        act4 = "Is 3-point decision rule ko save karo; apne daily workflow mein switch se pehle benchmark aur privacy check karo."
+        headline_top = "AI LAUNCH"
+        headline_accent = "REAL IMPACT"
+        giant = "CATCH!"
+        eyebrow = "AI TECH · VERIFIED"
         tags = ["AIUpdate", "TechNewsIndia", "AIMadeEasy", "FutureOfAI", "AegisHealthAI"]
         fb_tags = ["AIUpdate", "TechNewsIndia", "AegisHealthAI"]
         nb3_s1 = "Apple-style 3D macro studio render of a glowing electric-cyan silicon AI core prism hovering over polished dark obsidian glass with floating golden orbital light rings"
         nb3_s2 = "Cinematic 3D glowing translucent glass waveform ribbon surging upward through three illuminated cyan timeline rings on dark obsidian"
+
+    if authored:
+        cand_hook = str(authored.get("winning_hook") or "").strip()
+        if cand_hook and hse.score_hinglish_hook(cand_hook)["score"] >= 75.0:
+            hook = cand_hook
+        elif cand_hook and hse.score_hinglish_hook(hook)["score"] < 75.0:
+            # Keep whichever scored higher if both need tightening
+            hook = cand_hook if hse.score_hinglish_hook(cand_hook)["score"] > hse.score_hinglish_hook(hook)["score"] else hook
+        headline_top = str(authored.get("headline_top") or headline_top)[:20].upper()
+        headline_accent = str(authored.get("headline_accent") or headline_accent)[:22].upper()
+        giant = str(authored.get("giant_word") or giant)[:12].upper()
+        authored_acts = authored["acts"]
+        acts_payload = [
+            {
+                "speaker": "aniket_ai_voice" if i != 2 else "meera_ai_guide",
+                "est_sec": 6.8 if i == 0 else (8.2 if i == 1 else (7.0 if i == 2 else 6.8)),
+                "headline": str(a.get("headline") or "")[:44] or cand["title"][:42],
+                "text": str(a["text"]).strip(),
+                "spoken_text_hi": str(a["spoken_text_hi"]).strip(),
+            }
+            for i, a in enumerate(authored_acts)
+        ]
+    else:
+        acts_payload = [
+            {"speaker": "aniket_ai_voice", "est_sec": 7.0, "headline": cand["title"][:42], "text": act1, "spoken_text_hi": _rewrite_english_fact_to_hindi(act1, kind)[1]},
+            {
+                "speaker": "aniket_ai_voice",
+                "est_sec": 7.6,
+                "headline": "Verified Fact Breakdown",
+                "text": act2,
+                **({"spoken_text_hi": act2_spoken_hi} if act2_spoken_hi else {"spoken_text_hi": _rewrite_english_fact_to_hindi(act2, kind)[1]}),
+            },
+            {"speaker": "meera_ai_guide", "est_sec": 7.2, "headline": "Asli Catch & Limit", "text": act3, "spoken_text_hi": _rewrite_english_fact_to_hindi(act3, kind)[1]},
+            {"speaker": "aniket_ai_voice", "est_sec": 6.8, "headline": "3-Point Rule Save Karo", "text": act4, "spoken_text_hi": _rewrite_english_fact_to_hindi(act4, kind)[1]},
+        ]
 
     suffix = " Vertical 9:16 portrait, ultra-clean dark obsidian-teal lighting, shallow depth of field. Strictly zero text, zero letters, zero numbers, zero human faces."
     sources = cand["sources"]
@@ -368,25 +495,79 @@ def build_hybrid_script_from_live_candidate(cand: Dict[str, Any]) -> Dict[str, A
         ]
         proof_beat = visual_beats[1]
 
+    # v7.0: Attach non-repeating ProTransitionCraft rotation + topic-matched Three.js 3D scene
+    tr_cycle = ["log_zoom_whip", "iris_aperture_wipe", "focus_rack_pull", "card_flip_3d", "shared_accent_morph", "decay_shake_cut"]
+    scene_preset = (
+        "bar_tower_3d"
+        if kind == "github_repo"
+        else ("biomarker_helix" if kind == "health_tech" else "kinetic_card_wall")
+    )
+    for b_idx, b in enumerate(visual_beats):
+        b.setdefault("transition_in", tr_cycle[b_idx % len(tr_cycle)])
+        if b_idx == 2 and not b.get("scene_3d"):
+            b["scene_3d"] = {
+                "preset": scene_preset,
+                "camera_move": "orbit_arc",
+                **({"values": [38, 66, 94]} if scene_preset == "bar_tower_3d" else {}),
+            }
+    if not proof_beat.get("scene_3d"):
+        proof_beat = dict(proof_beat)
+        proof_beat["scene_3d"] = {"preset": scene_preset, "camera_move": "dolly_in", "opacity": 0.42}
+
+    ba_auth = (authored or {}).get("before_after") or {}
+    cl_auth = (authored or {}).get("checklist_items") or []
+    if cl_auth and len(cl_auth) == 3:
+        checklist_items = [{"title": str(x.get("title") or "")[:36], "detail": str(x.get("detail") or "")[:72]} for x in cl_auth]
+    else:
+        checklist_items = [
+            {"title": "Update", "detail": fact1[:48]},
+            {"title": "Limit", "detail": "Sensitive data local rakho"},
+            {"title": "Sources", "detail": "blog.aegishealthai.co.in"},
+        ]
+
+    ig_body_final = str((authored or {}).get("instagram_caption_body") or "").strip() or (
+        f"{cand['title']}\n\n"
+        f"• {fact1}\n"
+        f"• Primary Source Verified ({cand['date_brief']} Aegis AI & Health Tech Brief)\n"
+        f"• Trade-off: match the model to the task — speed/cost vs data privacy\n\n"
+        f"Aapka stack kya hai? Comment mein batao. Full verified brief: blog.aegishealthai.co.in.\n\n"
+        f"Source: {sources[0]['label']}. Educational only (AI-assisted voice — Aniket & Meera, Aegis AI Guide), diagnosis ya treatment ke liye apne doctor se salah lein."
+    )
+    fb_body_final = str((authored or {}).get("facebook_caption_body") or "").strip() or (
+        f"{cand['title']}\n\n"
+        f"Verified summary simple Hinglish mein: {fact1}\n\n"
+        f"Full source-backed brief: https://blog.aegishealthai.co.in\n"
+        f"Source: {sources[0]['label']}. Educational only (AI-assisted voice), diagnosis ya treatment ke liye apne doctor se salah lein."
+    )
+
+    if ba_auth and ba_auth.get("before_text") and ba_auth.get("after_text"):
+        for vb in visual_beats:
+            if vb.get("card_type") == "before_after_split":
+                vb["before_label"] = str(ba_auth.get("before_label") or vb.get("before_label") or "OLD WAY")
+                vb["before_text"] = str(ba_auth.get("before_text"))
+                vb["after_label"] = str(ba_auth.get("after_label") or vb.get("after_label") or "NEW WAY")
+                vb["after_text"] = str(ba_auth.get("after_text"))
+    if cl_auth and len(cl_auth) == 3:
+        for vb in visual_beats:
+            if vb.get("card_type") == "save_checklist":
+                vb["checklist_items"] = checklist_items
+
     return {
         "slug": cand["slug"],
         "pillar": cand["pillar"],
         "category_badge": eyebrow,
         "topic_term": cand["title"][:48],
         "title": cand["title"][:80],
-        "title_hook_pill": " ".join(cand["title"].split()[:5]),
+        "title_hook_pill": str((authored or {}).get("title_hook_pill") or " ".join(cand["title"].split()[:5])),
         "hook_line": hook,
+        "hook_candidates_ranked": (authored or {}).get("hook_candidates_ranked") or [],
         "save_asset": "3-Point Verified Tech Update Summary + blog.aegishealthai.co.in",
         "audience_pain": "Indian tech & AI learners see noisy hype reels without primary sources or practical takeaways.",
         "dm_keyword": "",
         "upper_badge_title": cand["title"][:40],
         "upper_badge_sub": f"{cand['tag']} · {cand['date_brief']}",
         "proof_beat": proof_beat,
-        "checklist_items": [
-            {"title": "Update", "detail": fact1[:48]},
-            {"title": "Limit", "detail": "Check privacy & real utility"},
-            {"title": "Sources", "detail": "blog.aegishealthai.co.in"},
-        ],
+        "checklist_items": checklist_items,
         "thumbnail": {
             "eyebrow": eyebrow,
             "headlineTop": headline_top,
@@ -396,33 +577,10 @@ def build_hybrid_script_from_live_candidate(cand: Dict[str, Any]) -> Dict[str, A
         },
         "sources": sources,
         "verified_claims": claims,
-        "acts": [
-            {"speaker": "aniket_ai_voice", "est_sec": 7.0, "headline": cand["title"][:42], "text": act1, "spoken_text_hi": _rewrite_english_fact_to_hindi(act1, kind)[1]},
-            {
-                "speaker": "aniket_ai_voice",
-                "est_sec": 7.6,
-                "headline": "Verified Fact Breakdown",
-                "text": act2,
-                **({"spoken_text_hi": act2_spoken_hi} if act2_spoken_hi else {"spoken_text_hi": _rewrite_english_fact_to_hindi(act2, kind)[1]}),
-            },
-            {"speaker": "meera_ai_guide", "est_sec": 7.2, "headline": "Asli Catch & Practical Check", "text": act3, "spoken_text_hi": "पर असली कैच यह है कि सिर्फ हाइप मत देखो, बल्कि टाइम, कॉस्ट और प्राइवेसी पहले चेक करो।"},
-            {"speaker": "aniket_ai_voice", "est_sec": 6.8, "headline": "3-Point Tech Summary Save Karo", "text": act4, "spoken_text_hi": "इस तीन पॉइंट समरी का स्क्रीनशॉट सेव करो। पूरा वेरिफाइड ब्रीफ एजिस हेल्थ एआई ब्लॉग पर है।"},
-        ],
+        "acts": acts_payload,
         "visual_beats": visual_beats,
-        "instagram_caption_body": (
-            f"{cand['title']}\n\n"
-            f"• {fact1}\n"
-            f"• Primary Source Verified ({cand['date_brief']} Aegis AI & Health Tech Brief)\n"
-            f"• Practical rule: sirf viral hype nahi — real workflow impact aur privacy pehle check karo\n\n"
-            f"Kya aap is update ko try karne wale ho? Neeche comment mein batao — full source-backed brief blog.aegishealthai.co.in par hai.\n\n"
-            f"Source: {sources[0]['label']}. Educational only (AI-assisted voice — Aniket & Meera, Aegis AI Guide), diagnosis ya treatment ke liye apne doctor se salah lein."
-        ),
-        "facebook_caption_body": (
-            f"{cand['title']}\n\n"
-            f"Aaj ki verified AI & Tech update simple Hinglish mein: {fact1}\n\n"
-            f"Poora source-backed breakdown aur daily intelligence brief padhein: https://blog.aegishealthai.co.in\n"
-            f"Source: {sources[0]['label']}. Educational only (AI-assisted voice), diagnosis ya treatment ke liye apne doctor se salah lein."
-        ),
+        "instagram_caption_body": ig_body_final,
+        "facebook_caption_body": fb_body_final,
         "youtube_title": f"{cand['title'][:64]} | Aegis Tech #Shorts",
         "youtube_description": f"{cand['title']} — Verified Hinglish breakdown. Full brief: https://blog.aegishealthai.co.in | Source: {sources[0]['url']} | Educational only.",
         "hashtags": tags,

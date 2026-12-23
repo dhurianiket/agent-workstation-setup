@@ -812,8 +812,11 @@ def register_bundled_first_party_skills() -> int:
     ws_agents_skills.mkdir(parents=True, exist_ok=True)
     ws_priority_skills = {
         "aegis-health-ai-reels-engine",
+        "aegis-motion-3d-director",
+        "aegis-script-writer",
         "aegis-blog-autopublisher",
         "exa-tavily-serper-search",
+        "find-skills",
     }
     registered = 0
     deduped_home_agents = 0
@@ -866,6 +869,8 @@ def _hermes_skill_category(skill_name: str) -> str:
     low = skill_name.lower()
     if low in {
         "aegis-health-ai-reels-engine",
+        "aegis-motion-3d-director",
+        "aegis-script-writer",
         "aegis-blog-autopublisher",
         "cinematic-marathi-podcast-production",
         "android-cli",

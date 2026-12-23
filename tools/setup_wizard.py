@@ -591,7 +591,7 @@ def configure_global_agent_integrations() -> None:
         "name": "antigravity-workstation",
         "displayName": "Antigravity Autonomous Workstation & 62-Repo + Bundled Skill Router",
         "version": "4.5.0",
-        "description": "Global autonomous orchestration, 5-tier Smart Credit Guard, Hermes Agent & Desktop bridge, Security Auditor, Graphify AST sync, GitGuardian secret shield, and automatic zero-name routing across 62 curated developer repositories and 79 bundled first-party skills."
+        "description": "Global autonomous orchestration, 5-tier Smart Credit Guard, Hermes Agent & Desktop bridge, Security Auditor, Graphify AST sync, GitGuardian secret shield, and automatic zero-name routing across 62 curated developer repositories and 82 bundled first-party skills."
     }, indent=2), encoding="utf-8")
 
     # Also merge agent_workstation_mcp into global ~/.gemini/config/mcp_config.json
@@ -644,8 +644,8 @@ These rules apply globally across **EVERY project and workspace** on this machin
   `> ⚡ **Auto-Router**: Tier = <tier> (<model>) | Auto Skill = <skill> | Activated Repos = <matched_repos> | Graphify AST = Synced`
 - Enforce Principal Engineer standards: **zero placeholders** (`# rest unchanged` / `// TODO` are forbidden), explicit type annotations, defensive error handling, and closed-loop verification (`py_compile` / `tsc` / tests) before completion.
 
-## 2. Zero-Name Automatic Repository & Skill Routing (62 Repos + 79 Bundled Skills)
-- All 62 curated repositories, 79 bundled first-party skills, and **870+ indexed `SKILL.md` runbooks** are installed centrally at `{TOOLS_DIR}` and `{REPO_ROOT / "skills"}`, and mirrored into Hermes Agent & Desktop (`~/.hermes/antigravity-skills/`).
+## 2. Zero-Name Automatic Repository & Skill Routing (62 Repos + 82 Bundled Skills)
+- All 62 curated repositories, 82 bundled first-party skills, and **870+ indexed `SKILL.md` runbooks** are installed centrally at `{TOOLS_DIR}` and `{REPO_ROOT / "skills"}`, and mirrored into Hermes Agent & Desktop (`~/.hermes/antigravity-skills/`).
 - **The user NEVER needs to call out repository or skill names in any project.**
 - The workstation never installs its files into the user's personal or private project repositories.
 
@@ -663,7 +663,7 @@ description: >-
   memory recall, time-series forecasting, video/avatar/3D, Aegis Health AI Reels & Blog,
   Exa/Tavily/Serper research, academic PPTX decks, Indian legal forensics, PRP/Vibe
   workflows, Android CLI, Hermes Agent & Desktop, or multi-agent task to the 62 installed
-  workstation repositories, 79 bundled skills, and 870+ indexed SKILL.md runbooks without
+  workstation repositories, 82 bundled skills, and 870+ indexed SKILL.md runbooks without
   requiring the user to name the repository or skill.
 ---
 

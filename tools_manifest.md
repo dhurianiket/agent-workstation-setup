@@ -1,6 +1,6 @@
-# Curated Tool Repositories & Bundled Skills Manifest (62 Repos + 79 Bundled Skills)
+# Curated Tool Repositories & Bundled Skills Manifest (62 Repos + 82 Bundled Skills)
 
-A unified catalog of all **62 curated GitHub repositories** and **79 bundled first-party portable skills** powering full-stack development, AI agent workflows (Antigravity, Hermes Agent CLI & Desktop, Claude Code, Cursor, Codex, Aider), live Exa + Tavily + Serper multi-search & Gate 0b fact-checking, 9:16 Reels & 16:9 documentary production, source-audited blog auto-publishing, 3D/explainer video generation, AI deception proxy & container-verified security auditing, Indian legal forensics, UI/UX engineering, and modern web compliance across your machines. Automatically cloned, updated, registered, and indexed into **860+ compact indexed `SKILL.md` runbooks** by `python3 tools/setup_wizard.py` and `python3 tools/manage_tools.py`.
+A unified catalog of all **62 curated GitHub repositories** and **82 bundled first-party portable skills** powering full-stack development, AI agent workflows (Antigravity, Hermes Agent CLI & Desktop, Claude Code, Cursor, Codex, Aider), live Exa + Tavily + Serper multi-search & Gate 0b fact-checking, 9:16 Reels & 16:9 documentary production, source-audited blog auto-publishing, 3D/explainer video generation, AI deception proxy & container-verified security auditing, Indian legal forensics, UI/UX engineering, and modern web compliance across your machines. Automatically cloned, updated, registered, and indexed into **870+ compact indexed `SKILL.md` runbooks** by `python3 tools/setup_wizard.py` and `python3 tools/manage_tools.py`.
 
 ```bash
 # Audit installation status across all 62 repos & bundled skills:
@@ -18,7 +18,7 @@ python3 tools/manage_tools.py sync-local-skills
 # Clone or update all 62 repositories in parallel & sync global skill symlinks (incl. Hermes):
 python3 tools/manage_tools.py sync
 
-# Re-register all 62 repo skills + 79 bundled first-party skills globally (zero-duplication):
+# Re-register all 62 repo skills + 82 bundled first-party skills globally (zero-duplication):
 python3 tools/manage_tools.py register-skills
 ```
 
@@ -91,17 +91,20 @@ All 62 repositories reside exclusively inside `tools/` (isolated from your perso
 
 ---
 
-## Bundled First-Party & Custom Workstation Skills (`skills/` — 79 Portable Skills)
+## Bundled First-Party & Custom Workstation Skills (`skills/` — 82 Portable Skills)
 
-All 79 skills stored in `skills/` are automatically sanitized for cross-PC portability (zero hardcoded machine paths or credentials) and auto-registered on any fresh Windows/macOS/Linux machine into `~/.gemini/config/plugins/antigravity-workstation/skills/` (plus `~/.agents/skills`, `~/.claude/skills`, and `~/.codex/skills`, skipping duplicates if a local override exists in `~/.gemini/config/skills/`).
+All 82 skills stored in `skills/` are automatically sanitized for cross-PC portability (zero hardcoded machine paths or credentials) and auto-registered on any fresh Windows/macOS/Linux machine into `~/.gemini/config/plugins/antigravity-workstation/skills/` (plus `~/.claude/skills`, `~/.codex/skills`, and `~/.hermes/antigravity-skills/`, skipping duplicates if a local override exists in `~/.gemini/config/skills/`).
 
-### Featured Custom & Newly Bundled Skills (`v4.4`, `v4.3` & `v4.2`)
+### Featured Custom & Newly Bundled Skills (`v4.5`, `v4.4`, `v4.3` & `v4.2`)
 
 | Skill | Version / Scope | Purpose | Location |
 | :--- | :---: | :--- | :--- |
+| **`find-skills`** | `vercel-labs/skills` (MIT) | Discovers and installs vetted agent skills from `skills.sh` and the open agent skills ecosystem via `npx skills`. Promoted in `.agents/skills/`. | `skills/find-skills/` |
+| **`aegis-motion-3d-director`** | `v8.6` (Hybrid 3D × UI) | Smart Hybrid 3D-Visual × Live Interactive UI Cinema director runbook (`TRIBE v2` calibrated, `bg_image_src` parallax, `ProTransitionCraft`, beat-sync, Gate 5 v5.2 QA). Promoted in `.agents/skills/`. | `skills/aegis-motion-3d-director/` |
+| **`aegis-script-writer`** | `v3.6` (427-Reel × TRIBE v2) | High-retention Hindi/Hinglish Reel script writer enforcing 3-hook competition, `2.9–3.6 WPS`, `40–58s` stack sweet spot, verbatim Whisper caption parity, and 6-check audit. Promoted in `.agents/skills/`. | `skills/aegis-script-writer/` |
 | **`aegis-blog-autopublisher`** | `v2.0` (3 files) | Research, Gate-0/Gate-1 audit, Nano Banana 3 visual upgrade, and deploy source-audited Medical AI, AI & Tech, AI Concepts, India Health & Daily Briefs to `blog.aegishealthai.co.in`. Promoted in `.agents/skills/`. | `skills/aegis-blog-autopublisher/` |
 | **`exa-tavily-serper-search`** | `v4.4` (CLI + MCP + API) | First-class multi-engine live web search (pooled HTTP Keep-Alive), Tavily URL extraction, live GitHub repo verifier, and Gate 0b fact-checker (`tools/multi_search.py`, `workstation_web_search`, `workstation_fact_check`, `/v1/search/*`). Promoted in `.agents/skills/`. | `skills/exa-tavily-serper-search/` |
-| **`aegis-health-ai-reels-engine`** | `v6.4` (20 files) | Autonomous daily 3-Reels + Talking Avatar Duo studio (`1080×1920` + 5-slide carousels) with Gemini 3.8 Flash regional Hindi TTS, Flow ULTRA Omni 1.2 Flash, Gate 2.9 zero-pause trimmer/SFX, Remotion v6.2 optical transitions, Gate 5 QA, and multi-platform scheduling. Promoted in `.agents/skills/`. | `skills/aegis-health-ai-reels-engine/` |
+| **`aegis-health-ai-reels-engine`** | `v8.6` (21 files) | Autonomous daily 3-Reels + Talking Avatar Duo studio (`1080×1920` + 5-slide carousels) calibrated on 427 Reels + 175 Meta TRIBE v2 A100 scans, pure-SciPy `beat_sync_director.py`, Gemini 3.8 Flash regional Hindi TTS, Flow ULTRA Omni 1.2 Flash, Gate 2.9 zero-pause trimmer/SFX, Remotion v8.6, Gate 5 v5.2 QA, and multi-platform scheduling. Promoted in `.agents/skills/`. | `skills/aegis-health-ai-reels-engine/` |
 | **`cinematic-marathi-podcast-production`** | `v6.2` (2 files) | Natural-skin 1080p Marathi documentary & two-host podcast automation engine on Google Flow with Nano Banana 3 character sheets, Credit-Optimal Hybrid `10s / 15s` duration switching, 3-camera + B-Roll switching, and 4-gate QA. | `skills/cinematic-marathi-podcast-production/` |
 | **`build-with-exa`** | `v0.3.0` (14 files) | Canonical Exa neural web search, contents/highlights extraction, agentic search patterns, and `exa-cli` integration. | `skills/build-with-exa/` |
 | **`tavily-search`** / **`tavily-research`** / **`tavily-monitor`** | Suite (8 files) | Tavily real-time web search, primary-source URL extraction, deep multi-step research synthesis, and continuous web monitoring. | `skills/tavily-*/` |
