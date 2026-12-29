@@ -70,6 +70,8 @@ KNOWN_ANCHOR_ENTITIES: Set[str] = {
     "medlog", "arpa", "allstate", "starartemis", "artemis", "bodytwin",
 }
 
+PLATFORM_ANCHORS: Set[str] = {"muse", "ollama", "openclaw", "deepseek"}
+
 
 def _atomic_write_json(path: str, payload: Any) -> None:
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
@@ -407,6 +409,12 @@ def check_topic_duplicate(
             # live IG/FB posts, published ledger records with platforms, or CANCELLED/BLOCKED queue items.
             if exclude_self_slug_in_ledger and rec_source in ("content_ledger.covered_slugs",):
                 continue
+            if shared_anchors.issubset(PLATFORM_ANCHORS):
+                np_cand = cand_tokens - PLATFORM_ANCHORS
+                np_rec = rec_tokens - PLATFORM_ANCHORS
+                np_shared = np_cand & np_rec
+                if len(np_shared) < 3:
+                    continue
             return {
                 "is_duplicate": True,
                 "reason": f"anchor_entity_match ({', '.join(sorted(shared_anchors))})",

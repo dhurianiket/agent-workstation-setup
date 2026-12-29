@@ -351,18 +351,32 @@ def audit_reel_script(script_entry: Dict[str, Any]) -> Dict[str, Any]:
 
     full_spoken = " ".join(str(a.get("text") or "") for a in acts).strip()
     total_words = len([w for w in re.split(r"\s+", full_spoken) if w])
-    is_stack_cinema = (
-        script_entry.get("format") == "multi_tool_stack"
-        or script_entry.get("composition") == "AegisEditorialCinemaReel"
-        or len(acts) >= 5
+    is_deep_explainer = (
+        script_entry.get("format") == "deep_mechanism_explainer"
+        or bool(script_entry.get("deep_explainer"))
+        or "deep_mechanism" in str(script_entry.get("production_tier") or "").lower()
+        or "veo3d" in str(script_entry.get("production_tier") or "").lower()
     )
-    if is_stack_cinema:
+    is_stack_cinema = (
+        not is_deep_explainer
+        and (
+            script_entry.get("format") == "multi_tool_stack"
+            or script_entry.get("composition") == "AegisEditorialCinemaReel"
+            or len(acts) >= 5
+        )
+    )
+    if is_deep_explainer:
+        if total_words < 145 or total_words > 285:
+            warnings.append(
+                f"WORD_BUDGET_OUTSIDE_DEEP_EXPLAINER: {total_words} words (ideal 160..265 for 55-82s @professorofhow-grade deep mechanism teaching)."
+            )
+    elif is_stack_cinema:
         if total_words < 80 or total_words > 152:
             warnings.append(f"WORD_BUDGET_OUTSIDE_STACK: {total_words} words (ideal 90..145 for 34-48s multi-tool stack).")
     elif total_words < 55 or total_words > 108:
         warnings.append(f"WORD_BUDGET_OUTSIDE_V6: {total_words} words (ideal 65..105 for 2.8-3.3 WPS creator pace).")
 
-    max_act_words = 42 if is_stack_cinema else 26
+    max_act_words = 58 if is_deep_explainer else (42 if is_stack_cinema else 26)
     for i, a in enumerate(acts, start=1):
         txt = str(a.get("text") or "")
         spoken_hi = str(a.get("spoken_text_hi") or "")
@@ -408,9 +422,13 @@ def audit_reel_script(script_entry: Dict[str, Any]) -> Dict[str, Any]:
         )
     est_dur_31 = total_words / 3.1 if total_words else 0.0
     actual_dur = float(script_entry.get("total_duration_sec") or sum(float(a.get("duration_sec") or 0.0) for a in acts) or 0.0)
-    if not is_stack_cinema and est_dur_31 > 58.0:
+    if not is_stack_cinema and not is_deep_explainer and est_dur_31 > 58.0:
         warnings.append(
-            f"DURATION_RISK_60_90_DEAD_ZONE: ~{est_dur_31:.1f}s @3.1 WPS exceeds {CREATOR_OPTIMAL_DURATION_SEC[1]}s sweet spot (60-90s drops to 0.61x outlier / 67.6 TRIBE)."
+            f"DURATION_RISK_60_90_DEAD_ZONE: ~{est_dur_31:.1f}s @3.1 WPS exceeds {CREATOR_OPTIMAL_DURATION_SEC[1]}s sweet spot (set format='deep_mechanism_explainer' when teaching full causal mechanisms)."
+        )
+    if is_deep_explainer and est_dur_31 > 88.0:
+        warnings.append(
+            f"DEEP_EXPLAINER_OVER_IG_CAP: ~{est_dur_31:.1f}s @3.1 WPS approaches Instagram 90s Reels cap."
         )
     if actual_dur > 0:
         actual_wps = total_words / max(1.0, actual_dur)

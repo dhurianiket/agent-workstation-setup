@@ -13,12 +13,14 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import shutil
 import re
 import subprocess
 import sys
-from typing import Any, Dict, List, Tuple
+from difflib import SequenceMatcher
+from typing import Any, Dict, List, Optional, Tuple
 
 FFPROBE_BIN = os.environ.get("FFPROBE_BIN") or shutil.which("ffprobe") or (os.path.expanduser("~/.miniforge_ssd_link/bin/ffprobe") if os.path.exists(os.path.expanduser("~/.miniforge_ssd_link/bin/ffprobe")) else "ffprobe")
 
@@ -107,6 +109,164 @@ def align_clean_script_to_speech_window(
         )
         cursor += dur
     return aligned
+
+
+_DEVA_LATIN = {
+    "अ": "a", "आ": "aa", "इ": "i", "ई": "ee", "उ": "u", "ऊ": "oo", "ऋ": "ri",
+    "ए": "e", "ऐ": "ai", "ओ": "o", "औ": "au", "ऑ": "o", "ऍ": "e",
+    "क": "k", "ख": "kh", "ग": "g", "घ": "gh", "ङ": "n",
+    "च": "ch", "छ": "chh", "ज": "j", "झ": "jh", "ञ": "n",
+    "ट": "t", "ठ": "th", "ड": "d", "ढ": "dh", "ण": "n",
+    "त": "t", "थ": "th", "द": "d", "ध": "dh", "न": "n",
+    "प": "p", "फ": "f", "ब": "b", "भ": "bh", "म": "m",
+    "य": "y", "र": "r", "ल": "l", "व": "v", "श": "sh", "ष": "sh", "स": "s", "ह": "h",
+    "क़": "k", "ख़": "kh", "ग़": "g", "ज़": "z", "ड़": "r", "ढ़": "rh", "फ़": "f",
+    "ा": "a", "ि": "i", "ी": "i", "ु": "u", "ू": "u", "ृ": "ri",
+    "े": "e", "ै": "ai", "ो": "o", "ौ": "au", "ॉ": "o", "ॅ": "e",
+    "ं": "n", "ँ": "n", "ः": "h", "्": "", "़": "",
+    "०": "0", "१": "1", "२": "2", "३": "3", "४": "4",
+    "५": "5", "६": "6", "७": "7", "८": "8", "९": "9",
+}
+
+
+def _deva_to_latin(text: str) -> str:
+    out: List[str] = []
+    for ch in text.lower():
+        if ch in _DEVA_LATIN:
+            out.append(_DEVA_LATIN[ch])
+        elif ch.isalnum():
+            out.append(ch)
+    return "".join(out).replace("ph", "f").replace("w", "v").replace("ee", "i").replace("oo", "u")
+
+
+def _spoken_weight(tok: str) -> float:
+    clean = re.sub(r"[^\w\u0900-\u097f₹\.\-]", "", tok)
+    if "₹" in tok or re.search(r"\d,\d", tok):
+        return 2.5
+    if "." in clean and len(clean) > 8:
+        return 3.5
+    if "-" in clean or "/" in clean:
+        return 2.0
+    return 1.0
+
+
+def align_script_to_whisper_words(
+    text: str,
+    extracted_words: List[Dict[str, Any]],
+    timeline_cursor: float,
+    actual_dur: float,
+    clip_code: str,
+    speaker: str,
+) -> List[Dict[str, Any]]:
+    """Monotonic phonetic DP projecting typo-free Hinglish manifest tokens onto EVERY real Whisper word & pause gap."""
+    disp_tokens = [clean_display_word(w) for w in text.split() if w.strip() and re.search(r"[\w\u0900-\u097f₹%]", w)]
+    n = len(disp_tokens)
+    m = len(extracted_words)
+    if n == 0:
+        return []
+    if m < 2:
+        return estimate_word_timings(text, timeline_cursor, actual_dur, clip_code, speaker)
+
+    exp_w = [_spoken_weight(t) for t in disp_tokens]
+    scale = m / max(1.0, sum(exp_w))
+    neg_inf = -1e9
+    dp = [[neg_inf] * (m + 1) for _ in range(n + 1)]
+    parent: List[List[Optional[Tuple[int, int]]]] = [[None] * (m + 1) for _ in range(n + 1)]
+    dp[0][0] = 0.0
+
+    for i in range(1, n + 1):
+        a = _deva_to_latin(disp_tokens[i - 1])
+        ideal_k = max(1.0, exp_w[i - 1] * scale)
+        max_k = min(6, max(3, int(math.ceil(ideal_k)) + 2))
+        for j in range(0, m + 1):
+            best = neg_inf
+            best_prev = None
+            for k in range(1, max_k + 1):
+                if j - k < 0 or dp[i - 1][j - k] <= neg_inf / 2:
+                    continue
+                b = "".join(_deva_to_latin(str(extracted_words[x]["word"])) for x in range(j - k, j))
+                sim = SequenceMatcher(None, a, b).ratio() if a and b else 0.1
+                if a and b and (a in b or b in a):
+                    sim = max(sim, 0.78)
+                if a and b and a[0] == b[0]:
+                    sim = min(1.0, sim + 0.12)
+                pause_pen = sum(
+                    0.45 * (float(extracted_words[x + 1]["start"]) - float(extracted_words[x]["end"]))
+                    for x in range(j - k, j - 1)
+                    if float(extracted_words[x + 1]["start"]) - float(extracted_words[x]["end"]) > 0.35
+                )
+                sc = dp[i - 1][j - k] + sim * 1.4 - 0.22 * abs(k - ideal_k) - pause_pen
+                if sc > best:
+                    best = sc
+                    best_prev = (i - 1, j - k)
+            if dp[i - 1][j] > neg_inf / 2 and dp[i - 1][j] - 0.55 > best:
+                best = dp[i - 1][j] - 0.55
+                best_prev = (i - 1, j)
+            dp[i][j] = best
+            parent[i][j] = best_prev
+
+    groups: List[Tuple[int, int]] = []
+    ci, cj = n, m
+    while ci > 0:
+        prev = parent[ci][cj]
+        if prev is None:
+            groups.append((cj, cj))
+            ci -= 1
+        else:
+            groups.append((prev[1], cj))
+            ci, cj = prev
+    groups.reverse()
+
+    raw_spans: List[Tuple[str, Optional[float], Optional[float]]] = []
+    for tok, (a_idx, b_idx) in zip(disp_tokens, groups):
+        if b_idx > a_idx:
+            st = float(extracted_words[a_idx]["start"])
+            en = max(st + 0.06, float(extracted_words[b_idx - 1]["end"]))
+            raw_spans.append((tok, st, en))
+        else:
+            raw_spans.append((tok, None, None))
+
+    out: List[Dict[str, Any]] = []
+    max_t = timeline_cursor + actual_dur - 0.02
+    idx = 0
+    while idx < n:
+        tok, st, en = raw_spans[idx]
+        if st is not None and en is not None:
+            j = idx + 1
+            while j < n and raw_spans[j][1] is None:
+                j += 1
+            if j == idx + 1:
+                items = [(tok, st, en)]
+            else:
+                span_d = max(0.12, en - st)
+                ws = [max(2.0, float(len(raw_spans[x][0]))) for x in range(idx, j)]
+                tw = sum(ws)
+                cur = st
+                items = []
+                for x, wv in zip(range(idx, j), ws):
+                    d = span_d * (wv / tw)
+                    items.append((raw_spans[x][0], cur, cur + max(0.05, d * 0.94)))
+                    cur += d
+            for t_str, s0, e0 in items:
+                if out and s0 < out[-1]["end"]:
+                    s0 = out[-1]["end"]
+                s0 = min(s0, max_t - 0.04)
+                e0 = max(s0 + 0.05, min(e0, max_t))
+                out.append({"word": t_str, "start": round(s0, 3), "end": round(e0, 3), "clip_code": clip_code, "clip": clip_code, "speaker": speaker})
+            idx = j
+        else:
+            j = idx
+            while j < n and raw_spans[j][1] is None:
+                j += 1
+            next_st = raw_spans[j][1] if j < n and raw_spans[j][1] is not None else (timeline_cursor + 0.5)
+            prev_en = out[-1]["end"] if out else timeline_cursor
+            step = max(0.12, next_st - prev_en) / max(1, j - idx)
+            for k_idx, x in enumerate(range(idx, j)):
+                s0 = min(prev_en + k_idx * step, max_t - 0.04)
+                e0 = max(s0 + 0.05, min(s0 + max(0.05, step * 0.92), max_t))
+                out.append({"word": raw_spans[x][0], "start": round(s0, 3), "end": round(e0, 3), "clip_code": clip_code, "clip": clip_code, "speaker": speaker})
+            idx = j
+    return out
 
 
 def estimate_word_timings(text: str, offset_sec: float, duration_sec: float, clip_code: str, speaker: str) -> List[Dict[str, Any]]:
@@ -218,15 +378,14 @@ def run_whisper_audit(
             if remove_flagged and os.path.exists(clip_path):
                 os.remove(clip_path)
         else:
-            # Project typo-free Hinglish manifest typography onto Whisper's exact detected speech [start..end] envelope
+            # Lock typo-free Hinglish manifest tokens onto EVERY real Whisper word & pause gap via phonetic DP
             if extracted_words:
-                speech_start = extracted_words[0]["start"]
-                speech_end = max(speech_start + 0.8, extracted_words[-1]["end"])
                 all_words.extend(
-                    align_clean_script_to_speech_window(
+                    align_script_to_whisper_words(
                         clip.get("text", ""),
-                        speech_start,
-                        min(timeline_cursor + actual_dur - 0.08, speech_end),
+                        extracted_words,
+                        timeline_cursor,
+                        actual_dur,
                         code,
                         speaker,
                     )

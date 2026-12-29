@@ -59,25 +59,27 @@ HCP_NETWORK_ROIS: Dict[str, List[str]] = {
     "executive_load": ["9-46d", "46", "a9-46v", "p9-46v", "IFSp", "PFm", "IP1", "IP2"],
 }
 
-# Verified empirical percentiles from 423 creator reels (TRIBE v2 n=171; editing/audio n=423; speech n=420)
-# Source: state/tribe_v2_creator_corpus_2026-12-22.json
+# Verified empirical percentiles from 1,096 creator reels across 43 Big Creators + 31 Outliers
+# (Meta TRIBE v2 n=199 creator scans / 203 total; editing/audio n=675+423; Whisper speech n=1,079; rea-video n=9)
+# Source: state/tribe_v2_creator_corpus_2026-12-26_plus43.json
 CREATOR_CORPUS_BENCHMARKS: Dict[str, Dict[str, float]] = {
-    "composite_neuro_score": {"P50": 66.5, "P75": 92.75, "P90": 100.0},
-    "hook_3s_arrest_score": {"P50": 89.2, "P75": 100.0, "P90": 100.0},
+    "composite_neuro_score": {"P50": 70.2, "P75": 95.35, "P90": 100.0},
+    "hook_3s_arrest_score": {"P50": 93.4, "P75": 100.0, "P90": 100.0},
     "hook_arrest_score": {"P50": 100.0, "P75": 100.0, "P90": 100.0},
-    "cta_encoding_score": {"P50": 82.3, "P75": 100.0, "P90": 100.0},
+    "cta_encoding_score": {"P50": 84.4, "P75": 100.0, "P90": 100.0},
     "mid_reel_retention_delta": {"P50": -0.0021, "P75": 0.0972, "P90": 0.1704},
-    "cognitive_overload_index": {"P50": -0.0287, "P75": 0.0169, "P90": 0.0525},  # lower is cleaner
-    "net_visual_motion": {"P50": 0.0677, "P75": 0.1162, "P90": 0.1785},
-    "net_auditory_prosody": {"P50": 0.1437, "P75": 0.1821, "P90": 0.2113},
-    "net_language_semantic": {"P50": 0.0723, "P75": 0.1103, "P90": 0.1497},
-    "net_attention_salience": {"P50": 0.0851, "P75": 0.1136, "P90": 0.1602},
-    "net_narrative_dmn": {"P50": -0.0155, "P75": 0.0174, "P90": 0.0444},
+    "cognitive_overload_index": {"P50": -0.0280, "P75": 0.0103, "P90": 0.0512},  # lower is cleaner
+    "net_visual_motion": {"P50": 0.0717, "P75": 0.1229, "P90": 0.1887},
+    "net_auditory_prosody": {"P50": 0.1490, "P75": 0.1878, "P90": 0.2278},
+    "net_language_semantic": {"P50": 0.0740, "P75": 0.1103, "P90": 0.1486},
+    "net_attention_salience": {"P50": 0.0884, "P75": 0.1148, "P90": 0.1604},
+    "net_narrative_dmn": {"P50": -0.0119, "P75": 0.0169, "P90": 0.0444},
     "net_executive_load": {"P50": 0.0531, "P75": 0.0733, "P90": 0.1003},
-    "cuts_per_10s": {"P50": 2.57, "P75": 4.02, "P90": 5.206},
+    "cuts_per_10s": {"P50": 2.15, "P75": 3.67, "P90": 5.068},
     "cuts_first_6s": {"P50": 1.0, "P75": 2.0, "P90": 4.0},
-    "words_per_sec": {"P25": 2.8043, "P50": 3.382, "P75": 3.712, "P90": 3.9626},
-    "first_word_sec": {"P50": 0.0, "P75": 0.0, "P90": 0.0},
+    "words_per_sec": {"P25": 1.8705, "P50": 3.089, "P75": 3.649, "P90": 4.069},
+    "first_word_sec": {"P50": 0.0, "P75": 0.0, "P90": 0.34},
+    "audio_lufs": {"P50": -14.10, "P75": -14.10, "P90": -14.10},
 }
 
 

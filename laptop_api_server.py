@@ -1,5 +1,5 @@
 """
-Laptop Unified AI Agent & Model API Server (v4.5 — Hermes Desktop Integration, Security Auditor & 62-Repo Control Center)
+Laptop Unified AI Agent & Model API Server (v4.6 — Cinema-First Hybrid Skills, 63 Auto-Updated Repos & Hermes Desktop Bridge)
 ===========================================================================================================================
 Key capabilities:
 - Multi-Provider BYOK + AWS Bedrock Gateway:
@@ -59,7 +59,7 @@ _env_path = _REPO_DIR / ".env"
 if _env_path.exists():
     load_dotenv(_env_path)
 
-app = FastAPI(title="Antigravity Autonomous Workstation Gateway", version="4.5.0")
+app = FastAPI(title="Antigravity Autonomous Workstation Gateway", version="4.6.0")
 
 app.add_middleware(
     CORSMiddleware,

@@ -401,7 +401,8 @@ def set_flow_settings(aspect_ratio: str = "9:16", duration_sec: int = 8, prefer_
     time.sleep(0.6)
 
     # Only open model family selector if we actually need to switch away from current model
-    desired_substr = "Veo 3.1" if prefer_veo_lite else "Omni 1."
+    desired_substr = "Veo 3.1 - Lite" if prefer_veo_lite else "Omni 1."
+    fallback_substr = "Veo 3.1" if prefer_veo_lite else "Omni 1."
     r_model = run_js(f"""
     (function() {{
         const sel = document.querySelector("button[aria-label='Select model family']");
@@ -417,8 +418,12 @@ def set_flow_settings(aspect_ratio: str = "9:16", duration_sec: int = 8, prefer_
         time.sleep(0.7)
         r_pick = run_js(f"""
         (function() {{
-            const opts = Array.from(document.querySelectorAll("[role=menuitem], [role=option], button"))
-                .filter(el => el.offsetParent !== null && (el.innerText || "").includes("{desired_substr}"));
+            const allOpts = Array.from(document.querySelectorAll("[role=menuitem], [role=option], button"))
+                .filter(el => el.offsetParent !== null);
+            let opts = allOpts.filter(el => (el.innerText || "").includes("{desired_substr}"));
+            if (!opts.length) {{
+                opts = allOpts.filter(el => (el.innerText || "").includes("{fallback_substr}") && !(el.innerText || "").includes("Quality"));
+            }}
             const target = opts.pop();
             if (target) {{ target.click(); return "PICKED_" + target.innerText.replace(/\\n+/g, " ").trim(); }}
             return "OPTION_NOT_FOUND";
@@ -1190,28 +1195,26 @@ def attach_camera_plate(plate_path: str) -> None:
     if not paste_res.startswith("PASTED:"):
         raise RuntimeError(f"PLATE_LOCK_FAILED: ClipboardEvent paste returned {paste_res!r} for {fname}")
 
-    # Wait dynamically for Flow Ingredient chip + uploaded preview image (NEVER check 'close' which matches Clear prompt!)
+    # Wait dynamically for Flow Ingredient chip to finish uploading (`aria-busy !== "true"`, up to 90s)
     t0 = time.time()
     attached_state = "TIMEOUT"
     time.sleep(2.5)
-    while time.time() - t0 < 25.0:
+    poll_idx = 0
+    while time.time() - t0 < 90.0:
         state = run_js("""
         (function() {
             const txt = document.body.innerText || "";
-            const tail = txt.slice(-500);
+            const tail = txt.slice(-600);
             if (tail.includes("prominent people") || tail.includes("violate") || tail.includes("couldn't upload")) {
                 return "REJECTED";
             }
-            if (/image\\s*\\n\\s*\\d+%/.test(tail)) {
-                return "UPLOADING";
-            }
             const chips = Array.from(document.querySelectorAll("button[aria-label='Ingredient']")).filter(
                 b => b.offsetParent !== null
-            ).length;
-            const imgs = Array.from(document.querySelectorAll("img[alt='Ingredient image']")).filter(
-                i => i.offsetParent !== null
-            ).length;
-            return (chips >= 1 && imgs >= 1) ? ("READY:" + chips + ":" + imgs) : ("WAITING:" + chips + ":" + imgs);
+            );
+            const readyChips = chips.filter(b => b.getAttribute("aria-busy") !== "true");
+            const busyChips = chips.filter(b => b.getAttribute("aria-busy") === "true");
+            if (readyChips.length >= 1 && busyChips.length === 0) return "READY:" + readyChips.length;
+            return "WAITING:chips=" + chips.length + ":busy=" + busyChips.length;
         })()
         """)
         if state == "REJECTED":
@@ -1219,6 +1222,9 @@ def attach_camera_plate(plate_path: str) -> None:
         if state.startswith("READY:"):
             attached_state = state
             break
+        if poll_idx % 5 == 0:
+            print(f"  [UPLOAD WAIT] {fname}: {state} ({time.time() - t0:.1f}s)", flush=True)
+        poll_idx += 1
         time.sleep(1.2)
 
     if not attached_state.startswith("READY:"):
@@ -1246,6 +1252,8 @@ def attach_camera_plate(plate_path: str) -> None:
 
 
 def build_prompt_for_clip(clip: Dict[str, Any], manifest: Dict[str, Any]) -> str:
+    if clip.get("custom_omni_prompt"):
+        return str(clip["custom_omni_prompt"]).strip().replace('"', '\\"')
     cam = clip["camera"]
     # Always prefer pure Devanagari Hindi spoken_text_hi for Omni 1.2 Flash audio so phonology is 100% Indian Hindi (zero US accent!)
     raw_spoken = str(clip.get("spoken_text_hi") or clip.get("text") or "").strip()
@@ -1321,10 +1329,29 @@ def build_prompt_for_clip(clip: Dict[str, Any], manifest: Dict[str, Any]) -> str
     )
 
 
+def ensure_all_media_view() -> str:
+    """Switches from Google Flow Chat (`/chat/...`) to the `All media` direct generator grid."""
+    res = run_js("""
+    (function() {
+        if (!location.pathname.includes("/chat/")) return "ALREADY_ALL_MEDIA:" + location.href;
+        const link = Array.from(document.querySelectorAll("a, button")).find(
+            el => el.offsetParent !== null && /all\\s*media/i.test(el.innerText || "")
+        );
+        if (link) { link.click(); return "CLICKED_ALL_MEDIA"; }
+        return "NO_ALL_MEDIA_LINK";
+    })()
+    """)
+    if res == "CLICKED_ALL_MEDIA":
+        time.sleep(2.5)
+    return res
+
+
 def submit_clip(clip: Dict[str, Any], manifest: Dict[str, Any], plates_dir: str) -> None:
     cam = clip["camera"]
     dur = int(clip.get("duration_sec", 8))
     prefer_veo = clip.get("flow_model") == "veo_3_1_lite"
+    view_res = ensure_all_media_view()
+    print(f"[VIEW] {clip['code']}: {view_res}", flush=True)
     set_flow_settings(aspect_ratio="9:16", duration_sec=dur, prefer_veo_lite=prefer_veo)
 
     if cam in PLATE_MAP:
@@ -1332,6 +1359,11 @@ def submit_clip(clip: Dict[str, Any], manifest: Dict[str, Any], plates_dir: str)
         attach_camera_plate(plate_path)
     else:
         clear_prompt_and_chips()
+
+    # Capture grid card baseline & close any open Settings popover cleanly
+    before_reuse = int(run_js('String(document.querySelectorAll("button[aria-label=\'Reuse prompt\']").length)') or "0")
+    run_js('document.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape", bubbles: true}));')
+    time.sleep(0.4)
 
     prompt_text = build_prompt_for_clip(clip, manifest)
     run_js(f"""
@@ -1354,20 +1386,75 @@ def submit_clip(clip: Dict[str, Any], manifest: Dict[str, Any], plates_dir: str)
             raise RuntimeError(
                 f"PLATE_LOCK_PRE_SUBMIT_ABORT: {clip['code']} ({cam}) has {chip_check} Ingredient chip(s) right before submit — refusing to generate without locked face plate!"
             )
-    st = run_js("""
-    (function() {
-        const btn = document.querySelector("button[aria-label='Start generation']");
-        if (!btn || btn.disabled) return "DISABLED";
-        btn.click();
-        return "STARTED";
-    })()
-    """)
+
+    # Poll up to 20s for Start generation button to become enabled & all Ingredient chips non-busy
+    st = "DISABLED"
+    for wait_i in range(20):
+        st = run_js("""
+        (function() {
+            const busyChips = Array.from(document.querySelectorAll("button[aria-label='Ingredient']"))
+                .filter(b => b.offsetParent !== null && b.getAttribute("aria-busy") === "true").length;
+            const btn = document.querySelector("button[aria-label='Start generation']");
+            if (!btn) return "NO_BTN";
+            if (busyChips > 0) return "BUSY_CHIP:" + busyChips;
+            if (btn.disabled) return "DISABLED";
+            btn.click();
+            return "STARTED";
+        })()
+        """)
+        if st == "STARTED":
+            break
+        if wait_i % 5 == 0:
+            print(f"  [SUBMIT WAIT] {clip['code']}: {st} ({wait_i}s)", flush=True)
+        time.sleep(1.0)
     print(f"Submitted {clip['code']} ({cam}, {dur}s, veo_lite={prefer_veo}): {st}", flush=True)
-    time.sleep(4.0)
+    if st != "STARTED":
+        raise RuntimeError(f"FLOW_START_BTN_DISABLED: {clip['code']} could not submit ({st}).")
+
+    # Poll up to 26s for EITHER Flow Chat approval button (anywhere in DOM) OR new Reuse prompt card count > before_reuse
+    for poll_i in range(13):
+        time.sleep(2.0)
+        raw_state = run_js(f"""
+        (function() {{
+            const bodyTxt = (document.body.innerText || "").replace(/\\s+/g, " ");
+            const btns = Array.from(document.querySelectorAll("button")).filter(b => b.offsetParent !== null);
+            const alwaysBtn = btns.find(b => /always\\s+approve\\s+in\\s+project/i.test((b.innerText || "").trim()));
+            const appBtn = btns.find(b => /^check\\s*approve$|^approve$/i.test((b.innerText || "").replace(/\\s+/g, " ").trim()));
+            const mCost = bodyTxt.match(/costing\\s+(\\d+)\\s+credits?/i);
+            const cost = mCost ? parseInt(mCost[1], 10) : 0;
+            if (alwaysBtn || appBtn) {{
+                if (cost > 36) return "OVER_BUDGET:" + cost;
+                const chosen = alwaysBtn || appBtn;
+                chosen.click();
+                return "APPROVED:" + (alwaysBtn ? "ALWAYS" : "ONCE") + ":" + cost;
+            }}
+            const reuseNow = document.querySelectorAll("button[aria-label='Reuse prompt']").length;
+            return JSON.stringify({{reuseNow, beforeReuse: {before_reuse}, inChat: location.pathname.includes("/chat/")}});
+        }})()
+        """)
+        if raw_state.startswith("OVER_BUDGET:"):
+            raise RuntimeError(f"FLOW_CHAT_CREDIT_GUARD: {clip['code']} requested {raw_state.split(':')[1]} cr (> 36 cr cap)!")
+        if raw_state.startswith("APPROVED:"):
+            print(f"[FLOW CHAT APPROVED] {clip['code']}: {raw_state}", flush=True)
+            time.sleep(3.0)
+            back = ensure_all_media_view()
+            print(f"[VIEW AFTER APPROVE] {clip['code']}: {back}", flush=True)
+            return
+        try:
+            info = json.loads(raw_state)
+            if int(info.get("reuseNow", 0)) > int(info.get("beforeReuse", 0)):
+                print(f"[CARD APPEARED] {clip['code']}: reuse {info['beforeReuse']} -> {info['reuseNow']}", flush=True)
+                ensure_all_media_view()
+                return
+        except Exception:
+            pass
+    ensure_all_media_view()
 
 
 def wait_top_n_ready(n: int = 2, timeout: int = 240) -> List[str]:
+    ensure_all_media_view()
     t0 = time.time()
+    empty_since: Optional[float] = None
     last_arr: List[str] = []
     while time.time() - t0 < timeout:
         raw = run_js(f"""
@@ -1386,6 +1473,15 @@ def wait_top_n_ready(n: int = 2, timeout: int = 240) -> List[str]:
             if len(arr) >= n and all("%" not in s and "Generating" not in s for s in arr):
                 print(f"Top {n} card(s) finished!", flush=True)
                 return arr
+            if len(arr) == 0:
+                if empty_since is None:
+                    empty_since = time.time()
+                elif time.time() - empty_since > 45.0:
+                    raise RuntimeError(
+                        "FLOW_NO_CARDS_DETECTED: 0 Reuse prompt cards visible in All media for >45s — aborting fast."
+                    )
+            else:
+                empty_since = None
             print("Progress:", [s[:45] for s in arr], flush=True)
         time.sleep(5)
     print("Warning: Timeout waiting for cards:", last_arr, flush=True)
@@ -1393,18 +1489,27 @@ def wait_top_n_ready(n: int = 2, timeout: int = 240) -> List[str]:
 
 
 def trigger_1080p_card(idx: int) -> str:
-    run_js(f"""
+    direct = run_js(f"""
     (function() {{
         document.body.click();
         const reuseBtns = Array.from(document.querySelectorAll("button[aria-label='Reuse prompt']"));
         const b = reuseBtns[{idx}];
-        if (b) {{
-            b.scrollIntoView({{block: "center"}});
-            const more = b.parentElement.querySelector("button[aria-label='More options']");
-            if (more) more.click();
+        if (!b) return "NO_CARD";
+        b.scrollIntoView({{block: "center"}});
+        let el = b;
+        for (let k = 0; k < 6 && el.parentElement; k++) el = el.parentElement;
+        const dl = el.querySelector("button[aria-label='Download']");
+        if (dl && dl.offsetParent !== null) {{
+            dl.click();
+            return "CLICKED_DIRECT_DL";
         }}
+        const more = b.parentElement.querySelector("button[aria-label='More options']");
+        if (more) more.click();
+        return "OPENED_MORE";
     }})()
     """)
+    if direct == "CLICKED_DIRECT_DL":
+        return "CLICKED_1080P"
     time.sleep(0.8)
     run_js("""
     (function() {
@@ -1959,6 +2064,161 @@ def run_production_queue(
             clean_failed_flow_cards()
 
 
+def animate_broll_plates_veo_lite(spec_json_path: str, max_reel_credits: int = 40) -> List[str]:
+    """
+    Animates bespoke 1080x1920 3D base plates into living 9:16 3D motion videos using
+    Google Flow ULTRA Veo 3.1 - Lite I2V (5 cr/clip on ULTRA; 4 clips = 20 cr).
+    JSON schema: {"project_name": "...", "run_id": "...", "jobs": [{"id": "...", "plate_path": "...", "output_mp4": "...", "prompt": "..."}]}
+    """
+    with open(spec_json_path, "r", encoding="utf-8") as fp:
+        spec = json.load(fp)
+    jobs: List[Dict[str, Any]] = spec.get("jobs") or []
+    if not jobs:
+        raise RuntimeError(f"No jobs found in {spec_json_path}")
+
+    project_name = str(spec.get("project_name") or "Aegis 3D Veo Lite Studio")
+    run_id = str(spec.get("run_id") or os.path.basename(os.path.dirname(os.path.abspath(spec_json_path))))
+    pending = [
+        j for j in jobs
+        if not (os.path.isfile(str(j["output_mp4"])) and os.path.getsize(str(j["output_mp4"])) > 700_000)
+    ]
+    if not pending:
+        print(f"[VEO 3D SKIP] All {len(jobs)} living 3D clips already exist.", flush=True)
+        return [str(j["output_mp4"]) for j in jobs]
+
+    est_cost = len(pending) * int(FLOW_ACCOUNTS.get(ACTIVE_FLOW_ACCOUNT, {}).get("veo_lite_cost", 5))
+    if est_cost > max_reel_credits:
+        raise RuntimeError(f"VEO_3D_BUDGET_EXCEEDED: {est_cost} cr > max_reel_credits={max_reel_credits}")
+
+    cur_url = ensure_flow_tab_open(FLOW_URL, navigate=False)
+    pre_state = run_js("""
+    (function() {
+        const btns = Array.from(document.querySelectorAll("button")).filter(b => b.offsetParent !== null);
+        const alwaysBtn = btns.find(b => /always\\s+approve\\s+in\\s+project/i.test((b.innerText || "").trim()));
+        if (alwaysBtn) { alwaysBtn.click(); return "APPROVED_PENDING_CLIP"; }
+        const reuseCnt = document.querySelectorAll("button[aria-label='Reuse prompt']").length;
+        return "REUSE_COUNT:" + reuseCnt;
+    })()
+    """)
+    reused_first = False
+    if "/project/" in (cur_url or "") and pre_state == "APPROVED_PENDING_CLIP":
+        print(f"[VEO 3D RESUME] Approved pending clip in open project ({pre_state}): {cur_url}", flush=True)
+        reused_first = True
+        time.sleep(2.5)
+        ensure_all_media_view()
+    elif "/project/" in (cur_url or ""):
+        ensure_all_media_view()
+    else:
+        create_new_flow_project(project_name, duration_sec=8)
+    saved_paths: List[str] = []
+
+    for bi in range(0, len(pending), 2):
+        batch = pending[bi : bi + 2]
+        clean_failed_flow_cards()
+        for j_idx, job in enumerate(batch):
+            if reused_first and bi == 0 and j_idx == 0:
+                print(f"[VEO 3D REUSED] {job['id']} already submitted & approved in open project.", flush=True)
+                record_credit_event(run_id, str(job["id"]), "omni_1_2_flash_3d", 8, 24)
+                continue
+            plate_path = str(job.get("plate_path") or "").strip()
+            if plate_path and not os.path.isfile(plate_path):
+                raise RuntimeError(f"Missing 3D start plate: {plate_path}")
+            jid = str(job["id"])
+            prompt_safe = str(job["prompt"]).strip().replace('"', "'")
+            ensure_all_media_view()
+            set_flow_settings(aspect_ratio="9:16", duration_sec=8, prefer_veo_lite=True)
+            if plate_path:
+                attach_camera_plate(plate_path)
+            else:
+                clear_prompt_and_chips()
+            before_reuse = int(run_js('String(document.querySelectorAll("button[aria-label=\'Reuse prompt\']").length)') or "0")
+            run_js('document.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape", bubbles: true}));')
+            time.sleep(0.4)
+            run_js(f"""
+            (function() {{
+                const pm = document.querySelector(".ProseMirror");
+                pm.focus();
+                const p = pm.querySelector("p");
+                const newText = {json.dumps(prompt_safe)};
+                if (p && p.lastChild && p.lastChild.nodeType === 3) p.lastChild.nodeValue = newText;
+                else if (p) p.textContent = newText;
+                else pm.textContent = newText;
+                pm.dispatchEvent(new InputEvent("input", {{bubbles: true, inputType: "insertText", data: newText}}));
+            }})()
+            """)
+            time.sleep(0.8)
+            st = "DISABLED"
+            for wait_i in range(20):
+                st = run_js("""
+                (function() {
+                    const busyChips = Array.from(document.querySelectorAll("button[aria-label='Ingredient']"))
+                        .filter(b => b.offsetParent !== null && b.getAttribute("aria-busy") === "true").length;
+                    const btn = document.querySelector("button[aria-label='Start generation']");
+                    if (!btn) return "NO_BTN";
+                    if (busyChips > 0) return "BUSY_CHIP:" + busyChips;
+                    if (btn.disabled) return "DISABLED";
+                    btn.click();
+                    return "STARTED";
+                })()
+                """)
+                if st == "STARTED":
+                    break
+                time.sleep(1.0)
+            print(f"[VEO 3D SUBMIT] {jid} (Veo 3.1 - Lite, 5 cr): {st}", flush=True)
+            if st != "STARTED":
+                raise RuntimeError(f"VEO_3D_SUBMIT_FAILED: {jid} ({st})")
+            # Handle optional Flow Chat Approve button or wait for card to appear
+            for _ in range(12):
+                time.sleep(2.0)
+                raw_state = run_js(f"""
+                (function() {{
+                    const bodyTxt = (document.body.innerText || "").replace(/\\s+/g, " ");
+                    const btns = Array.from(document.querySelectorAll("button")).filter(b => b.offsetParent !== null);
+                    const alwaysBtn = btns.find(b => /always\\s+approve\\s+in\\s+project/i.test((b.innerText || "").trim()));
+                    const appBtn = btns.find(b => /^check\\s*approve$|^approve$/i.test((b.innerText || "").replace(/\\s+/g, " ").trim()));
+                    const mCost = bodyTxt.match(/costing\\s+(\\d+)\\s+credits?/i);
+                    const cost = mCost ? parseInt(mCost[1], 10) : 0;
+                    if (alwaysBtn || appBtn) {{
+                        if (cost > 26) return "OVER_BUDGET:" + cost;
+                        (alwaysBtn || appBtn).click();
+                        return "APPROVED:" + cost;
+                    }}
+                    const reuseNow = document.querySelectorAll("button[aria-label='Reuse prompt']").length;
+                    return JSON.stringify({{reuseNow, beforeReuse: {before_reuse}}});
+                }})()
+                """)
+                if raw_state.startswith("OVER_BUDGET:"):
+                    raise RuntimeError(f"VEO_3D_CREDIT_GUARD: {jid} asked for {raw_state} (> 20 cr)!")
+                if raw_state.startswith("APPROVED:"):
+                    print(f"[VEO 3D APPROVED] {jid}: {raw_state}", flush=True)
+                    time.sleep(2.5)
+                    ensure_all_media_view()
+                    break
+                try:
+                    info = json.loads(raw_state)
+                    if int(info.get("reuseNow", 0)) > int(info.get("beforeReuse", 0)):
+                        print(f"[VEO 3D CARD] {jid}: reuse {info['beforeReuse']} -> {info['reuseNow']}", flush=True)
+                        ensure_all_media_view()
+                        break
+                except Exception:
+                    pass
+            record_credit_event(run_id, jid, "veo_3_1_lite_3d", 8, int(FLOW_ACCOUNTS.get(ACTIVE_FLOW_ACCOUNT, {}).get("veo_lite_cost", 5)))
+            time.sleep(2.0)
+
+        wait_top_n_ready(n=len(batch), timeout=260)
+        # In Flow All Media grid, newest submitted clip is card index 0 -> reverse batch order matches top-down cards
+        for card_idx, job in enumerate(reversed(batch)):
+            jid = str(job["id"])
+            out_mp4 = str(job["output_mp4"])
+            os.makedirs(os.path.dirname(os.path.abspath(out_mp4)), exist_ok=True)
+            dl_mp4 = download_single_card_1080p(card_idx, label=jid)
+            fake_clip = {"code": jid, "filename": os.path.basename(out_mp4)}
+            sharpen_and_store_clip(fake_clip, dl_mp4, os.path.dirname(os.path.abspath(out_mp4)))
+            saved_paths.append(out_mp4)
+
+    return saved_paths
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Aegis Health AI Google Flow 9:16 Portrait Reels & Free Image Engine (v4.0 — 10K Pool)")
     parser.add_argument("--manifest", help="Path to reel_manifest.json")
@@ -1987,10 +2247,18 @@ def main() -> int:
     parser.add_argument("--image-model", default="Nano Banana 3", help="Flow free image model (Nano Banana 3 / 2.1 / 2 Lite)")
     parser.add_argument("--image-res", default="2k", choices=("1k", "2k"), help="Resolution for Nano Banana 3 (0 credits)")
     parser.add_argument("--strict-account", action="store_true", help="Fast-fail if desktop Chrome does not have EXPECTED_FLOW_EMAIL signed in across /u/0..2")
+    parser.add_argument("--animate-plates-json", default="", help="JSON spec to animate 1080x1920 3D plates into living 9:16 MP4s via Veo 3.1 - Lite I2V (5 cr/clip on ULTRA)")
     args = parser.parse_args()
 
     profile = configure_flow_account(args.flow_account)
     print(f"[FLOW ACCOUNT] profile={ACTIVE_FLOW_ACCOUNT} | email={profile['email']} | tier={profile['tier']} | url={FLOW_URL}", flush=True)
+
+    if args.animate_plates_json:
+        if args.strict_account:
+            verify_or_locate_flow_account(strict=True)
+        out_files = animate_broll_plates_veo_lite(args.animate_plates_json, max_reel_credits=args.max_reel_credits)
+        print(f"VEO_3D_ANIMATED={json.dumps(out_files)}", flush=True)
+        return 0
 
     plates_dir = resolve_plates_dir(args.manifest or args.generate_plates_for_manifest, args.plates_dir)
 

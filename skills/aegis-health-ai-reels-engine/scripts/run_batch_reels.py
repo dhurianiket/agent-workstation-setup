@@ -56,7 +56,7 @@ def verify_fact_check_dossier(run_dir: str, manifest: dict) -> None:
 def process_single_reel(
     run_id: str,
     force: bool = False,
-    flow_account: str = "pro",
+    flow_account: str = "ultra",
     publish_mode: str = "approval_queue",
     regenerate_plates: bool = False,
 ) -> None:
@@ -80,49 +80,131 @@ def process_single_reel(
 
     verify_fact_check_dossier(run_dir, manifest)
 
-    # Verify all 3 custom studio plates exist; auto-generate via Google Flow Nano Banana 3 (0 credits, canonical face lock) if missing
-    plates_dir = os.path.join(run_dir, "plates")
-    required_plates = (
-        "plate_aniket_sentinel_1080x1920.jpg",
-        "plate_meera_sentinel_1080x1920.jpg",
-        "plate_duo_sentinel_1080x1920.jpg",
-    )
-    missing_plates = [p for p in required_plates if not os.path.isfile(os.path.join(plates_dir, p))]
-    if regenerate_plates or missing_plates:
-        plate_cmd = [
+    comp_name = str(manifest.get("composition") or "")
+    is_talking_duo = comp_name == "AegisTalkingDuoReel"
+    is_pure_3d = comp_name == "AegisPure3DCinemaReel"
+
+    if is_pure_3d:
+        # Stage 2A (v13.0 doorlessai/explainer-video Unified Hybrid Bridge — $0 Flow cr Three.js/Canvas 9:16):
+        assets_dir = os.path.join(run_dir, "05_assets")
+        explainer_html = os.path.join(assets_dir, "explainer_scene.html")
+        ev_cfg = manifest.get("explainer_video") or {}
+        if os.path.isfile(explainer_html):
+            ev_cmd = [
+                PY_BIN,
+                os.path.join(SKILL_SCRIPTS, "explainer_video_bridge.py"),
+                "--run-dir",
+                run_dir,
+                "--target",
+                explainer_html,
+            ]
+            if ev_cfg.get("poster_sec") is not None:
+                ev_cmd.extend(["--poster-sec", str(ev_cfg["poster_sec"])])
+            else:
+                ev_cmd.append("--auto-poster")
+            if ev_cfg.get("keep_aegis_labels"):
+                ev_cmd.append("--keep-aegis-labels")
+            run_step(
+                ev_cmd,
+                f"{run_id} | Stage 2A doorlessai/explainer-video 9:16 Three.js Master ($0 cr)",
+            )
+        # Stage 2B (v12.0 Pure 3D Cinema): Generate living 8s Veo 3.1 - Lite 3D scenes (5 cr/shot) if spec JSON present
+        for job_fname in ("veo_pure3d_jobs.json", "veo_3d_jobs.json"):
+            job_json = os.path.join(assets_dir, job_fname)
+            if os.path.isfile(job_json):
+                run_step(
+                    [
+                        PY_BIN,
+                        os.path.join(SKILL_SCRIPTS, "flow_9x16_reel_engine.py"),
+                        "--flow-account",
+                        flow_account,
+                        "--strict-account",
+                        "--max-reel-credits",
+                        "80",
+                        "--animate-plates-json",
+                        job_json,
+                    ],
+                    f"{run_id} | Stage 2 Pure 3D Veo 3.1 Lite ({job_fname})",
+                )
+        # Synthesize Regional hi-IN voiceover if captions_words.json missing or --force
+        if force or not os.path.isfile(os.path.join(run_dir, "captions_words.json")):
+            run_step(
+                [
+                    PY_BIN,
+                    os.path.join(SKILL_SCRIPTS, "gemini_voice_studio.py"),
+                    "--run-dir",
+                    run_dir,
+                    "--lead-in",
+                    "0.0",
+                    "--gap",
+                    "0.06",
+                    "--outro-tail",
+                    "0.25",
+                ],
+                f"{run_id} | Stage 2.5 Gemini 3.8 Regional hi-IN TTS",
+            )
+
+    if is_talking_duo:
+        # Verify all 3 custom studio plates exist; auto-generate via Google Flow ULTRA Nano Banana 3 (0 credits) if missing
+        plates_dir = os.path.join(run_dir, "plates")
+        required_plates = (
+            "plate_aniket_sentinel_1080x1920.jpg",
+            "plate_meera_sentinel_1080x1920.jpg",
+            "plate_duo_sentinel_1080x1920.jpg",
+        )
+        missing_plates = [p for p in required_plates if not os.path.isfile(os.path.join(plates_dir, p))]
+        if regenerate_plates or missing_plates:
+            plate_cmd = [
+                PY_BIN,
+                os.path.join(SKILL_SCRIPTS, "flow_9x16_reel_engine.py"),
+                "--flow-account",
+                flow_account,
+                "--generate-plates-for-manifest",
+                manifest_path,
+            ]
+            if regenerate_plates:
+                plate_cmd.append("--force-plates")
+            run_step(plate_cmd, f"{run_id} | Stage 1.5 Flow Nano Banana 3 Plates (0 cr)")
+        for pname in required_plates:
+            pp = os.path.join(plates_dir, pname)
+            if not os.path.isfile(pp):
+                raise FileNotFoundError(f"Missing per-video studio plate after Nano Banana 3 generation: {pp}")
+
+        # Stage 2: Google Flow ULTRA 9:16 Generation (only init new project if clips dir is empty)
+        clips_dir = os.path.join(run_dir, "clips")
+        existing_clips = (
+            [f for f in os.listdir(clips_dir) if not f.startswith(".") and f.endswith(".mp4")]
+            if os.path.isdir(clips_dir)
+            else []
+        )
+        flow_cmd = [
             PY_BIN,
             os.path.join(SKILL_SCRIPTS, "flow_9x16_reel_engine.py"),
             "--flow-account",
             flow_account,
-            "--generate-plates-for-manifest",
+            "--strict-account",
+            "--manifest",
             manifest_path,
         ]
-        if regenerate_plates:
-            plate_cmd.append("--force-plates")
-        run_step(plate_cmd, f"{run_id} | Stage 1.5 Flow Nano Banana 3 Plates (0 cr)")
-    for pname in required_plates:
-        pp = os.path.join(plates_dir, pname)
-        if not os.path.isfile(pp):
-            raise FileNotFoundError(f"Missing per-video studio plate after Nano Banana 3 generation: {pp}")
+        if len(existing_clips) < 4:
+            flow_cmd.append("--init-project")
+        run_step(flow_cmd, f"{run_id} | Stage 2 Flow ({flow_account.upper()})")
 
-    # Stage 2: Google Flow ULTRA 9:16 Generation (only init new project if clips dir is empty)
-    clips_dir = os.path.join(run_dir, "clips")
-    existing_clips = (
-        [f for f in os.listdir(clips_dir) if not f.startswith(".") and f.endswith(".mp4")]
-        if os.path.isdir(clips_dir)
-        else []
-    )
-    flow_cmd = [
-        PY_BIN,
-        os.path.join(SKILL_SCRIPTS, "flow_9x16_reel_engine.py"),
-        "--flow-account",
-        flow_account,
-        "--manifest",
-        manifest_path,
-    ]
-    if len(existing_clips) < 4:
-        flow_cmd.append("--init-project")
-    run_step(flow_cmd, f"{run_id} | Stage 2 Flow ({flow_account.upper()})")
+        # Stage 2C (v13.0): Optional $0 doorlessai/explainer-video Three.js 3D proof clip for ACT02
+        duo_proof_html = os.path.join(run_dir, "05_assets", "explainer_duo_proof.html")
+        if os.path.isfile(duo_proof_html):
+            run_step(
+                [
+                    PY_BIN,
+                    os.path.join(SKILL_SCRIPTS, "explainer_video_bridge.py"),
+                    "--run-dir",
+                    run_dir,
+                    "--target",
+                    duo_proof_html,
+                    "--duo-proof-clip",
+                ],
+                f"{run_id} | Stage 2C doorlessai/explainer-video ACT02 3D Proof ($0 cr)",
+            )
 
     # Stage 2.9: Gate 2.9 Dead-Air Auto-Trimmer + 48kHz Stereo Micro-SFX Studio (idempotent, backs up raw_untrimmed/)
     run_step(
@@ -134,6 +216,12 @@ def process_single_reel(
     run_step(
         [PY_BIN, os.path.join(SKILL_SCRIPTS, "whisper_sync_qa.py"), "--manifest", manifest_path, "--language", "hi"],
         f"{run_id} | Gate 3 Whisper Sync",
+    )
+
+    # Stage 3.5: Speech-Safe Beat-Sync Director v8.0 (never slices inside spoken words!)
+    run_step(
+        [PY_BIN, os.path.join(SKILL_SCRIPTS, "beat_sync_director.py"), "--run-dir", run_dir, "--snap-manifest"],
+        f"{run_id} | Stage 3.5 Speech-Safe Beat Sync",
     )
 
     # Stage 4: Gate 4 Remotion Full 41s Master + Viral Cover Thumbnail + IG Grid Preview

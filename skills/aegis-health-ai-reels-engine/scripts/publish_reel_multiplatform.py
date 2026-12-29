@@ -192,17 +192,22 @@ def is_mp4_faststart(video_path: str) -> bool:
     return True
 
 
-def prepare_faststart_video(video_path: str, max_bytes: int = 42 * 1024 * 1024) -> Tuple[str, Optional[str]]:
+def prepare_faststart_video(
+    video_path: str,
+    max_bytes: int = 35 * 1024 * 1024,
+    force_ig_norm: bool = False,
+) -> Tuple[str, Optional[str]]:
     """
     Returns (path_to_upload, optional_temp_path_to_cleanup).
-    Ensures MP4 has `+faststart` moov atom AND stays <= 42 MB (h264 high@L4.0, tv bt709,
-    maxrate 5.2 Mbps) so Meta's single-shot `rupload.facebook.com/ig-api-upload` never
-    rejects large/high-bitrate masters with HTTP 400 ProcessingFailedError.
+    Ensures MP4 has `+faststart` moov atom AND stays <= 35 MB. When `force_ig_norm=True`
+    (always enabled for Instagram Reels), normalizes to H.264 Main@L4.1 yuv420p 30fps +
+    44.1 kHz stereo AAC (`<= 4.0 Mbps`) so Instagram's `rupload` never rejects 48 kHz / High
+    profile masters with HTTP 400 ProcessingFailedError or error code 2207076.
     """
     if not os.path.isfile(FFMPEG_BIN):
         return video_path, None
     fsize = os.path.getsize(video_path)
-    needs_compress = fsize > max_bytes
+    needs_compress = force_ig_norm or (fsize > max_bytes)
     needs_faststart = not is_mp4_faststart(video_path)
     if not needs_compress and not needs_faststart:
         return video_path, None
@@ -210,21 +215,41 @@ def prepare_faststart_video(video_path: str, max_bytes: int = 42 * 1024 * 1024) 
     fd, tmp_path = tempfile.mkstemp(prefix="aegis_meta_upload_", suffix=".mp4")
     os.close(fd)
     if needs_compress:
+        # Adaptive video bitrate cap so 60-90s v12 Pure 3D Reels always stay <= 24 MB for reliable IG rupload
+        dur_sec = 0.0
+        try:
+            pr = subprocess.run(
+                [
+                    FFMPEG_BIN.replace("ffmpeg", "ffprobe"),
+                    "-v", "error", "-show_entries", "format=duration",
+                    "-of", "default=noprint_wrappers=1:nokey=1", video_path,
+                ],
+                capture_output=True, text=True, check=False, timeout=15,
+            )
+            dur_sec = float((pr.stdout or "").strip() or 0.0)
+        except Exception:
+            dur_sec = 0.0
+        target_max_mb = 13.8 if force_ig_norm else 32.0
+        a_kbps = 96 if (force_ig_norm and dur_sec > 50.0) else 128
+        if dur_sec > 1.0:
+            v_kbps = min(3800, max(1150, int((target_max_mb * 8192.0 / dur_sec) - a_kbps - 60)))
+        else:
+            v_kbps = 3500
+        reason = "IG Main@L4.0 <=14MB rupload-safe" if force_ig_norm else f"{fsize / (1024*1024):.1f} MB > {max_bytes / (1024*1024):.0f} MB"
         print(
-            f"    [META UPLOAD OPT] Transcoding {os.path.basename(video_path)} ({fsize / (1024*1024):.1f} MB > 42 MB) "
-            f"to crisp H.264 L4.0 <=5.2 Mbps for reliable rupload...",
+            f"    [META UPLOAD OPT] Transcoding {os.path.basename(video_path)} ({reason}, dur={dur_sec:.1f}s) "
+            f"to crisp IG/FB-safe H.264 Main@L4.0 <={v_kbps} kbps + {a_kbps}k 44.1kHz AAC...",
             flush=True,
         )
         subprocess.run(
             [
                 FFMPEG_BIN, "-y", "-v", "error", "-i", video_path,
-                "-vf", "format=yuv420p",
-                "-c:v", "libx264", "-preset", "fast", "-crf", "20",
-                "-maxrate", "5200k", "-bufsize", "10400k",
-                "-profile:v", "high", "-level:v", "4.0",
-                "-pix_fmt", "yuv420p", "-color_range", "tv",
-                "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
-                "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2",
+                "-c:v", "libx264", "-profile:v", "main", "-level:v", "4.0",
+                "-preset", "fast", "-crf", "23",
+                "-maxrate", f"{v_kbps}k", "-bufsize", f"{v_kbps * 2}k",
+                "-g", "60", "-keyint_min", "60", "-sc_threshold", "0",
+                "-pix_fmt", "yuv420p", "-r", "30",
+                "-c:a", "aac", "-b:a", f"{a_kbps}k", "-ar", "44100", "-ac", "2",
                 "-movflags", "+faststart",
                 tmp_path,
             ],
@@ -284,7 +309,7 @@ def publish_facebook_reel_local(
     """
     page_id = get_env_var("META_PAGE_ID", "1434703356392770")
     page_token = get_page_access_token(page_id)
-    upload_path, cleanup_path = prepare_faststart_video(video_path)
+    upload_path, cleanup_path = prepare_faststart_video(video_path, force_ig_norm=True)
     try:
         # Phase 1 + 2: Start video_reels upload session & stream local MP4 with fresh-session retries
         file_size = os.path.getsize(upload_path)
@@ -435,7 +460,7 @@ def publish_instagram_reel_local(
     if not resolved_cover_url and cover_path and os.path.isfile(cover_path):
         cover_photo_id, resolved_cover_url = upload_cover_to_meta_cdn(cover_path, page_id)
 
-    upload_path, cleanup_path = prepare_faststart_video(video_path)
+    upload_path, cleanup_path = prepare_faststart_video(video_path, force_ig_norm=True)
     try:
         # Phase 1 + 2: Initialize fresh resumable container & stream local MP4 (fresh container on retry!)
         container_payload: Dict[str, Any] = {
@@ -823,7 +848,8 @@ def publish_single_bundle(
                 errors.append(f"facebook: {exc}")
                 print(f"  [FB ERR] {slug}: {exc}", file=sys.stderr, flush=True)
 
-    # 2. Instagram Reels (100% local binary rupload + custom 9:16 cover via Meta unpublished CDN)
+    # 2. Instagram Reels (100% local binary rupload + custom 9:16 cover via Meta unpublished CDN,
+    #    with automatic fallback to Meta's own hosted FB Reel CDN source URL if IG rupload returns HTTP 400)
     if "instagram" in platforms:
         if pub_map.get("instagram_reels") and not force:
             print(f"  [SKIP] instagram_reels already published for {slug} ({pub_map['instagram_reels'].get('media_id')})", flush=True)
@@ -838,8 +864,74 @@ def publish_single_bundle(
                     flush=True,
                 )
             except Exception as exc:
-                errors.append(f"instagram: {exc}")
-                print(f"  [IG ERR] {slug}: {exc}", file=sys.stderr, flush=True)
+                fb_vid = str((pub_map.get("facebook_reels") or {}).get("video_id") or "")
+                fallback_ok = False
+                if fb_vid:
+                    print(
+                        f"  [IG FALLBACK] Local rupload failed ({exc}); pulling hosted Meta CDN source from FB video {fb_vid}...",
+                        file=sys.stderr,
+                        flush=True,
+                    )
+                    try:
+                        page_id = get_env_var("META_PAGE_ID", "1434703356392770")
+                        ptok = get_page_access_token(page_id)
+                        fb_info = meta_request(f"{fb_vid}", method="GET", data={"fields": "source"}, token_override=ptok)
+                        fb_src = str(fb_info.get("source") or "")
+                        if fb_src.startswith("http"):
+                            cov_url: Optional[str] = None
+                            if cover_path and os.path.isfile(cover_path):
+                                _, cov_url = upload_cover_to_meta_cdn(cover_path, page_id)
+                            ig_res = publish_instagram_reel(
+                                video_url=fb_src,
+                                caption=ig_caption,
+                                cover_url=cov_url,
+                                share_to_feed=True,
+                            )
+                            ig_res["upload_fallback"] = f"fb_cdn_source:{fb_vid}"
+                            pub_map["instagram_reels"] = ig_res
+                            results.append(ig_res)
+                            fallback_ok = True
+                            print(
+                                f"  [IG OK via FB CDN] media_id={ig_res['media_id']} | cover={bool(cov_url)} | {ig_res.get('permalink')}",
+                                flush=True,
+                            )
+                    except Exception as fb_exc:
+                        exc = RuntimeError(f"{exc} | fb_cdn_fallback: {fb_exc}")
+                if not fallback_ok:
+                    # Fallback 2: First-party GCS temporary staging (20+ MiB/s upload -> instant Meta pull -> auto-delete)
+                    gcloud_bin = (shutil.which("gcloud") or os.path.expanduser("~/google-cloud-sdk/bin/gcloud"))
+                    gcs_bucket = os.environ.get("AEGIS_IG_TEMP_GCS_BUCKET", "deoyani-ott.appspot.com")
+                    if os.path.isfile(gcloud_bin) and gcs_bucket:
+                        gcs_obj = f"_tmp_ig_upload/{slug}_{int(time.time())}.mp4"
+                        gcs_uri = f"gs://{gcs_bucket}/{gcs_obj}"
+                        gcs_url = f"https://storage.googleapis.com/{gcs_bucket}/{gcs_obj}"
+                        tmp_up, tmp_clean = prepare_faststart_video(video_path, max_bytes=26 * 1024 * 1024, force_ig_norm=False)
+                        uploaded_gcs = False
+                        try:
+                            print(f"  [IG FALLBACK 2] Staging crisp MP4 via first-party GCS ({gcs_uri})...", flush=True)
+                            subprocess.run([gcloud_bin, "storage", "cp", "--content-type=video/mp4", tmp_up, gcs_uri], check=True, timeout=300)
+                            uploaded_gcs = True
+                            subprocess.run([gcloud_bin, "storage", "objects", "update", gcs_uri, "--add-acl-grant=entity=allUsers,role=READER"], check=True, timeout=30)
+                            page_id = get_env_var("META_PAGE_ID", "1434703356392770")
+                            cov_url2: Optional[str] = None
+                            if cover_path and os.path.isfile(cover_path):
+                                _, cov_url2 = upload_cover_to_meta_cdn(cover_path, page_id)
+                            ig_res = publish_instagram_reel(video_url=gcs_url, caption=ig_caption, cover_url=cov_url2, share_to_feed=True)
+                            ig_res["upload_fallback"] = f"gcs_temp:{gcs_bucket}"
+                            pub_map["instagram_reels"] = ig_res
+                            results.append(ig_res)
+                            fallback_ok = True
+                            print(f"  [IG OK via GCS CDN] media_id={ig_res['media_id']} | cover={bool(cov_url2)} | {ig_res.get('permalink')}", flush=True)
+                        except Exception as gcs_exc:
+                            exc = RuntimeError(f"{exc} | gcs_fallback: {gcs_exc}")
+                        finally:
+                            if tmp_clean and os.path.isfile(tmp_clean):
+                                os.remove(tmp_clean)
+                            if uploaded_gcs:
+                                subprocess.run([gcloud_bin, "storage", "rm", "-q", gcs_uri], check=False, timeout=30)
+                if not fallback_ok:
+                    errors.append(f"instagram: {exc}")
+                    print(f"  [IG ERR] {slug}: {exc}", file=sys.stderr, flush=True)
 
     # 3. Optional YouTube Shorts
     if "youtube" in platforms:
@@ -874,6 +966,21 @@ def publish_single_bundle(
 
     if results or errors:
         record_in_ledger(slug, bundle.get("date", ""), title, results, errors)
+
+    if results:
+        try:
+            script_dir = os.path.dirname(os.path.abspath(__file__))
+            if script_dir not in sys.path:
+                sys.path.insert(0, script_dir)
+            import sync_meta_reel_rules  # noqa: E402
+
+            sync_res = sync_meta_reel_rules.sync_bundle_to_edge(bundle_path)
+            print(
+                f"  [EDGE RULE SYNC OK] {slug}: synced={sync_res.get('syncedCount')} keys={sync_res.get('keysWritten')}",
+                flush=True,
+            )
+        except Exception as sync_exc:
+            print(f"  [EDGE RULE SYNC WARN] {slug}: {sync_exc}", file=sys.stderr, flush=True)
 
     return {"slug": slug, "run_id": bundle.get("run_id"), "status": bundle["status"], "published": pub_map, "errors": errors}
 

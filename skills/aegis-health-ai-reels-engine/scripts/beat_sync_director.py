@@ -168,10 +168,58 @@ def _nearest_within(t: float, candidates: List[float], max_delta: float = 0.18) 
     return best
 
 
-def _snap_manifest(manifest: Dict[str, Any], beats: List[float], emphasis: List[float]) -> Tuple[Dict[str, Any], int]:
+def _load_caption_words(captions_path: Path) -> List[Dict[str, Any]]:
+    if not captions_path.is_file():
+        return []
+    try:
+        data = json.loads(captions_path.read_text(encoding="utf-8"))
+        return [w for w in (data.get("words") or []) if isinstance(w, dict)]
+    except Exception:
+        return []
+
+
+def _effective_word_span(w: Dict[str, Any]) -> Tuple[float, float]:
+    ws = float(w.get("start", w.get("start_sec", 0.0)))
+    we = float(w.get("end", w.get("end_sec", ws)))
+    wtxt = str(w.get("word", w.get("text", "")))
+    if (we - ws > 0.55) and wtxt.rstrip().endswith((",", ".", "!", "?")):
+        we = min(we, ws + 0.45)
+    return ws, we
+
+
+def _is_safe_speech_cut(t: float, words: List[Dict[str, Any]]) -> bool:
+    """Matches Gate 5 v5.5 GATE5_BEAT_SPEECH_DRIFT rule with safety margin."""
+    for w in words:
+        ws, we = _effective_word_span(w)
+        if (ws + 0.17) < t < (we - 0.13):
+            return False
+    return True
+
+
+def _nearest_safe_speech_boundary(t: float, words: List[Dict[str, Any]], lo: float, hi: float) -> float:
+    """If t slices inside a spoken word, nudge to nearest clean word gap inside [lo, hi]."""
+    if not words or _is_safe_speech_cut(t, words):
+        return t
+    gaps: List[float] = []
+    for w in words:
+        ws, we = _effective_word_span(w)
+        if lo <= ws <= hi and _is_safe_speech_cut(max(lo, ws - 0.01), words):
+            gaps.append(round(max(lo, ws - 0.01), 3))
+        if lo <= we <= hi and _is_safe_speech_cut(min(hi, we + 0.01), words):
+            gaps.append(round(min(hi, we + 0.01), 3))
+    if not gaps:
+        return t
+    return min(gaps, key=lambda g: abs(g - t))
+
+
+def _snap_manifest(
+    manifest: Dict[str, Any],
+    beats: List[float],
+    emphasis: List[float],
+    words: Optional[List[Dict[str, Any]]] = None,
+) -> Tuple[Dict[str, Any], int]:
     pool = sorted(set(beats + emphasis))
-    if not pool:
-        return manifest, 0
+    word_list = words or []
     snapped = 0
 
     vbeats = manifest.get("cinema_beats") or manifest.get("visual_beats") or []
@@ -181,8 +229,23 @@ def _snap_manifest(manifest: Dict[str, Any], beats: List[float], emphasis: List[
             cur_end = float(vbeats[i]["end_sec"])
             nxt_start = float(vbeats[i]["start_sec"])
             nxt_end = float(vbeats[i + 1]["end_sec"])
-            cand = _nearest_within(cur_end, pool, max_delta=0.18)
-            if cand is not None and (cand - nxt_start) >= 1.2 and (nxt_end - cand) >= 1.2:
+            lo = nxt_start + 1.2
+            hi = nxt_end - 1.2
+            if lo >= hi:
+                continue
+            # 1. If current cut already slices deep inside a word, repair it to nearest clean word gap first!
+            if word_list and not _is_safe_speech_cut(cur_end, word_list):
+                repaired = _nearest_safe_speech_boundary(cur_end, word_list, lo, hi)
+                if abs(repaired - cur_end) > 0.005:
+                    vbeats[i]["end_sec"] = round(repaired, 3)
+                    vbeats[i + 1]["start_sec"] = round(repaired, 3)
+                    cur_end = repaired
+                    snapped += 1
+                    continue
+            # 2. Otherwise snap to nearest beat/emphasis ONLY if it does NOT slice inside a spoken word!
+            safe_pool = [c for c in pool if lo <= c <= hi and (not word_list or _is_safe_speech_cut(c, word_list))]
+            cand = _nearest_within(cur_end, safe_pool, max_delta=0.18)
+            if cand is not None:
                 vbeats[i]["end_sec"] = round(cand, 3)
                 vbeats[i + 1]["start_sec"] = round(cand, 3)
                 snapped += 1
@@ -288,10 +351,11 @@ def main() -> int:
 
     bpm, beat_times, downbeats = _detect_beats_spectral_flux(samples, duration_sec)
     speech_emphasis = _extract_speech_emphasis(run_dir / "captions_words.json")
+    caption_words = _load_caption_words(run_dir / "captions_words.json")
 
     snapped_count = 0
     if args.snap_manifest:
-        manifest, snapped_count = _snap_manifest(manifest, beat_times, speech_emphasis)
+        manifest, snapped_count = _snap_manifest(manifest, beat_times, speech_emphasis, words=caption_words)
         manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
     payload: Dict[str, Any] = {

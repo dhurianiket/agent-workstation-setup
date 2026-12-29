@@ -169,26 +169,22 @@ def collect_covered_identifiers(target_date: str) -> Tuple[set[str], set[str]]:
 def score_story(story: Dict[str, Any], is_today: bool, section: str, sources: List[Dict[str, str]]) -> float:
     title_low = str(story.get("title") or "").lower()
     text = f"{title_low} {story.get('body', '')} {story.get('tag', '')}".lower()
-    score = 56.0 if is_today else 46.0
+    score = 58.0 if is_today else 48.0
     if section == "health":
-        score += 9.0
-    if any(k in title_low for k in ("fda grants", "fda approves", "first-ever", "pma", "galleri")):
-        score += 22.0
-    elif any(k in text for k in ("fda", "pma", "approved")):
-        score += 10.0
-    if any(k in title_low for k in ("fbi", "cve-", "security", "cyber", "artex", "0security")):
-        score += 18.0
-    elif any(k in text for k in ("fbi", "cve-", "cisa", "kev", "zero-day", "breach")):
         score += 12.0
-    if any(k in title_low for k in ("ama", "nature", "npj digital medicine", "arpa-h", "lancet", "nejm", "icmr", "abdm")):
-        score += 10.0
-    if any(k in title_low for k in ("decision model", "nemotron", "gemini", "anthropic", "openai", "diffusers.js", "webgpu", "openpilot")):
-        score += 9.0
+    # Boost high-retention consumer Indian Health, Lab Literacy, Body Science & Practical AI stories
+    if any(k in text for k in ("blood", "hba1c", "heart", "cholesterol", "thyroid", "vitamin", "sleep", "gut", "liver", "kidney", "diabetes", "insulin", "icmr", "abdm", "abha", "india", "nutrition", "walk")):
+        score += 14.0
+    if any(k in title_low for k in ("free", "open-source", "open source", "prompt", "chatgpt", "gemini", "claude", "local", "offline", "gpu", "transformer", "agent", "voice", "webgpu", "workflow")):
+        score += 11.0
+    # Penalize low-CTR niche B2B CVEs, enterprise sandbox leaks & esoteric academic benchmark audits (live IG avg 7-17 views)
+    if any(k in title_low for k in ("cve-", "zero-click", "rce", "bedrock", "llmjacking", "push protection", "fbi", "artex", "cisa", "kev", "panel vote", "claim-matched", "silent gaming", "multiverse")):
+        score -= 18.0
     if len(sources) >= 2:
         score += 6.0
     if len(sources) >= 3:
         score += 4.0
-    return min(100.0, round(score, 1))
+    return max(10.0, min(100.0, round(score, 1)))
 
 
 def score_repo(repo: Dict[str, Any], is_today: bool, prev_stars_map: Dict[str, int]) -> float:
@@ -1345,70 +1341,94 @@ def compute_daily_slate(
         selected_slots.append({"kind": "app_promo", "score": 88.0, "payload": chosen_promo})
         rationale.append(f"Slot 3 (Aegis App Promo): {chosen_promo['slug']}")
 
-    # Adaptive Slot 4: Secondary High-Signal Breaking AI / Security / Clinical Update
+    # Ensure strictly distinct topic families across all 5 daily slots (zero same-day overlap)
+    theme_buckets = {
+        "glucose_diabetes": ("sugar", "hba1c", "insulin", "diabet", "glycat", "glucose", "glut4"),
+        "heart_lipid": ("heart", "ecg", "cholesterol", "apob", "lipid", "plaque", "coronary", "lpa"),
+        "thyroid": ("thyroid", "tsh", "t3", "t4"),
+        "cbc_anemia": ("cbc", "hemoglobin", "anemia", "ferritin", "iron", "b12"),
+        "llm_arch": ("transformer", "attention", "moe", "mixture", "context window", "quantiz"),
+        "gpu_chip": ("gpu", "hbm", "nvidia", "silicon", "chip", "npu"),
+    }
+    used_themes: set[str] = set()
+
+    def _slot_themes(title_or_slug: str) -> set[str]:
+        low = (title_or_slug or "").lower()
+        return {k for k, toks in theme_buckets.items() if any(t in low for t in toks)}
+
+    def _register_themes(title_or_slug: str) -> None:
+        used_themes.update(_slot_themes(title_or_slug))
+
+    _register_themes(f"{chosen_concept.get('slug', '')} {chosen_concept.get('title', '')}")
+
+    # Slot 4: Strictly Distinct Secondary Consumer Health / Body Science / AI Story
     if max_n >= 4:
         remaining_news = [(i, nc) for i, nc in enumerate(news_candidates) if i not in used_news_idx]
-        # Avoid repeating the exact same topic as Slot 1 (e.g. Decision Models)
         filtered_news = [
             (i, nc)
             for i, nc in remaining_news
-            if not ("decision-models" in chosen_concept["slug"] and "decision model" in nc["title"].lower())
+            if not (_slot_themes(nc["title"]) & used_themes)
         ]
-        # Prefer cross-section variety (AI World / Security if Slot 2 was Health) for balanced daily slate
         slot2_section = selected_slots[1]["payload"].get("section") if selected_slots[1]["kind"] == "news" else ""
 
         def slot4_rank(pair: Tuple[int, Dict[str, Any]]) -> float:
             nc = pair[1]
-            bonus = 6.0 if (slot2_section and nc.get("section") != slot2_section) else 0.0
-            if any(k in nc["title"].lower() for k in ("fbi", "artex", "security", "cve")):
-                bonus += 4.0
+            bonus = 8.0 if (slot2_section and nc.get("section") != slot2_section) else 0.0
             return nc["score"] + bonus
 
         filtered_news.sort(key=slot4_rank, reverse=True)
-        if filtered_news and filtered_news[0][1]["score"] >= slot4_thresh:
+        if filtered_news and (filtered_news[0][1]["score"] >= slot4_thresh or len(selected_slots) < min_n):
             s4_idx, s4_news = filtered_news[0]
             used_news_idx.add(s4_idx)
+            _register_themes(s4_news["title"])
             selected_slots.append({"kind": "news", "score": s4_news["score"], "payload": s4_news})
             rationale.append(
-                f"Slot 4 (Adaptive Breaking Update, score={s4_news['score']} >= {slot4_thresh}): {s4_news['title'][:64]}"
+                f"Slot 4 (Distinct Story, score={s4_news['score']}): {s4_news['title'][:64]}"
             )
-        else:
-            rationale.append(f"Slot 4 SKIPPED: no secondary breaking news crossed threshold {slot4_thresh} (keeping lean volume)")
-
-    # Adaptive Slot 5 (Hard Max 5): App Promo on scheduled promo days OR 5th breakout >= slot5_thresh
-    if max_n >= 5 and len(selected_slots) == 4:
-        if is_promo_day and not slot3_was_promo:
-            selected_slots.append({"kind": "app_promo", "score": 88.0, "payload": chosen_promo})
-            rationale.append(f"Slot 5 (Scheduled {weekday} Aegis App Promo): {chosen_promo['slug']}")
-        else:
-            rem_repos = [r for i, r in enumerate(repo_candidates) if i not in used_repo_idx and r["score"] >= slot5_thresh]
-            rem_news = [
-                nc
-                for i, nc in enumerate(news_candidates)
-                if i not in used_news_idx
-                and nc["score"] >= slot5_thresh
-                and not ("decision-models" in chosen_concept["slug"] and "decision model" in nc["title"].lower())
+        elif len(selected_slots) < min_n:
+            alt_concepts = [
+                c for c in uncovered_concepts
+                if c["slug"] != chosen_concept["slug"] and not (_slot_themes(c["slug"]) & used_themes)
             ]
-            if rem_repos and (not rem_news or rem_repos[0]["score"] >= rem_news[0]["score"]):
+            if alt_concepts:
+                _register_themes(alt_concepts[0]["slug"])
+                selected_slots.append({"kind": "ai_concept", "score": 86.0, "payload": alt_concepts[0]})
+                rationale.append(f"Slot 4 (Distinct Concept Backfill): {alt_concepts[0]['slug']}")
+
+    # Slot 5 (Guaranteed 5 Distinct Topics/Day): Distinct Repo, Distinct Concept, or Scheduled App Promo
+    if max_n >= 5 and len(selected_slots) < 5:
+        if is_promo_day and not slot3_was_promo and chosen_promo:
+            _register_themes(chosen_promo["slug"])
+            selected_slots.append({"kind": "app_promo", "score": 88.0, "payload": chosen_promo})
+            rationale.append(f"Slot 5 (Distinct {weekday} Aegis Utility): {chosen_promo['slug']}")
+        else:
+            rem_repos = [r for i, r in enumerate(repo_candidates) if i not in used_repo_idx and not (_slot_themes(r["full_name"] + " " + r["summary"]) & used_themes)]
+            rem_news = [nc for i, nc in enumerate(news_candidates) if i not in used_news_idx and not (_slot_themes(nc["title"]) & used_themes)]
+            used_slugs = {s["payload"].get("slug") for s in selected_slots if isinstance(s.get("payload"), dict)}
+            rem_concepts = [c for c in uncovered_concepts if c["slug"] not in used_slugs and not (_slot_themes(c["slug"]) & used_themes)]
+            if rem_repos and rem_repos[0]["score"] >= 65.0:
+                _register_themes(rem_repos[0]["full_name"])
                 selected_slots.append({"kind": "github_repo", "score": rem_repos[0]["score"], "payload": rem_repos[0]})
-                rationale.append(f"Slot 5 (Adaptive Breakout Repo, score={rem_repos[0]['score']}): {rem_repos[0]['full_name']}")
+                rationale.append(f"Slot 5 (Distinct Tool/Repo, score={rem_repos[0]['score']}): {rem_repos[0]['full_name']}")
+            elif rem_concepts:
+                _register_themes(rem_concepts[0]["slug"])
+                selected_slots.append({"kind": "ai_concept", "score": 85.0, "payload": rem_concepts[0]})
+                rationale.append(f"Slot 5 (Distinct AI Concept 3D): {rem_concepts[0]['slug']}")
             elif rem_news:
+                _register_themes(rem_news[0]["title"])
                 selected_slots.append({"kind": "news", "score": rem_news[0]["score"], "payload": rem_news[0]})
-                rationale.append(f"Slot 5 (Adaptive Breakout Update, score={rem_news[0]['score']}): {rem_news[0]['title'][:64]}")
-            else:
-                rationale.append(f"Slot 5 SKIPPED: not a promo day & no 5th candidate >= {slot5_thresh} (adaptive count = 4)")
+                rationale.append(f"Slot 5 (Distinct Story, score={rem_news[0]['score']}): {rem_news[0]['title'][:64]}")
+            elif chosen_promo:
+                selected_slots.append({"kind": "app_promo", "score": 84.0, "payload": chosen_promo})
+                rationale.append(f"Slot 5 (Distinct Utility Fallback): {chosen_promo['slug']}")
 
     adaptive_count = len(selected_slots)
-    windows_map = policy.get("schedule_windows_ist") or {
-        "3": ["14:45", "18:30", "20:30"],
-        "4": ["14:45", "16:45", "19:00", "21:00"],
-        "5": ["14:45", "16:30", "18:30", "20:15", "21:45"],
-    }
+    windows_map = policy.get("schedule_windows_ist") or ["07:30", "13:30", "17:00", "19:45", "21:30"]
     if isinstance(windows_map, list):
         times_ist = list(windows_map[:adaptive_count])
     else:
         times_ist = list(windows_map.get(str(adaptive_count)) or windows_map.get("5", [])[:adaptive_count])
-    fallback_windows = ["07:30", "13:30", "16:30", "19:45", "21:30"]
+    fallback_windows = ["07:30", "13:30", "17:00", "19:45", "21:30"]
     for fw in fallback_windows:
         if len(times_ist) >= adaptive_count:
             break
@@ -1485,7 +1505,7 @@ def main() -> int:
     parser.add_argument("--date", default=dt.datetime.now(IST_TZ).date().isoformat(), help="Target date YYYY-MM-DD (IST)")
     parser.add_argument("--include-prev-day", default="", help="Optional previous day YYYY-MM-DD brief to include")
     parser.add_argument("--no-prev-day", action="store_true", help="Do not auto-include yesterday's brief")
-    parser.add_argument("--min-reels", type=int, default=3, help="Minimum reels/day (default 3)")
+    parser.add_argument("--min-reels", type=int, default=5, help="Minimum distinct-topic reels/day (default 5)")
     parser.add_argument("--max-reels", type=int, default=5, help="Maximum reels/day (hard cap 5)")
     parser.add_argument("--no-web", action="store_true", help="Use local Hermes Briefs + curriculum banks only")
     parser.add_argument("--dry-run", action="store_true", help="Compute slate without writing manifests or queue")

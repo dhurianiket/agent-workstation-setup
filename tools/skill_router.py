@@ -318,18 +318,26 @@ DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
     },
     {
         "domain": "AI Video, Podcast, Documentary, 3D Explainer & Avatar Generation",
-        "repos": ["cinematic-marathi-podcast-production", "explainer-video", "opentv", "bob", "blender-anything", "open-higgsfield", "higgsfield-video", "LongCat-Video", "bible-strong-avatar-lab"],
+        "repos": ["cinematic-marathi-podcast-production", "explainer-video", "cinematic-film", "motion-video", "stage-type-motion", "story-reel", "rea-video", "opentv", "bob", "blender-anything", "open-higgsfield", "higgsfield-video", "LongCat-Video", "bible-strong-avatar-lab"],
         "keywords": [
             "video generation", "avatar", "lip sync", "higgsfield", "longcat", "text-to-video",
             "image-to-video", "storyboard", "podcast", "documentary", "marathi", "multi-cam",
             "google flow", "2-shot", "b-roll", "episode", "omni flash", "explainer video",
             "kurzgesagt", "3blue1brown", "vox style", "explainer-video",
             "bob 3d", "path tracing", "headless 3d", "blender-anything", "phone video to blender",
-            "real scale 3d", "opentv", "dramabox", "reelshort", "short drama", "motion comic"
+            "real scale 3d", "opentv", "dramabox", "reelshort", "short drama", "motion comic",
+            "rea-video", "reverse engineer video", "cinematic-film", "skia documentary",
+            "motion-video", "reference video", "stage-type-motion", "kinetic typography",
+            "story-reel", "lyria 4", "veo 3.1 lite", "v17.1"
         ],
         "priority_files": [
             "../skills/cinematic-marathi-podcast-production/SKILL.md",
             "explainer-video/skills/explainer-video/SKILL.md",
+            "../skills/cinematic-film/SKILL.md",
+            "../skills/motion-video/SKILL.md",
+            "../skills/stage-type-motion/SKILL.md",
+            "../skills/story-reel/SKILL.md",
+            "rea-video/skills/rea-video/SKILL.md",
             "opentv/skills/cinematic-shot-designer/SKILL.md",
             "bob/skills/bob/SKILL.md",
             "blender-anything/skills/blender-anything/SKILL.md",
@@ -378,19 +386,25 @@ DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
     },
     {
         "domain": "Aegis Health AI 9:16 Reels & Short-Form Video Production",
-        "repos": ["aegis-health-ai-reels-engine", "aegis-motion-3d-director", "aegis-script-writer", "opentv", "explainer-video", "exa-tavily-serper-search", "remotion-skills", "build-with-exa", "tavily-search"],
+        "repos": ["aegis-health-ai-reels-engine", "aegis-motion-3d-director", "aegis-script-writer", "rea-video", "stage-type-motion", "story-reel", "motion-video", "opentv", "explainer-video", "exa-tavily-serper-search", "remotion-skills", "build-with-exa", "tavily-search"],
         "keywords": [
             "aegis", "aegis health", "health reel", "health reels", "hinglish", "9:16",
             "vertical reel", "instagram reel", "youtube shorts", "short-form", "reels engine",
             "medical reel", "ayurveda reel", "health fact", "reel script",
             "opentv", "short drama", "motion comic", "hook rewriter", "shot designer",
             "aegis-motion-3d-director", "aegis-script-writer", "beat sync", "beat_sync_director",
-            "tribe v2", "motion 3d director", "3-hook", "hinglish hook", "hybrid 3d reel"
+            "tribe v2", "motion 3d director", "3-hook", "hinglish hook", "hybrid 3d reel",
+            "rea-video", "reverse engineer video", "stage-type-motion", "kinetic typography",
+            "story-reel", "motion-video", "lyria 4", "veo 3.1 lite", "v17.1"
         ],
         "priority_files": [
             "../skills/aegis-health-ai-reels-engine/SKILL.md",
             "../skills/aegis-motion-3d-director/SKILL.md",
             "../skills/aegis-script-writer/SKILL.md",
+            "rea-video/skills/rea-video/SKILL.md",
+            "../skills/stage-type-motion/SKILL.md",
+            "../skills/story-reel/SKILL.md",
+            "../skills/motion-video/SKILL.md",
             "opentv/skills/opentv-director/SKILL.md",
             "opentv/skills/short-drama-hook-rewriter/SKILL.md",
             "../skills/exa-tavily-serper-search/SKILL.md",

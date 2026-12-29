@@ -235,6 +235,23 @@ def approve_runs(queue: Dict[str, Any], run_ids: List[str], dry_run: bool) -> in
         entry["status"] = "READY_SCHEDULED"
         entry["approved_at_ist"] = dt.datetime.now(IST_TZ).isoformat()
         print(f"[APPROVED -> READY_SCHEDULED] {rid} @ {entry.get('scheduled_ist')}", flush=True)
+        sched_slot = entry.get("scheduled_ist")
+        if sched_slot:
+            for other in (queue.get("items") or []):
+                if not isinstance(other, dict) or other.get("run_id") == rid:
+                    continue
+                if (
+                    other.get("status") == "PLANNED"
+                    and not other.get("qa_passed")
+                    and other.get("scheduled_ist") == sched_slot
+                ):
+                    other_rdir = str(other.get("run_dir") or "")
+                    has_mp4 = bool(other_rdir and os.path.isfile(os.path.join(other_rdir, "final_reel_1080x1920.mp4")))
+                    if not has_mp4:
+                        other["status"] = "CANCELLED_DUPLICATE"
+                        other["cancel_reason"] = f"Auto-cancelled colliding unrendered PLANNED slot upon approval of {rid}"
+                        other["updated_at_utc"] = dt.datetime.now(dt.timezone.utc).isoformat()
+                        print(f"[AUTO-CANCELLED COLLISION] {other.get('run_id')} @ {sched_slot}", flush=True)
 
     if not dry_run:
         queue["updated_at_utc"] = dt.datetime.now(dt.timezone.utc).isoformat()

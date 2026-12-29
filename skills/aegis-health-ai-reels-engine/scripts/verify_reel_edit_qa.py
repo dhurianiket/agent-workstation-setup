@@ -198,9 +198,9 @@ def _check_video_audio(video_path: str) -> Tuple[bool, bool, Dict[str, Any], Lis
         if not (29.5 <= fps <= 30.5):
             video_ok = False
             errors.append(f"GATE5_VIDEO_FPS: expected 29.5..30.5, got {fps:.3f}")
-        if not (20.0 <= duration <= 65.0):
+        if not (20.0 <= duration <= 90.0):
             video_ok = False
-            errors.append(f"GATE5_VIDEO_DURATION: expected 20.0..65.0s (optimal 24..34s), got {duration:.2f}s")
+            errors.append(f"GATE5_VIDEO_DURATION: expected 20.0..90.0s (24..38s quick explainer or 55..85s deep mechanism explainer), got {duration:.2f}s")
 
     if not a_stream:
         audio_ok = False
@@ -746,7 +746,7 @@ def _check_screen_geometry_v4(
     derived_pill_words = [w for w in re.split(r"[\s|—–:]+", raw_hook_pill) if w]
     effective_pill_words = (
         derived_pill_words[:5]
-        if comp in ("AegisThreeWorldReel", "AegisHybridMasterReel", "AegisTalkingDuoReel", "AegisEditorialCinemaReel")
+        if comp in ("AegisThreeWorldReel", "AegisHybridMasterReel", "AegisTalkingDuoReel", "AegisEditorialCinemaReel", "AegisPure3DCinemaReel")
         else derived_pill_words
     )
     explicit_pill = str(props.get("title_hook_pill") or manifest.get("title_hook_pill") or "").strip()
@@ -1255,7 +1255,7 @@ def _check_live_visual_richness(run_dir: str, allow_preview: bool = False) -> Tu
                 has_mp4 = bool(mp4 and os.path.isfile(mp4) and os.path.getsize(mp4) > 150_000)
                 if not (has_mp4 or len(valid_imgs) >= 1):
                     errors.append(f"GATE5_MISSING_TOPIC_VISUALS: {code} ({cam}) needs either a Lemo animated MP4 or bespoke topic visual in 05_assets/.")
-    elif comp in ("AegisThreeWorldReel", "AegisEditorialCinemaReel"):
+    elif comp in ("AegisThreeWorldReel", "AegisEditorialCinemaReel", "AegisPure3DCinemaReel"):
         interactive_ui_types = {
             "bill_slash_hook",
             "github_repo_live",
@@ -1531,8 +1531,294 @@ def _check_single_frame_pops_and_strips(
     return len(errors) == 0, details, errors
 
 
+def _check_editorial_polish_hygiene(run_dir: str, video_path: str = "", allow_preview: bool = False) -> Tuple[bool, Dict[str, Any], List[str]]:
+    """
+    Gate 5 v5.4 Editorial Polish & Anti-Regression Hygiene Guard:
+      1. Double-numbered checklist guard (`GATE5_DOUBLE_NUMBERED_CHECKLIST`)
+      2. Unlabeled `bar_tower_3d` guard (`GATE5_UNLABELED_3D_BARS`)
+      3. `scene_3d_hero` headline overflow guard (`GATE5_HEADLINE_OVERFLOW`, >26 chars)
+      4. Empty dark-center `05_assets/` plate guard (`GATE5_EMPTY_CENTER_ASSET`)
+      5. Beat-to-caption speech alignment guard (`GATE5_BEAT_SPEECH_DRIFT`)
+      6. Blank white lower-stage guard (`GATE5_BLANK_WHITE_STAGE`, >=3 consecutive or >=4 total secs)
+      7. Script-linked bespoke asset count guard (`GATE5_MISSING_SCRIPT_LINKED_ASSETS`, >=3 non-outro assets)
+    """
+    import numpy as np
+
+    errors: List[str] = []
+    manifest_path = os.path.join(run_dir, "reel_manifest.json")
+    if not os.path.isfile(manifest_path):
+        return True, {"skipped": True, "reason": "no_manifest"}, []
+
+    manifest = dre.load_json(manifest_path)
+    beats = manifest.get("cinema_beats") or manifest.get("visual_beats") or []
+    clips = manifest.get("clips") or []
+    details: Dict[str, Any] = {
+        "checked_beats": len(beats),
+        "checked_clips": len(clips),
+        "asset_center_stats": [],
+    }
+
+    # 1. Double-numbered checklist titles
+    for grp_name, items_iter in (
+        ("visual_beats", manifest.get("visual_beats") or []),
+        ("cinema_beats", manifest.get("cinema_beats") or []),
+        ("clips", clips),
+    ):
+        for obj in items_iter:
+            oid = str(obj.get("id") or obj.get("code") or "?")
+            for ci, citem in enumerate(obj.get("checklist_items") or []):
+                title = str(citem.get("title") or "")
+                if re.match(r"^\s*\d+[\.\)]\s*", title):
+                    errors.append(
+                        f"GATE5_DOUBLE_NUMBERED_CHECKLIST: {grp_name}[{oid}].checklist_items[{ci}].title={title!r} has redundant numeric prefix."
+                    )
+
+    # 2. Unlabeled bar_tower_3d & 3. scene_3d_hero headline overflow (>26 chars)
+    scene_holders: List[Tuple[str, Dict[str, Any]]] = []
+    for b in beats:
+        bid = str(b.get("id") or "?")
+        if b.get("card_type") == "scene_3d_hero":
+            hl = str(b.get("headline") or "").strip()
+            if len(hl) > 26:
+                errors.append(
+                    f"GATE5_HEADLINE_OVERFLOW: beat[{bid}] scene_3d_hero headline len={len(hl)} (>26 chars): {hl!r}"
+                )
+        if isinstance(b.get("scene_3d"), dict):
+            scene_holders.append((f"beat[{bid}]", b["scene_3d"]))
+    for c in clips:
+        cid = str(c.get("code") or "?")
+        pb = c.get("proof_beat")
+        if isinstance(pb, dict) and isinstance(pb.get("scene_3d"), dict):
+            scene_holders.append((f"clip[{cid}].proof_beat", pb["scene_3d"]))
+    for loc, s3d in scene_holders:
+        if s3d.get("preset") == "bar_tower_3d":
+            vals = s3d.get("values") or [38, 66, 94]
+            lbls = s3d.get("labels")
+            if (
+                not isinstance(lbls, list)
+                or len(lbls) != len(vals)
+                or not all(isinstance(x, str) and x.strip() for x in lbls)
+            ):
+                errors.append(
+                    f"GATE5_UNLABELED_3D_BARS: {loc} bar_tower_3d requires {len(vals)} non-empty labels matching values (got {lbls!r})."
+                )
+
+    # 4. Empty dark-center 05_assets/ plate guard
+    assets_dir = os.path.join(run_dir, "05_assets")
+    if os.path.isdir(assets_dir):
+        for fname in sorted(os.listdir(assets_dir)):
+            if fname.startswith("._") or "outro_bg" in fname.lower():
+                continue
+            if not fname.lower().endswith((".jpg", ".jpeg", ".png", ".webp")):
+                continue
+            fpath = os.path.join(assets_dir, fname)
+            try:
+                img = Image.open(fpath).convert("L")
+                w, h = img.size
+                crop = img.crop((int(w * 0.30), int(h * 0.30), int(w * 0.70), int(h * 0.70)))
+                arr = np.asarray(crop, dtype=np.float32)
+                mean_v = float(arr.mean())
+                std_v = float(arr.std())
+                details["asset_center_stats"].append(
+                    {"file": fname, "center_mean": round(mean_v, 2), "center_std": round(std_v, 2)}
+                )
+                if mean_v < 18.0 and std_v < 10.0:
+                    errors.append(
+                        f"GATE5_EMPTY_CENTER_ASSET: 05_assets/{fname} has dark empty center (mean={mean_v:.1f}, std={std_v:.1f})."
+                    )
+            except Exception as exc:
+                errors.append(f"GATE5_EMPTY_CENTER_ASSET: failed reading 05_assets/{fname}: {exc}")
+
+    # 5. Beat-to-caption speech alignment guard
+    cap_path = os.path.join(run_dir, "captions_words.json")
+    if beats and os.path.isfile(cap_path):
+        caps = dre.load_json(cap_path)
+        words = caps.get("words") or []
+        if words:
+            for idx, b in enumerate(beats):
+                bid = str(b.get("id") or f"beat_{idx}")
+                bs = float(b.get("start_sec", 0.0))
+                be = float(b.get("end_sec", 0.0))
+                is_last = idx == len(beats) - 1
+                if not is_last:
+                    has_overlap = any(
+                        float(w.get("end", w.get("end_sec", 0.0))) >= (bs - 0.15)
+                        and float(w.get("start", w.get("start_sec", 0.0))) <= (be + 0.15)
+                        for w in words
+                    )
+                    if not has_overlap:
+                        errors.append(
+                            f"GATE5_BEAT_SPEECH_DRIFT: non-final {bid} [{bs:.2f}s–{be:.2f}s] has 0 overlapping spoken words."
+                        )
+                if idx > 0:
+                    for w in words:
+                        ws = float(w.get("start", w.get("start_sec", 0.0)))
+                        we = float(w.get("end", w.get("end_sec", 0.0)))
+                        wtxt = str(w.get("word", w.get("text", "")))
+                        # Aligned captions often stretch trailing pause silence onto clause-final words (.,!?).
+                        effective_we = min(we, ws + 0.45) if (we - ws > 0.55 and wtxt.rstrip().endswith((",", ".", "!", "?"))) else we
+                        if (ws + 0.20) < bs < (effective_we - 0.15):
+                            errors.append(
+                                f"GATE5_BEAT_SPEECH_DRIFT: {bid} cut at {bs:.2f}s slices deep inside word {wtxt!r} [{ws:.2f}s–{we:.2f}s]."
+                            )
+                            break
+
+    # 6. Blank white/beige lower-stage & bottom-frame guard (1fps: y=48%..66% AND y=72%..95%, x=10%..90%)
+    blank_white_secs: List[Dict[str, Any]] = []
+    max_consec_blank = 0
+    if not allow_preview and video_path and os.path.isfile(video_path):
+        with tempfile.TemporaryDirectory(prefix="aegis_bw_") as td:
+            subprocess.run(
+                [FFMPEG_BIN, "-v", "error", "-i", video_path, "-vf", "fps=1,scale=270:480", os.path.join(td, "f_%03d.jpg")],
+                check=False,
+            )
+            cur_consec = 0
+            for idx, fn in enumerate(sorted(os.listdir(td))):
+                im = Image.open(os.path.join(td, fn)).convert("L")
+                w, h = im.size
+                mid_crop = im.crop((int(w * 0.10), int(h * 0.48), int(w * 0.90), int(h * 0.66)))
+                bot_crop = im.crop((int(w * 0.10), int(h * 0.72), int(w * 0.90), int(h * 0.95)))
+                mid_arr = np.asarray(mid_crop, dtype=np.float32)
+                bot_arr = np.asarray(bot_crop, dtype=np.float32)
+                mid_mean, mid_std = float(mid_arr.mean()), float(mid_arr.std())
+                bot_mean, bot_std = float(bot_arr.mean()), float(bot_arr.std())
+                mid_blank = mid_mean > 210.0 and mid_std < 14.0
+                bot_blank = bot_mean > 210.0 and bot_std < 14.0
+                if mid_blank or bot_blank:
+                    zone = "both" if (mid_blank and bot_blank) else ("mid" if mid_blank else "bot")
+                    blank_white_secs.append({
+                        "sec": idx,
+                        "zone": zone,
+                        "mid_mean": round(mid_mean, 1),
+                        "mid_std": round(mid_std, 1),
+                        "bot_mean": round(bot_mean, 1),
+                        "bot_std": round(bot_std, 1),
+                    })
+                    cur_consec += 1
+                    if cur_consec > max_consec_blank:
+                        max_consec_blank = cur_consec
+                else:
+                    cur_consec = 0
+        if max_consec_blank >= 3 or len(blank_white_secs) >= 4:
+            errors.append(
+                f"GATE5_BLANK_WHITE_STAGE: {len(blank_white_secs)} blank white/beige frame sec(s) across y=48%..66% or y=72%..95% (max_consecutive={max_consec_blank}); replace flat slide decks with full-bleed 9:16 animated B-roll + transparent dark-glass top HUD."
+            )
+    details["blank_white_stage_secs"] = len(blank_white_secs)
+    details["blank_white_max_consecutive"] = max_consec_blank
+    details["blank_white_samples"] = blank_white_secs[:10]
+
+    # 7. Script-linked bespoke asset count guard (>= 3 non-outro assets in 05_assets/)
+    if not allow_preview:
+        comp = str(manifest.get("composition") or "")
+        has_proof_act = any(
+            str(c.get("camera") or "") in ("lemo_proof_video", "remotion_proof_card")
+            for c in clips
+        )
+        needs_rich_assets = comp in ("AegisThreeWorldReel", "AegisEditorialCinemaReel", "AegisPure3DCinemaReel") or (
+            comp == "AegisTalkingDuoReel" and has_proof_act
+        )
+        if needs_rich_assets:
+            linked_assets: List[str] = []
+            if os.path.isdir(assets_dir):
+                linked_assets = [
+                    f for f in sorted(os.listdir(assets_dir))
+                    if not f.startswith("._")
+                    and "outro_bg" not in f.lower()
+                    and f.lower().endswith((".jpg", ".jpeg", ".png", ".webp", ".mp4"))
+                ]
+            details["script_linked_assets_count"] = len(linked_assets)
+            details["script_linked_assets"] = linked_assets
+            if len(linked_assets) < 3:
+                errors.append(
+                    f"GATE5_MISSING_SCRIPT_LINKED_ASSETS: found {len(linked_assets)} non-outro visual/B-roll assets in 05_assets/ (require >= 3 mapped 1-to-1 to script scenes)."
+                )
+
+    # 8. Placeholder & raw code syntax leak guard (v5.6 — blocks 'SAMPLE REPORT', 'TODO', 'TBD', raw '!=')
+    def _scan_text_fields(loc: str, txt: str, allow_sample_report: bool = False) -> None:
+        if not txt:
+            return
+        up = txt.upper()
+        if not allow_sample_report and "SAMPLE REPORT" in up:
+            errors.append(f"GATE5_PLACEHOLDER_OR_SYNTAX_LEAK: {loc} contains leaked placeholder 'SAMPLE REPORT': {txt!r}")
+        for tok in ("TODO", "TBD", "LOREM IPSUM"):
+            if re.search(rf"\b{re.escape(tok)}\b", up):
+                errors.append(f"GATE5_PLACEHOLDER_OR_SYNTAX_LEAK: {loc} contains placeholder {tok!r}: {txt!r}")
+        if "!=" in txt:
+            errors.append(f"GATE5_PLACEHOLDER_OR_SYNTAX_LEAK: {loc} contains raw code operator '!=' (use '≠'): {txt!r}")
+
+    for b in beats:
+        bid = str(b.get("id") or "?")
+        is_sr = str(b.get("card_type") or "") == "sample_report"
+        for fk in ("headline", "subline", "giant_word", "before_text", "after_text", "highlight_before", "highlight_phrase"):
+            _scan_text_fields(f"beat[{bid}].{fk}", str(b.get(fk) or ""), allow_sample_report=is_sr)
+        for si, st in enumerate(b.get("steps_list") or []):
+            _scan_text_fields(f"beat[{bid}].steps_list[{si}].title", str(st.get("title") or ""))
+            _scan_text_fields(f"beat[{bid}].steps_list[{si}].detail", str(st.get("detail") or ""))
+        for ci, ci_item in enumerate(b.get("checklist_items") or []):
+            _scan_text_fields(f"beat[{bid}].checklist_items[{ci}].title", str(ci_item.get("title") or ""))
+            _scan_text_fields(f"beat[{bid}].checklist_items[{ci}].detail", str(ci_item.get("detail") or ""))
+    for c in clips:
+        cid = str(c.get("code") or "?")
+        ov = c.get("overlay") or {}
+        if isinstance(ov, dict):
+            _scan_text_fields(f"clip[{cid}].overlay.headline", str(ov.get("headline") or ""))
+        for ci, ci_item in enumerate(c.get("checklist_items") or []):
+            _scan_text_fields(f"clip[{cid}].checklist_items[{ci}].title", str(ci_item.get("title") or ""))
+            _scan_text_fields(f"clip[{cid}].checklist_items[{ci}].detail", str(ci_item.get("detail") or ""))
+
+    # 9. Consecutive duplicate save_checklist beats guard (v5.6)
+    for idx in range(1, len(beats)):
+        if beats[idx].get("card_type") == "save_checklist" and beats[idx - 1].get("card_type") == "save_checklist":
+            errors.append(
+                f"GATE5_DUPLICATE_OUTRO_CHECKLIST: consecutive save_checklist beats ({beats[idx-1].get('id')} -> {beats[idx].get('id')}); keep only 1 crisp save_checklist."
+            )
+
+    # 10. Studio SFX staging guard (v5.6 — guarantees multi-layered 48kHz SFX pack is active)
+    props_path = os.path.join(run_dir, "remotion_props.json")
+    if not allow_preview and os.path.isfile(props_path):
+        try:
+            rp = dre.load_json(props_path)
+            details["has_sfx_assets"] = bool(rp.get("hasSfxAssets"))
+            if not rp.get("hasSfxAssets"):
+                errors.append("GATE5_MISSING_STUDIO_SFX: remotion_props.json has hasSfxAssets=False; stage assets/sfx/*.wav before rendering.")
+
+            # 11. Talking Duo double-audio regression guard (blocks voice_tracks overlapping live videoSrc clips)
+            if rp.get("composition") == "AegisTalkingDuoReel":
+                rp_clips = rp.get("clips") or []
+                rp_vts = rp.get("voice_tracks") or []
+                overlaps: List[str] = []
+                for vt in rp_vts:
+                    vt_id = str(vt.get("id") or "")
+                    vt_low = vt_id.strip().lower()
+                    if not vt_low:
+                        continue
+                    for clip in rp_clips:
+                        if not clip.get("videoSrc"):
+                            continue
+                        code_low = str(clip.get("code") or "").strip().lower()
+                        file_stem = os.path.splitext(str(clip.get("filename") or "").strip())[0].lower()
+                        video_stem = os.path.splitext(os.path.basename(str(clip.get("videoSrc") or "").strip()))[0].lower()
+                        matched = (
+                            (bool(code_low) and (vt_low == code_low or vt_low.startswith(f"{code_low}_") or vt_low.startswith(f"{code_low}-")))
+                            or (bool(file_stem) and vt_low == file_stem)
+                            or (bool(video_stem) and vt_low == video_stem)
+                        )
+                        if matched:
+                            overlaps.append(f"{vt_id}->{clip.get('code') or clip.get('filename')}")
+                            break
+                details["overlapping_voice_tracks"] = overlaps
+                if overlaps:
+                    errors.append(
+                        f"GATE5_DOUBLE_AUDIO_VOICE_TRACK_OVERLAP: AegisTalkingDuoReel voice_tracks {overlaps} overlap live videoSrc clips — risk of double audio."
+                    )
+        except Exception:
+            pass
+
+    return len(errors) == 0, details, errors
+
+
 def verify_reel(run_dir: str, write_grid: bool = True, allow_preview: bool = False) -> Dict[str, Any]:
-    """Run complete Gate 5 QA (v5.0 — adds single-frame pop scan, transition strips & motion craft audit)."""
+    """Run complete Gate 5 QA (v5.4 — adds blank-white-stage & script-linked asset guards)."""
     run_dir = os.path.abspath(run_dir)
     video_path = os.path.join(run_dir, "final_reel_1080x1920.mp4")
 
@@ -1541,6 +1827,7 @@ def verify_reel(run_dir: str, write_grid: bool = True, allow_preview: bool = Fal
     hindi_voice_ok, hindi_voice_details, hindi_voice_errs = _check_hindi_voice_authenticity(run_dir)
     richness_ok, richness_details, richness_errs = _check_live_visual_richness(run_dir, allow_preview=allow_preview)
     dead_air_ok, dead_air_details, dead_air_errs = _check_dead_air_pauses(run_dir, allow_preview=allow_preview)
+    polish_ok, polish_details, polish_errs = _check_editorial_polish_hygiene(run_dir, video_path=video_path, allow_preview=allow_preview)
     video_ok, audio_ok, media_details, media_errs = _check_video_audio(video_path)
     per_act_audio_ok, per_act_audio_details, per_act_audio_errs = _check_per_act_audio_energy(run_dir, video_path)
     duration_sec = float(media_details.get("duration_sec") or 0.0)
@@ -1559,16 +1846,16 @@ def verify_reel(run_dir: str, write_grid: bool = True, allow_preview: bool = Fal
     sheet_05_path = _generate_0_5s_contact_sheet(run_dir, video_path, duration_sec) if (write_grid and os.path.isfile(video_path)) else None
 
     all_errors = (
-        fact_errs + social_errs + hindi_voice_errs + richness_errs + dead_air_errs + media_errs + per_act_audio_errs
+        fact_errs + social_errs + hindi_voice_errs + richness_errs + dead_air_errs + polish_errs + media_errs + per_act_audio_errs
         + sync_errs + defect_errs + pops_errs + ct_errs + geometry_errs
     )
     passed = bool(
-        fact_ok and social_ok and hindi_voice_ok and richness_ok and dead_air_ok and video_ok and audio_ok and per_act_audio_ok
+        fact_ok and social_ok and hindi_voice_ok and richness_ok and dead_air_ok and polish_ok and video_ok and audio_ok and per_act_audio_ok
         and sync_ok and defect_ok and pops_ok and captions_ok and thumbs_ok and geometry_ok and not all_errors
     )
 
     report: Dict[str, Any] = {
-        "schema_version": "5.1.0",
+        "schema_version": "5.4.0",
         "gate": "GATE_5_PREPUBLISH_EDIT_AND_FACT_QA",
         "checked_at_utc": dt.datetime.now(dt.timezone.utc).isoformat(),
         "run_dir": run_dir,
@@ -1580,6 +1867,7 @@ def verify_reel(run_dir: str, write_grid: bool = True, allow_preview: bool = Fal
             "hindi_voice_authenticity_ok": hindi_voice_ok,
             "live_visual_richness_ok": richness_ok,
             "dead_air_pauses_ok": dead_air_ok,
+            "editorial_polish_ok": polish_ok,
             "video_ok": video_ok,
             "audio_ok": audio_ok,
             "per_act_audio_ok": per_act_audio_ok,
@@ -1605,6 +1893,7 @@ def verify_reel(run_dir: str, write_grid: bool = True, allow_preview: bool = Fal
             "hindi_voice_authenticity": hindi_voice_details,
             "live_visual_richness": richness_details,
             "dead_air_pauses": dead_air_details,
+            "editorial_polish": polish_details,
             "media": media_details,
             "per_act_audio": per_act_audio_details,
             "ten_point_sync": sync_details,

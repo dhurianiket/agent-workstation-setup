@@ -1008,13 +1008,18 @@ def run_gate0_clinical_audit(manifest: Dict[str, Any], safety_rules: Dict[str, A
         if bad in all_text:
             errors.append(f"GATE0_FORBIDDEN_MEDICAL_CLAIM: Detected unsafe phrasing '{bad}'.")
 
+    is_deep_explainer = (
+        manifest.get("format") == "deep_mechanism_explainer"
+        or bool(manifest.get("deep_explainer"))
+        or "deep_mechanism" in str(manifest.get("production_tier") or "").lower()
+    )
     for clip in manifest.get("clips", []):
         if clip.get("camera") == "remotion_pure_card":
             continue
         words = clip.get("text", "").split()
         dur = float(clip.get("duration_sec", 8))
-        if clip.get("camera") in ("lemo_proof_video", "remotion_proof_card") and dur > 10.0:
-            lo, hi = (12, max(28, int(round(dur * 3.2))))
+        if is_deep_explainer or (clip.get("camera") in ("lemo_proof_video", "remotion_proof_card") and dur > 10.0):
+            lo, hi = (12, max(32, int(round(dur * 4.0))))
         else:
             lo, hi = (10, 24) if dur <= 8 else (14, 28)
         if not (lo <= len(words) <= hi):

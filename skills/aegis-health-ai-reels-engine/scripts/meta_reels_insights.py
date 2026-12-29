@@ -40,7 +40,7 @@ GRAPH_BASE_URL = f"https://graph.facebook.com/{GRAPH_API_VERSION}"
 
 IG_REELS_METRICS = "views,reach,saved,shares,likes,comments,total_interactions,ig_reels_avg_watch_time"
 IG_REELS_METRICS_FALLBACK = "views,reach,saved,shares,likes,comments,total_interactions"
-FB_REELS_METRICS = "blue_reels_play_count,post_impressions_unique,post_video_avg_time_watched"
+FB_REELS_METRICS = "fb_reels_total_plays,blue_reels_play_count"
 
 TOPIC_STOPWORDS = {
     "aegis", "health", "ai", "the", "and", "for", "with", "from", "hai", "kya", "kaise",
@@ -263,7 +263,7 @@ def fetch_facebook_reels_insights(limit: int = 20) -> List[Dict[str, Any]]:
                 if not vals:
                     continue
                 val = vals[0].get("value", 0)
-                if name == "blue_reels_play_count":
+                if name in ("fb_reels_total_plays", "blue_reels_play_count"):
                     metrics["plays"] = max(metrics["plays"], int(val or 0))
                 elif name == "post_impressions_unique":
                     metrics["reach"] = int(val or 0)
@@ -336,16 +336,16 @@ def collect_combined_insights(limit: int = 20, save_snapshot: bool = True) -> Di
     }
 
     double_down_count = sum(1 for i in ig_items if (i.get("metrics") or {}).get("kpi_verdict") == "DOUBLE_DOWN")
-    cadence_rec = "2_hero_reels_per_day" if double_down_count >= 3 else "1_hero_reel_per_day_plus_carousel"
+    cadence_rec = "5_distinct_topic_reels_per_day"
 
     payload: Dict[str, Any] = {
-        "schema_version": "2.0.0",
+        "schema_version": "2.1.0",
         "fetched_at_utc": dt.datetime.now(dt.timezone.utc).isoformat(),
         "kpi_gate_decision": {
             "double_down_reels_count": double_down_count,
             "recommended_daily_cadence": cadence_rec,
             "milestone_target": "200_followers_to_unlock_trial_reels",
-            "rule": "Stay at 1 hero reel/day (24-34s) + Tue/Thu/Sat 5-slide carousel until >=3 reels hit DOUBLE_DOWN (>=1% saves/shares + >=8s avg watch).",
+            "rule": "5 strictly distinct topic-bucket Reels/day (07:30 Lab Report Cinema, 13:30 ₹0 AI Tool/Prompt Swap, 17:00 Aniket+Meera Health/AI Mythbuster Duo, 19:45 Body/Organ/Nutrition 3D Cinema, 21:30 Visual AI Science 3D) w/ 55-89s depth, 48h cross-day theme cooldown, live Comment-to-DM keyword, and ZERO B2B CVE/esoteric paper flops.",
         },
         "summary": {
             "instagram_reels_tracked": len(ig_items),

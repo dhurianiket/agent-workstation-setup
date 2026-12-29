@@ -97,6 +97,7 @@ CURATED_REPOS: List[Tuple[str, str]] = [
     ("blender-anything", "https://github.com/TiElixir/blender-anything"),
     ("sleepytoken", "https://github.com/erkamyaman/sleepytoken"),
     ("spannercg", "https://github.com/cloudspannerecosystem/spannercg"),
+    ("rea-video", "https://github.com/JuneYaooo/rea-video"),
 ]
 
 REPO_SKILL_DESCRIPTIONS: Dict[str, str] = {
@@ -162,6 +163,7 @@ REPO_SKILL_DESCRIPTIONS: Dict[str, str] = {
     "blender-anything": "Agent skill that reconstructs phone videos or overlapping photos into true-scale Blender scenes with matched camera path, lighting, and exposure.",
     "sleepytoken": "Native Rust overnight builder that spends leftover AI token quota turning notes and ideas into working code projects.",
     "spannercg": "Google Cloud compiler-verified code-graph indexer and MCP server replacing repetitive grep loops with exact call paths and blast-radius traversals.",
+    "rea-video": "Shot-by-shot video reverse-engineering skill identifying live-action, AI video, 3D, 2D, stop-motion, templates, overlays, audio/SFX cues, and remake plans.",
 }
 
 STANDALONE_SUBSKILL_SOURCES: List[Tuple[str, str]] = [
@@ -191,6 +193,7 @@ STANDALONE_SUBSKILL_SOURCES: List[Tuple[str, str]] = [
     ("deskdive", "skills/deskdive"),
     ("bob", "skills/bob"),
     ("blender-anything", "skills/blender-anything"),
+    ("rea-video", "skills/rea-video"),
 ]
 
 REPO_SUBSKILL_REPO_MAP: Dict[str, str] = {
@@ -220,6 +223,7 @@ REPO_SUBSKILL_REPO_MAP: Dict[str, str] = {
     "deskdive": "deskdive",
     "bob": "bob",
     "blender-anything": "blender-anything",
+    "rea-video": "rea-video",
 }
 
 
@@ -273,14 +277,26 @@ def _sync_standalone_native_skills(target_roots: List[Path]) -> set:
     """
     preserved_names = set()
     ignore_fn = shutil.ignore_patterns("._*", "__pycache__", ".DS_Store")
+    home = Path.home()
+    plugin_skills_dir = (home / ".gemini" / "config" / "plugins" / "antigravity-workstation" / "skills").resolve()
+    global_skills_dir = home / ".gemini" / "config" / "skills"
 
     for skill_name, rel_subpath in STANDALONE_SUBSKILL_SOURCES:
         repo_name = REPO_SUBSKILL_REPO_MAP[skill_name]
         src_dir = TOOLS_DIR / repo_name / rel_subpath
         if not src_dir.exists() or not (src_dir / "SKILL.md").exists():
             continue
+        global_entry = global_skills_dir / skill_name
+        has_real_global = (
+            (global_entry / "SKILL.md").exists()
+            and not (global_entry.is_symlink() and not global_entry.exists())
+        )
         for root in target_roots:
             dest_dir = root / skill_name
+            if root.resolve() == plugin_skills_dir and has_real_global:
+                if dest_dir.exists() or dest_dir.is_symlink():
+                    shutil.rmtree(dest_dir, ignore_errors=True)
+                continue
             try:
                 shutil.copytree(src_dir, dest_dir, dirs_exist_ok=True, ignore=ignore_fn)
             except Exception as exc:
@@ -452,8 +468,18 @@ def register_all_32_repo_skills(extra_skill_roots: List[Path] = None) -> int:
             f"{primary_body}\n"
         )
 
+        plugin_root_resolved = (Path.home() / ".gemini" / "config" / "plugins" / "antigravity-workstation" / "skills").resolve()
+        global_user_dir = Path.home() / ".gemini" / "config" / "skills"
+        has_real_global_repo = (
+            (global_user_dir / repo_name / "SKILL.md").exists()
+            and not ((global_user_dir / repo_name).is_symlink() and not (global_user_dir / repo_name).exists())
+        )
         for root in target_roots:
             dest_dir = root / repo_name
+            if root.resolve() == plugin_root_resolved and has_real_global_repo:
+                if dest_dir.exists() or dest_dir.is_symlink():
+                    shutil.rmtree(dest_dir, ignore_errors=True)
+                continue
             dest_dir.mkdir(parents=True, exist_ok=True)
             (dest_dir / "SKILL.md").write_text(skill_md_content, encoding="utf-8")
 
@@ -603,6 +629,35 @@ def sanitize_skill_text_for_portability(text: str, is_python: bool = False) -> s
                 out,
             )
             needs_shutil = True
+
+        if re.search(r'NODE_BIN\s*=\s*["\']/Volumes/[^"\']+["\']', out):
+            out = re.sub(
+                r'NODE_BIN\s*=\s*["\']/Volumes/[^"\']+["\']',
+                'NODE_BIN = os.environ.get("NODE_BIN") or shutil.which("node") or "node"',
+                out,
+            )
+            needs_shutil = True
+
+        out = re.sub(
+            r'V15_ENGINE_DIR\s*=\s*["\']/Volumes/[^"\']+["\']',
+            'V15_ENGINE_DIR = os.path.join(os.environ.get("AEGIS_REELS_STUDIO", os.path.abspath("./aegis-reels-studio")), "engines", "aegis_premium_stage_v15")',
+            out,
+        )
+        out = re.sub(
+            r'STM_SKILL_DIR\s*=\s*["\']/Users/[^"\']+["\']',
+            'STM_SKILL_DIR = os.path.expanduser("~/.gemini/config/skills/stage-type-motion")',
+            out,
+        )
+        out = re.sub(
+            r'STM_SKILL_DIR\s*=\s*["\']/Volumes/[^"\']+["\']',
+            'STM_SKILL_DIR = os.path.abspath("./.agents/skills/stage-type-motion")',
+            out,
+        )
+        out = re.sub(
+            r'["\']/Users/[^/]+/\.agent-workstation/repo/tools/explainer-video["\']',
+            'os.path.expanduser("~/.agent-workstation/repo/tools/explainer-video")',
+            out,
+        )
 
         if re.search(r'PY_BIN\s*=\s*["\']/[^"\']+/python3?["\']', out):
             out = re.sub(
@@ -839,10 +894,13 @@ def register_bundled_first_party_skills() -> int:
             shutil.copytree(sdir, plugin_skills_dir / sdir.name, dirs_exist_ok=True, ignore=ignore_fn)
         has_plugin_copy = (plugin_skills_dir / sdir.name / "SKILL.md").exists()
 
-        # Remove ONLY workstation-owned bundled duplicate directories from ~/.agents/skills (never touch 3rd-party skills)
+        # Remove ONLY workstation-owned duplicate directories/symlinks from ~/.agents/skills (never touch 3rd-party skills)
         if has_global_copy or has_plugin_copy:
             dup_in_home_agents = home_agents_skills_dir / sdir.name
-            if dup_in_home_agents.exists() and dup_in_home_agents.is_dir() and not dup_in_home_agents.is_symlink():
+            if dup_in_home_agents.is_symlink():
+                dup_in_home_agents.unlink()
+                deduped_home_agents += 1
+            elif dup_in_home_agents.exists() and dup_in_home_agents.is_dir():
                 shutil.rmtree(dup_in_home_agents, ignore_errors=True)
                 deduped_home_agents += 1
 
@@ -857,6 +915,26 @@ def register_bundled_first_party_skills() -> int:
                     continue
             shutil.copytree(sdir, opt_dst, dirs_exist_ok=True, ignore=ignore_fn)
         registered += 1
+
+    # Also sweep ~/.agents/skills for any repo/plugin-owned duplicate entries (preserves 3rd-party skills like Cloudflare)
+    if home_agents_skills_dir.exists():
+        owned_names = {
+            p.name for p in plugin_skills_dir.iterdir()
+            if p.is_dir() and not p.name.startswith((".", "_"))
+        } | {
+            p.name for p in global_skills_dir.iterdir()
+            if p.is_dir() and not p.name.startswith((".", "_"))
+        }
+        for ha_entry in list(home_agents_skills_dir.iterdir()):
+            if ha_entry.name.startswith((".", "_")):
+                continue
+            if ha_entry.name in owned_names:
+                if ha_entry.is_symlink():
+                    ha_entry.unlink()
+                    deduped_home_agents += 1
+                elif ha_entry.is_dir():
+                    shutil.rmtree(ha_entry, ignore_errors=True)
+                    deduped_home_agents += 1
 
     dedup_note = f", removed {deduped_home_agents} duplicate(s) from ~/.agents/skills" if deduped_home_agents else ""
     print(f"  [OK] Registered {registered} bundled first-party workstation skills (zero-duplication mode{dedup_note}).")
@@ -873,6 +951,12 @@ def _hermes_skill_category(skill_name: str) -> str:
         "aegis-script-writer",
         "aegis-blog-autopublisher",
         "cinematic-marathi-podcast-production",
+        "cinematic-film",
+        "motion-video",
+        "stage-type-motion",
+        "story-reel",
+        "rea-video",
+        "explainer-video",
         "android-cli",
         "cpp-presentation-generator",
         "prp-context-engineering",
