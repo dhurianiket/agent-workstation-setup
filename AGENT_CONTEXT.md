@@ -4,7 +4,7 @@ This document provides the foundational, high-fidelity context for any AI coding
 
 ---
 
-## 1. System Architecture & Gateway (`v4.6`)
+## 1. System Architecture & Gateway (`v4.7`)
 
 * **Unified Local AI API Gateway**: `http://127.0.0.1:8000/v1`
   * OpenAI-compatible `/v1/chat/completions` (with `model="auto"`, SSE streaming, **pooled HTTP Keep-Alive**, optional `inject_skills`, Gemini 4 Helium/Hydrogen/Neon, Gemma 4, `$0` NVIDIA NIM `qwen4-35b`/`kimi-k3.1-pro`/`glm-5.3-flash`/`pplx-decider`, OpenRouter `claude-opus-5.6`/`claude-sonnet-5.6`/`mistral-5-flash`/`muse-glimmer-30b`, and 5-minute provider circuit breakers) & `/v1/models`.
@@ -23,7 +23,7 @@ This document provides the foundational, high-fidelity context for any AI coding
 ## 2. Knowledge Graph Context (Graphify)
 
 * **Location**: `graphify-out/` (`graph.json`, `graph.html`, `GRAPH_REPORT.md`).
-* **Scale**: 2,351+ nodes, 4,358+ edges, 141 detected communities across the workstation repository.
+* **Scale**: 5,058 nodes, 8,282 edges, 331 detected communities across the workstation repository.
 * **Isolation Policy**: `graphify-out/` is only queried or updated in workspaces where `graphify-out/graph.json` already exists. The workstation never auto-creates `graphify-out/` inside external personal or private repositories.
 * **Operating Protocol**:
   1. **Query Before Searching**: Before executing broad file greps or exploratory directory scans, always run:
@@ -64,10 +64,11 @@ When orchestrating multi-step workflows or autonomous browser/desktop actions, l
 
 ---
 
-## 5. Master Curated Tools & Bundled Skills Index (63 Repos + 88 Bundled Skills = 875+ Runbooks)
+## 5. Master Curated Tools & Bundled Skills Index (88 Repos + 88 Bundled Skills = 1,074 Runbooks)
 
-All **63 curated repositories** in `tools/` and **88 portable bundled skills** in `skills/` are automatically synced, updated (`manage_tools.py update`), registered across Antigravity + Hermes Agent/Desktop + Claude + Codex (zero-duplication mode), and indexed by `python3 tools/setup_wizard.py` and `python3 tools/manage_tools.py`:
-* **Workspace-Priority & Custom Bundled Skills (`skills/` & `.agents/skills/`)**: `aegis-health-ai-reels-engine` (`v17.1`, 26 files), `aegis-motion-3d-director` (`v17.1`), `aegis-script-writer` (`v8.1`), `cinematic-film`, `motion-video`, `stage-type-motion`, `story-reel`, `rea-video`, `explainer-video`, `find-skills` (`vercel-labs/skills`, MIT), `aegis-blog-autopublisher` (`v2.0`, 3 files), `exa-tavily-serper-search` (`v4.4`), `cinematic-marathi-podcast-production` (`v6.2`), `build-with-exa` (`v0.3.0`), `tavily-search`, `tavily-research`, `tavily-monitor`, `cpp-presentation-generator`, 6 Indian Legal/Forensics skills (`indian-*`), `prp-context-engineering`, `vibe-workflow-5-stage`, `android-cli`, plus 61 core SDLC/UI/security skills.
+All **88 curated repositories** in `tools/` and **88 portable bundled skills** in `skills/` are automatically synced, updated (`manage_tools.py update`), registered across Antigravity + Hermes Agent/Desktop + Claude + Codex (zero-duplication mode with symlinked path-sensitive sub-skills), and indexed by `python3 tools/setup_wizard.py` and `python3 tools/manage_tools.py`:
+* **Workspace-Priority & Custom Bundled Skills (`skills/` & `.agents/skills/`)**: `aegis-health-ai-reels-engine` (`v18.2`, 31 files), `aegis-motion-3d-director` (`v18.2`), `aegis-script-writer` (`v9.0`), `cinematic-film` (+`reel_cutaway_9x16.py`), `motion-video`, `stage-type-motion`, `story-reel`, `rea-video`, `explainer-video`, `find-skills` (`vercel-labs/skills`, MIT), `aegis-blog-autopublisher` (`v2.0`, 3 files), `exa-tavily-serper-search` (`v4.4`), `cinematic-marathi-podcast-production` (`v6.2`), `build-with-exa` (`v0.3.0`), `tavily-search`, `tavily-research`, `tavily-monitor`, `cpp-presentation-generator`, 6 Indian Legal/Forensics skills (`indian-*`), `prp-context-engineering`, `vibe-workflow-5-stage`, `android-cli`, plus 61 core SDLC/UI/security skills.
+* **Dec 30–31 2026 3D/PBR/Cinema/Motion Suite (`tools/`, 25 new repos)**: `jolteon`, `hullyeah`, `bonedry`, `make-the-film`, `blendrelay-mcp`, `cinetic`, `3d-animator-lite` (local-use-only, never harvested into `skills/`), `cinematic-skill`, `claude-animation-skills`, `blender-skills`, `img2threejs`, `FreeVideo`, `anidoodle`, `papercraft`, `mg-styles-15`, `motion-design-skill`, `motion-skills`, `hallmark`, `hyperframes`, `ffmpeg-skill`, `huashu-motion`, `manimgx`, `motion-video-kit`, `motionmaxxing`, `openfilm`.
 * **Dec 23–29 2026 Additions (`tools/`)**: `rea-video` (`JuneYaooo/rea-video`).
 * **Dec 17–22 2026 Breakout Tools (`tools/`)**: `deskdive`, `bob`, `opentv`, `chicane`, `blender-anything`, `sleepytoken`, `spannercg`.
 * **Dec 15–16 2026 Breakout Tools (`tools/`)**: `freefall`, `0security`, `explainer-video`, `sculta`, `zword`, `awesome-free-ai-apis`, `fastsh`, `pixelcore`.

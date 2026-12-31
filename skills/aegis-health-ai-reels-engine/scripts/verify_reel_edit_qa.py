@@ -240,6 +240,19 @@ def _check_video_audio(video_path: str) -> Tuple[bool, bool, Dict[str, Any], Lis
                     f"GATE5_AUDIO_LOUDNESS: integrated {integrated_lufs:.2f} LUFS out of safe range [-20.0, -10.5]."
                 )
 
+    # Gate 5 v5.8: Strict Video vs Audio stream duration lock (blocks +1.1s xfade drift!)
+    if v_stream and a_stream:
+        v_dur = float(v_stream.get("duration") or duration or 0.0)
+        a_dur = float(a_stream.get("duration") or duration or 0.0)
+        av_drift = round(abs(v_dur - a_dur), 4)
+        details["av_stream_drift_sec"] = av_drift
+        if av_drift > 0.25:
+            video_ok = False
+            audio_ok = False
+            errors.append(
+                f"GATE5_AV_STREAM_DRIFT: video ({v_dur:.3f}s) vs audio ({a_dur:.3f}s) delta={av_drift:.3f}s (> 0.25s max)."
+            )
+
     return video_ok, audio_ok, details, errors
 
 
@@ -280,7 +293,7 @@ def _check_visual_defects(video_path: str, duration_sec: float) -> Tuple[bool, D
                 f"GATE5_BLACK_GAP: black frame gap of {ev['duration']:.2f}s at {ev['start']:.2f}s..{ev['end']:.2f}s."
             )
 
-    # 2. Freezedetect on spoken/B-roll portion (excluding the 5s static/animated Remotion outro card)
+    # 2. Gate 5 v5.8 Tightened Freezedetect on spoken/B-roll portion (catches stuck ACT02 & static editorial stalls!)
     inspect_dur = max(5.0, duration_sec - 5.5) if duration_sec > 10.0 else 30.0
     f_proc = subprocess.run(
         [
@@ -291,8 +304,10 @@ def _check_visual_defects(video_path: str, duration_sec: float) -> Tuple[bool, D
             f"{inspect_dur:.2f}",
             "-i",
             video_path,
+            "-map",
+            "0:v:0",
             "-vf",
-            "freezedetect=n=-50dB:d=5.5",
+            "freezedetect=n=0.004:d=2.2",
             "-an",
             "-f",
             "null",
@@ -302,11 +317,19 @@ def _check_visual_defects(video_path: str, duration_sec: float) -> Tuple[bool, D
         text=True,
         check=False,
     )
+    total_freeze_sec = 0.0
     for m in re.finditer(r"freeze_duration:\s*([\d.]+)", f_proc.stderr):
         fdur = float(m.group(1))
+        total_freeze_sec += fdur
         details["freeze_events"].append({"duration": fdur})
-        if fdur >= 5.5:
-            errors.append(f"GATE5_FREEZE_FRAME: frozen segment lasting {fdur:.2f}s before outro.")
+        if fdur >= 2.2:
+            errors.append(f"GATE5_FREEZE_FRAME: frozen segment lasting {fdur:.2f}s (>= 2.2s limit) before outro.")
+    details["total_freeze_sec"] = round(total_freeze_sec, 3)
+    if inspect_dur > 10.0 and (total_freeze_sec / inspect_dur) > 0.22:
+        errors.append(
+            f"GATE5_EXCESSIVE_STATIC_STALLS: {total_freeze_sec:.2f}s / {inspect_dur:.2f}s "
+            f"({(total_freeze_sec / inspect_dur) * 100:.1f}% > 22%) frozen."
+        )
 
     return len(errors) == 0, details, errors
 
@@ -476,8 +499,14 @@ def _check_social_metadata(run_dir: str) -> Tuple[bool, Dict[str, Any], List[str
     if len(caption) < 90 or len(caption) > 2200:
         errors.append(f"GATE5_SOCIAL_CAPTION_LEN: instagram_caption length {len(caption)} out of [90, 2200].")
     low_cap = caption.lower()
-    if not any(d in low_cap for d in ("not medical advice", "medical advice nahi", "diagnosis nahi", "educational only", "educational explainer")):
-        errors.append("GATE5_SOCIAL_MISSING_DISCLAIMER: instagram_caption missing educational/medical disclaimer.")
+    pillar = str(manifest.get("pillar") or "").lower()
+    is_pure_tech = pillar in ("ai_tools_swaps", "ai_concept_3d", "ai_tech", "repo", "prompt", "tech", "tech_a")
+    if is_pure_tech:
+        if not any(d in low_cap for d in ("educational only", "educational explainer", "tech explainer", "open-source", "ai-assisted")):
+            errors.append("GATE5_SOCIAL_MISSING_DISCLAIMER: tech instagram_caption missing educational/AI transparency line.")
+    else:
+        if not any(d in low_cap for d in ("not medical advice", "medical advice nahi", "diagnosis nahi", "educational only", "educational explainer")):
+            errors.append("GATE5_SOCIAL_MISSING_DISCLAIMER: instagram_caption missing educational/medical disclaimer.")
     if re.search(r"\bdr\.?\s*meera\b", low_cap):
         errors.append("GATE5_COMPLIANCE_DR_MEERA: caption contains forbidden 'Dr. Meera' clinician label — use 'Meera, Aegis AI Guide'.")
     for clip in manifest.get("clips") or []:
@@ -1855,7 +1884,7 @@ def verify_reel(run_dir: str, write_grid: bool = True, allow_preview: bool = Fal
     )
 
     report: Dict[str, Any] = {
-        "schema_version": "5.4.0",
+        "schema_version": "5.8.0",
         "gate": "GATE_5_PREPUBLISH_EDIT_AND_FACT_QA",
         "checked_at_utc": dt.datetime.now(dt.timezone.utc).isoformat(),
         "run_dir": run_dir,

@@ -66,6 +66,10 @@ LOOKS = {
     "blueprint": dict(board="blueprint.png", bg=(12, 30, 60), grade=(0.98, 1.0, 1.04), grain=0.02, glow=0.26, vignette=0.6, curve=0.2, dim=(4, 10, 24)),
     # dark navy, high glow (tech, space, night-time stories, trailers)
     "night": dict(board="night.png", bg=(7, 9, 15), grade=(0.97, 1.0, 1.06), grain=0.022, glow=0.32, vignette=0.8, curve=0.3, dim=(2, 3, 8)),
+    # Aegis obsidian dark cinema (9:16 medical/AI Reels, reuses charcoal.png board)
+    "aegis_dark": dict(board="charcoal.png", bg=(9, 13, 22), grade=(0.98, 1.0, 1.04), grain=0.016, glow=0.22, vignette=0.62, curve=0.22, dim=(4, 7, 14)),
+    # Aegis warm clinical paper (9:16 medical study / optical glass Reels, reuses paper.png board)
+    "aegis_ivory": dict(board="paper.png", bg=(249, 244, 233), grade=(1.01, 1.0, 0.985), grain=0.014, glow=0.10, vignette=0.36, curve=0.15, dim=(78, 70, 62)),
 }
 
 
@@ -153,18 +157,40 @@ class Doc:
         return self.seg[i]["end"]
 
     def W(self, i, word, nth=0):
-        """When `word` is spoken in line i, by its letter share of the line (pauses spread evenly).
-        Search the SPOKEN text: "1929" is spoken "nineteen twenty-nine", so ask for "nineteen"."""
-        vo = self.seg[i]["vo"]
-        letters = re.sub(r"[^a-z]", "", vo.lower())
+        """When `word` is spoken in line i: exact word timestamp if seg['words'] exists, else Unicode letter share."""
+        seg = self.seg[i]
+        explicit_words = seg.get("words")
+        if isinstance(explicit_words, list) and explicit_words:
+            seen = 0
+            target = word.lower()
+            for w_obj in explicit_words:
+                tok = str(w_obj.get("word", w_obj.get("text", ""))).lower()
+                if target in tok:
+                    if seen == nth:
+                        return float(w_obj.get("start", w_obj.get("start_sec", self.L(i))))
+                    seen += 1
+        vo = seg["vo"]
+        vo_low = vo.lower()
+        letters = re.sub(r"[\W_]", "", vo_low, flags=re.UNICODE)
         idx, start = -1, 0
         for _ in range(nth + 1):
-            idx = vo.lower().find(word.lower(), start); start = idx + 1
+            idx = vo_low.find(word.lower(), start); start = idx + 1
             if idx < 0:
                 break
         if idx < 0:
-            raise ValueError(f"{word!r} (occurrence {nth}) is not in the spoken text of line {i}: {vo!r}")
-        before = len(re.sub(r"[^a-z]", "", vo[:idx].lower()))
+            # Fallback: search caption text as well when vo is Devanagari and scene asks for a Roman word
+            cap_low = str(seg.get("caption", "")).lower()
+            start = 0
+            for _ in range(nth + 1):
+                idx = cap_low.find(word.lower(), start); start = idx + 1
+                if idx < 0:
+                    break
+            if idx >= 0:
+                cap_letters = re.sub(r"[\W_]", "", cap_low, flags=re.UNICODE)
+                before_cap = len(re.sub(r"[\W_]", "", cap_low[:idx], flags=re.UNICODE))
+                return self.L(i) + (self.E(i) - self.L(i)) * before_cap / max(1, len(cap_letters)) + 0.04
+            raise ValueError(f"{word!r} (occurrence {nth}) is not in the spoken/caption text of line {i}: {vo!r}")
+        before = len(re.sub(r"[\W_]", "", vo_low[:idx], flags=re.UNICODE))
         return self.L(i) + (self.E(i) - self.L(i)) * before / max(1, len(letters)) + 0.04
 
     def on(self, pr, fx, fy):
@@ -1382,6 +1408,7 @@ class Film:
         self.cam_keys, self.focus_keys, self.shakes, self.sfx = [], [], [], []
         self.room_tone = []             # [[start, end]] spans of quiet room tone under everything (optional)
         self.fade_in, self.fade_out = 0.9, 2.2
+        self.max_blur_samples = 4
         self.auto_cues, self.auto_whoosh = True, True
         self._cam = self._foc = None
 
@@ -1404,6 +1431,11 @@ class Film:
         keeps the light on what the camera looks at. Set them apart only on purpose."""
         self.cam(t, x, y, zoom, rot)
         self.focus(t, x, y, radius or 1600 / zoom, strength)
+
+    def reel_shot(self, t, x, y, zoom, rot=0.0, radius=None, strength=0.46):
+        """9:16 vertical Reel camera + taller spotlight key (wider spotlight radius so vertical stacks stay bright)."""
+        self.cam(t, x, y, zoom, rot)
+        self.focus(t, x, y, radius or 2300 / zoom, strength)
 
     def shake(self, t, amp=14.0, dur=0.35):
         self.shakes.append((t, amp, dur))
@@ -1520,7 +1552,8 @@ class Renderer:
     def frame(self, n):
         f = self.film; t = n / f.fps
         sp = f.screen_speed(t) * self.s
-        k = int(clamp(math.ceil(sp / (6 * max(self.s, 0.5))), 1, 8))   # motion-blur sub-frames
+        max_k = max(1, int(getattr(f, "max_blur_samples", 4)))
+        k = int(clamp(math.ceil(sp / (6 * max(self.s, 0.5))), 1, max_k))   # motion-blur sub-frames
         if k == 1:
             img = self.draw_world(t).astype(np.float32)
         else:
@@ -1533,12 +1566,16 @@ class Renderer:
     def post(self, img, n):
         """Film finish: glow, S-curve, grade, vignette, grain, fades."""
         L = self.film.look
-        if not hasattr(self, "_grain"):
-            # half-resolution grain that changes every 2nd frame: reads as film grain and survives
-            # re-encoding (full-resolution per-frame noise made a 38 s clip 625 MB)
+        if not hasattr(self, "_grain_f32"):
+            # half-resolution grain pre-upscaled once per worker to float32: eliminates per-frame PIL resize overhead
             rng = np.random.default_rng(99)
-            self._grain = [Image.fromarray(np.clip(128 + rng.standard_normal((self.H // 2, self.W // 2)) * 42, 0, 255).astype(np.uint8))
-                           for _ in range(10)]
+            scale_g = float(L["grain"]) / 42.0
+            self._grain_f32 = []
+            if L["grain"] > 0:
+                for _ in range(10):
+                    raw_half = np.clip(128 + rng.standard_normal((max(1, self.H // 2), max(1, self.W // 2))) * 42, 0, 255).astype(np.uint8)
+                    up = Image.fromarray(raw_half).resize((self.W, self.H), Image.BILINEAR)
+                    self._grain_f32.append(((np.asarray(up, np.float32) - 128.0) * scale_g)[..., None])
             self._tint = (self.vignette * np.array(L["grade"], np.float32)).astype(np.float32)
         u8 = img.astype(np.uint8) if img.dtype != np.uint8 else img
         f = u8.astype(np.float32); f *= 1 / 255.0
@@ -1558,9 +1595,8 @@ class Renderer:
         fo = self.film.fade_out
         if fo > 0 and tt > self.film.duration - fo:
             f *= 1 - ease_in_out((tt - (self.film.duration - fo)) / fo)
-        if L["grain"] > 0:
-            g = np.asarray(self._grain[((n // 2) * 7) % len(self._grain)].resize((self.W, self.H), Image.BILINEAR), np.float32) - 128.0
-            f += g[..., None] * (L["grain"] / 42.0)
+        if self._grain_f32:
+            f += self._grain_f32[((n // 2) * 7) % len(self._grain_f32)]
         np.clip(f, 0, 1, out=f)
         f *= 255
         return f.astype(np.uint8)

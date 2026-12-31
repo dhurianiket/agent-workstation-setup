@@ -1,6 +1,6 @@
 """
-Laptop Unified AI Agent & Model API Server (v4.6 — Cinema-First Hybrid Skills, 63 Auto-Updated Repos & Hermes Desktop Bridge)
-===========================================================================================================================
+Laptop Unified AI Agent & Model API Server (v4.7 — 23-Engine Hybrid Studio, 88 Auto-Updated Repos & Hermes Desktop Bridge)
+==========================================================================================================================
 Key capabilities:
 - Multi-Provider BYOK + AWS Bedrock Gateway:
     * NVIDIA NIM Developer Free Tier ($0.00 — zero local RAM usage; Qwen4-35B, Kimi K3.1 Pro, GLM-5.3, PPLX Decider)
@@ -59,7 +59,7 @@ _env_path = _REPO_DIR / ".env"
 if _env_path.exists():
     load_dotenv(_env_path)
 
-app = FastAPI(title="Antigravity Autonomous Workstation Gateway", version="4.6.0")
+app = FastAPI(title="Antigravity Autonomous Workstation Gateway", version="4.7.0")
 
 app.add_middleware(
     CORSMiddleware,

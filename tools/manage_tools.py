@@ -98,6 +98,37 @@ CURATED_REPOS: List[Tuple[str, str]] = [
     ("sleepytoken", "https://github.com/erkamyaman/sleepytoken"),
     ("spannercg", "https://github.com/cloudspannerecosystem/spannercg"),
     ("rea-video", "https://github.com/JuneYaooo/rea-video"),
+
+    # Dec 30 2026 Multi-Engine 3D, Headless PBR, Cinema & Animation Studio Suite (All 14 Global Engines)
+    ("jolteon", "https://github.com/wrong-nebula/jolteon"),
+    ("hullyeah", "https://github.com/wrong-nebula/hullyeah"),
+    ("bonedry", "https://github.com/wrong-nebula/bonedry"),
+    ("make-the-film", "https://github.com/JamesDimachkie/make-the-film"),
+    ("blendrelay-mcp", "https://github.com/shefq/blendrelay-mcp"),
+    ("cinetic", "https://github.com/Leonxlnx/cinetic"),
+    ("3d-animator-lite", "https://github.com/codesiddhant/3d-animator-lite"),
+    ("cinematic-skill", "https://github.com/Moh4696/cinematic-skill"),
+    ("claude-animation-skills", "https://github.com/artemnovitckii/claude-animation-skills"),
+    ("blender-skills", "https://github.com/arjun988/blender-skills"),
+    ("img2threejs", "https://github.com/img2threejs/img2threejs"),
+    ("FreeVideo", "https://github.com/FlashML-org/FreeVideo"),
+
+    # Dec 30 2026 Late Edition — Motion Graphics, Script-Matched B-Roll, Pop-Up Papercraft, Anidoodle & Anti-Slop Suite
+    ("anidoodle", "https://github.com/alexgreensh/anidoodle"),
+    ("papercraft", "https://github.com/xikhar/papercraft"),
+    ("mg-styles-15", "https://github.com/Vincentwei1021/mg-styles-15"),
+    ("motion-design-skill", "https://github.com/LottieFiles/motion-design-skill"),
+    ("motion-skills", "https://github.com/iart-ai/motion-skills"),
+    ("hallmark", "https://github.com/Nutlope/hallmark"),
+    ("hyperframes", "https://github.com/heygen-com/hyperframes"),
+
+    # Dec 31 2026 Motion, Video Engineering, ManimGX & OpenFilm Suite
+    ("ffmpeg-skill", "https://github.com/kajisho5/ffmpeg-skill"),
+    ("huashu-motion", "https://github.com/alchaincyf/huashu-motion"),
+    ("manimgx", "https://github.com/academa-labs/manimgx"),
+    ("motion-video-kit", "https://github.com/echris6/motion-video-kit"),
+    ("motionmaxxing", "https://github.com/Tejashmakwana/motionmaxxing"),
+    ("openfilm", "https://github.com/openfilm/openfilm"),
 ]
 
 REPO_SKILL_DESCRIPTIONS: Dict[str, str] = {
@@ -164,6 +195,31 @@ REPO_SKILL_DESCRIPTIONS: Dict[str, str] = {
     "sleepytoken": "Native Rust overnight builder that spends leftover AI token quota turning notes and ideas into working code projects.",
     "spannercg": "Google Cloud compiler-verified code-graph indexer and MCP server replacing repetitive grep loops with exact call paths and blast-radius traversals.",
     "rea-video": "Shot-by-shot video reverse-engineering skill identifying live-action, AI video, 3D, 2D, stop-motion, templates, overlays, audio/SFX cues, and remake plans.",
+    "jolteon": "1.1 MB pure-Rust/Apple Metal 3 headless 3D PBR renderer & MCP server (`jolteon` / `jolteon-mcp`) with realtime, fast (EEVEE-Lite), and pt (Cycles-Lite) engines, OpenPBR v1.1.2, AgX tone mapping, OIDN3 denoising, and a 9-invariant `--strict` render oracle.",
+    "hullyeah": "1.5 MB pure-Rust/Metal headless 3D scan & CAD mesh conditioner, pure-quad retopology, QEM decimation, UV atlas packer, Normal/ORM baker, LOD & convex collision hull (`UCX_*`) CLI and MCP server (`hullyeah` / `hullyeah-mcp`).",
+    "bonedry": "1.5 MB pure-Rust headless 3D + 2D SVG rigging, IK kinematics, XPBD cloth/hair physics, procedural locomotion, swept CCD collision linter, and glTF/USD/MJCF/URDF/Spine/Godot animation CLI & MCP server (`bonedry` / `bonedry mcp`).",
+    "make-the-film": "Open-brief autonomous short-film direction skill (`make-the-film` + `TOOLING.md`): 2-sentence causal story spine, proof-biggest-doubt-first test, workprint-first pacing, sound-locked cuts, and dual measurement+visual delivery verification.",
+    "blendrelay-mcp": "Interactive Blender 4.5+ AI add-on and MCP bridge (`blendrelay-mcp`) for prompt-driven 3D scene modeling, Edit Mode mesh operations, viewport sketches, reference-image lookdev, and automatic `.blend` checkpoints.",
+    "cinetic": "Cinetic Studio 3.1 programmatic motion design, kinetic typography, launch film, graphic comparison, HarfBuzz letter shaping, and sound-first film editing skill suite (`cinetic-studio` + `cinetic`).",
+    "3d-animator-lite": "Single-file Three.js + GLSL atmospheric 3D cinema shot engine (`shot.js` -> seamless 6-10s 1080p30 loop with procedural sky, haze, ocean water, weather, motion blur, and DoF at $0 video credits; local-use license).",
+    "cinematic-skill": "Python + Skia continuous-camera documentary & vertical 9:16 Reel engine (`cinematic-film`): endless cork/slate/paper/charcoal world, projected GeoJSON maps & routes, archival prints, word-timed highlighter swipes, rubber stamps, 49-cue procedural Foley, and single-pass §19 karaoke captions.",
+    "claude-animation-skills": "16 viral creator-style vertical 9:16 Reel animation skills (`dan-koe`, `zach-d-films`, `zach-3d-films`, `anthropic`, `vox`, `kurzgesagt`, `map-route`, `graph`, `breakdown`, `minimalistic-graphics`, `stick-figure`, `low-poly`, `ps2`, `sims`, `roblox`, `minecraft`) powered by Three.js, GSAP, Playwright, and HyperFrames.",
+    "blender-skills": "75+ specialized Blender MCP production & art-direction skills covering modeling, sculpting, retopology, UVs, PBR materials, rigging, animation, lighting, lookdev, physics/cloth sim, qa-review, and Unreal/Unity/Godot GLB/FBX export.",
+    "img2threejs": "State-gated single-image procedural Three.js reconstruction and textured GLB generation skill with Blender cleanup and visual likeness QA.",
+    "FreeVideo": "Open-source MiniMax H3 & CosyVoice3 AI video studio (`v0.7.5`) with built-in Agent MCP server, CLI, and Python stdlib `Client` supporting 9:16 vertical shot generation, frame chaining, and Colab/remote GPU execution.",
+    "anidoodle": "Code-drawn 2D & 3D illustrations, self-drawing diagrams, loops, and short films in 32 organic artistic styles (`Apache-2.0`) with deterministic frame hashing, motion blur (`--blur auto`), 9:16 safe-zone `framecheck.mjs`, and `ship.mjs` QA.",
+    "papercraft": "Handcrafted 3D pop-up book cardstock diorama engine (`MIT`, `9:16` Reel native): fibrous die-cut paper cards folding open on physical creases with coloured world shadows, macro tilt-shift focus band, and soft paper foley.",
+    "mg-styles-15": "15 runnable motion-graphics (MG) visual styles (`MIT`) with full source code and prompts: flat-vector, line-art, isometric, 3d-render, cel-boil, collage, liquid, morph, bauhaus, synthwave, aurora-glass, paperclip, pixel, and diagnostic HUD.",
+    "motion-design-skill": "LottieFiles universal motion-director skill (`MIT`): 8-step choreography checklist, 3-layer motion hierarchy (primary/secondary/ambient), timing & easing duration tables, and Disney 12-principles adapted for UI & Reels.",
+    "motion-skills": "iArt 10-skill motion graphics & script-matched B-roll pack (`MIT`): `talking-head-b-roll` (A/B/C speaker-overlay-cover rhythm + 6-frame visual lead + ProRes/VP9 alpha B-roll), `animated-infographic`, `chart-animation`, `motion-art-direction`, `lower-thirds`, and `repo-launch-video`.",
+    "hallmark": "Together AI's anti-AI-slop design skill (`MIT`, zero attribution required) with 50 curated editorial themes, typography, dark-mode, and data-visualization craft bars.",
+    "hyperframes": "HeyGen open-source HTML-to-MP4 programmatic video studio (`Apache-2.0`, 116k+ stars) with 30 motion & editing skills including `seam-craft` (white-flash-free transition seams), `cut-the-curve`, `motion-doctrine`, `style-sampling`, and `oversized-cursor`.",
+    "ffmpeg-skill": "Self-verifying one-command FFmpeg audio/video editing skill (cut, join, crossfade, face-tracked 9:16 crop, captions, loudness, noise removal, GIF/thumbnails).",
+    "huashu-motion": "Editable code-driven motion graphics, launch videos, and explainers where a director picks the motion language and you refine individual frames.",
+    "manimgx": "Python mathematical and 3D animation skill with ManimGX covering scene authoring, layout inspection, and video export.",
+    "motion-video-kit": "Commercial launch-film production kit (`business-motion-film`) using AI footage, HTML/GSAP motion, selective Three.js, and critic-loop QA.",
+    "motionmaxxing": "Senior-grade motion-graphics film director with seek-safe GSAP runtime, brand capture, voice/score cutting, and scripted `look.py`/`lint.mjs` QA gates.",
+    "openfilm": "OpenFilm web-page-as-video studio (`film.html`) for motion graphics, launch films, explainers, music videos, and timeline/editor integrations.",
 }
 
 STANDALONE_SUBSKILL_SOURCES: List[Tuple[str, str]] = [
@@ -195,6 +251,72 @@ STANDALONE_SUBSKILL_SOURCES: List[Tuple[str, str]] = [
     ("blender-anything", "skills/blender-anything"),
     ("rea-video", "skills/rea-video"),
 ]
+
+# Path-sensitive native sub-skills whose scripts resolve relative paths back into their repo checkout
+# (e.g., `../../kit` in claude-animation-skills or local `node_modules` / `LICENSE` in 3d-animator-lite).
+# Registered via symlinks into the canonical plugin skill directory for zero duplication & unbroken relative imports.
+SYMLINK_SUBSKILL_SOURCES: List[Tuple[str, str, str]] = [
+    ("make-the-film", "make-the-film", "skills/make-the-film"),
+    ("cinetic-studio", "cinetic", "skills/cinetic-studio"),
+    ("3d-animator-lite", "3d-animator-lite", "skills/3d-animator-lite"),
+    ("cas-anthropic", "claude-animation-skills", "skills/anthropic"),
+    ("cas-breakdown", "claude-animation-skills", "skills/breakdown"),
+    ("cas-dan-koe", "claude-animation-skills", "skills/dan-koe"),
+    ("cas-graph", "claude-animation-skills", "skills/graph"),
+    ("cas-kurzgesagt", "claude-animation-skills", "skills/kurzgesagt"),
+    ("cas-low-poly", "claude-animation-skills", "skills/low-poly"),
+    ("cas-map-route", "claude-animation-skills", "skills/map-route"),
+    ("cas-minecraft", "claude-animation-skills", "skills/minecraft"),
+    ("cas-minimalistic-graphics", "claude-animation-skills", "skills/minimalistic-graphics"),
+    ("cas-ps2", "claude-animation-skills", "skills/ps2"),
+    ("cas-roblox", "claude-animation-skills", "skills/roblox"),
+    ("cas-sims", "claude-animation-skills", "skills/sims"),
+    ("cas-stick-figure", "claude-animation-skills", "skills/stick-figure"),
+    ("cas-vox", "claude-animation-skills", "skills/vox"),
+    ("cas-zach-d-films", "claude-animation-skills", "skills/zach-d-films"),
+    ("anidoodle", "anidoodle", "skills/anidoodle"),
+    ("papercraft", "papercraft", "skills/papercraft"),
+    ("mg-styles-15", "mg-styles-15", "."),
+    ("lottie-motion-design", "motion-design-skill", "skills/motion-design"),
+    ("talking-head-b-roll", "motion-skills", "skills/talking-head-b-roll"),
+    ("animated-infographic", "motion-skills", "skills/animated-infographic"),
+    ("motion-art-direction", "motion-skills", "skills/motion-art-direction"),
+    ("chart-animation", "motion-skills", "skills/chart-animation"),
+    ("repo-launch-video", "motion-skills", "skills/repo-launch-video"),
+    ("lower-thirds", "motion-skills", "skills/lower-thirds"),
+    ("animation-principles", "motion-skills", "skills/animation-principles"),
+    ("javascript-animation", "motion-skills", "skills/javascript-animation"),
+    ("hallmark", "hallmark", "skills/hallmark"),
+    ("hyperframes", "hyperframes", "skills/hyperframes"),
+    ("seam-craft", "hyperframes", ".agents/skills/seam-craft"),
+    ("cut-the-curve", "hyperframes", ".agents/skills/cut-the-curve"),
+    ("motion-doctrine", "hyperframes", ".agents/skills/motion-doctrine"),
+    ("style-sampling", "hyperframes", "skills/style-sampling"),
+    ("oversized-cursor", "hyperframes", ".agents/skills/oversized-cursor"),
+    ("img2threejs", "img2threejs", "."),
+    ("ffmpeg-skill", "ffmpeg-skill", "skills/ffmpeg-skill"),
+    ("huashu-motion", "huashu-motion", "skills/huashu-motion"),
+    ("manimgx", "manimgx", "skills/manimgx"),
+    ("business-motion-film", "motion-video-kit", "business-motion-film"),
+    ("motionmaxxing", "motionmaxxing", "."),
+    ("openfilm", "openfilm", "skills/openfilm"),
+]
+
+# Local-use-only skills that must NEVER be harvested or redistributed into git-tracked `<REPO_ROOT>/skills/`.
+NON_REDISTRIBUTABLE_SKILLS = {"3d-animator-lite"}
+
+# Third-party repo-managed skills distributed via CURATED_REPOS + symlinks (never copied into `<REPO_ROOT>/skills/`).
+REPO_MANAGED_SKILLS = {
+    "img2threejs",
+    "motionmaxxing",
+    "blender-skills",
+    "ffmpeg-skill",
+    "huashu-motion",
+    "manimgx",
+    "motion-video-kit",
+    "business-motion-film",
+    "openfilm",
+}
 
 REPO_SUBSKILL_REPO_MAP: Dict[str, str] = {
     "modern-web-guidance": "modern-web-guidance",
@@ -314,6 +436,76 @@ def _sync_standalone_native_skills(target_roots: List[Path]) -> set:
                         shutil.copytree(sub_dir, dest_dir, dirs_exist_ok=True, ignore=ignore_fn)
                     except Exception:
                         pass
+
+    # Link path-sensitive native skills (preserving ../../kit, node_modules, and local-only licenses)
+    for skill_name, repo_name, rel_subpath in SYMLINK_SUBSKILL_SOURCES:
+        src_dir = (TOOLS_DIR / repo_name / rel_subpath).resolve()
+        if not src_dir.exists() or not (src_dir / "SKILL.md").exists():
+            continue
+        global_entry = global_skills_dir / skill_name
+        has_real_global = (
+            (global_entry / "SKILL.md").exists()
+            and not (global_entry.is_symlink() and not global_entry.exists())
+        )
+        for root in target_roots:
+            dest_dir = root / skill_name
+            if root.resolve() == plugin_skills_dir and has_real_global:
+                if dest_dir.is_symlink():
+                    dest_dir.unlink()
+                elif dest_dir.exists():
+                    shutil.rmtree(dest_dir, ignore_errors=True)
+                continue
+            try:
+                if dest_dir.is_symlink():
+                    if dest_dir.resolve() != src_dir:
+                        dest_dir.unlink()
+                        dest_dir.symlink_to(src_dir)
+                elif dest_dir.exists():
+                    shutil.rmtree(dest_dir, ignore_errors=True)
+                    dest_dir.symlink_to(src_dir)
+                else:
+                    dest_dir.symlink_to(src_dir)
+            except Exception as exc:
+                print(f"  [WARN] Could not symlink sub-skill {skill_name} -> {dest_dir}: {exc}")
+        preserved_names.add(skill_name)
+
+    # Dynamically symlink blender-skills sub-skills (avoiding duplication with real global entries)
+    blender_skills_dir = TOOLS_DIR / "blender-skills" / ".claude" / "skills"
+    if blender_skills_dir.exists() and blender_skills_dir.is_dir():
+        for sub_dir in sorted(blender_skills_dir.iterdir()):
+            if not sub_dir.is_dir() or sub_dir.name.startswith((".", "_")):
+                continue
+            if not (sub_dir / "SKILL.md").exists():
+                continue
+            src_dir = sub_dir.resolve()
+            skill_name = sub_dir.name
+            global_entry = global_skills_dir / skill_name
+            has_real_global = (
+                (global_entry / "SKILL.md").exists()
+                and not (global_entry.is_symlink() and not global_entry.exists())
+            )
+            for root in target_roots:
+                dest_dir = root / skill_name
+                if root.resolve() == plugin_skills_dir and has_real_global:
+                    if dest_dir.is_symlink():
+                        dest_dir.unlink()
+                    elif dest_dir.exists():
+                        shutil.rmtree(dest_dir, ignore_errors=True)
+                    continue
+                try:
+                    if dest_dir.is_symlink():
+                        if dest_dir.resolve() != src_dir:
+                            dest_dir.unlink()
+                            dest_dir.symlink_to(src_dir)
+                    elif dest_dir.exists():
+                        shutil.rmtree(dest_dir, ignore_errors=True)
+                        dest_dir.symlink_to(src_dir)
+                    else:
+                        dest_dir.symlink_to(src_dir)
+                except Exception as exc:
+                    print(f"  [WARN] Could not symlink blender sub-skill {skill_name} -> {dest_dir}: {exc}")
+            preserved_names.add(skill_name)
+
     return preserved_names
 
 
@@ -784,6 +976,12 @@ def harvest_local_skills_to_repo(source_dirs: Optional[List[Path]] = None) -> Di
         for skill_dir in sorted(src_root.iterdir()):
             if not skill_dir.is_dir() or skill_dir.name.startswith((".", "_")):
                 continue
+            if skill_dir.is_symlink():
+                skipped.append(skill_dir.name)
+                continue
+            if skill_dir.name in (NON_REDISTRIBUTABLE_SKILLS | REPO_MANAGED_SKILLS):
+                skipped.append(skill_dir.name)
+                continue
             if not (skill_dir / "SKILL.md").exists():
                 continue
 
@@ -1007,7 +1205,10 @@ def sync_hermes_skills() -> Dict[str, Any]:
         hermes_skills_root = Path(hermes_home_env).expanduser() / "antigravity-skills"
 
     hermes_skills_root.mkdir(parents=True, exist_ok=True)
-    ignore_fn = shutil.ignore_patterns("._*", "__pycache__", ".pytest_cache", ".DS_Store", "*.pyc", "*.pyo")
+    ignore_fn = shutil.ignore_patterns(
+        "._*", "__pycache__", ".pytest_cache", ".DS_Store", "*.pyc", "*.pyo",
+        "node_modules", ".venv", "models", "target", ".git"
+    )
 
     dedicated_categories = (
         "custom-workflows",
@@ -1062,7 +1263,21 @@ def sync_hermes_skills() -> Dict[str, Any]:
             cat = _hermes_skill_category(sdir.name)
             dest = hermes_skills_root / cat / sdir.name
             try:
-                shutil.copytree(sdir, dest, dirs_exist_ok=True, ignore=ignore_fn)
+                if sdir.is_symlink():
+                    target_real = sdir.resolve()
+                    if dest.is_symlink():
+                        if dest.resolve() != target_real:
+                            dest.unlink()
+                            dest.symlink_to(target_real)
+                    elif dest.exists():
+                        shutil.rmtree(dest, ignore_errors=True)
+                        dest.symlink_to(target_real)
+                    else:
+                        dest.symlink_to(target_real)
+                else:
+                    if dest.is_symlink():
+                        dest.unlink()
+                    shutil.copytree(sdir, dest, dirs_exist_ok=True, ignore=ignore_fn)
                 synced_plugin += 1
             except Exception as exc:
                 print(f"  [WARN] Could not sync Hermes plugin skill {sdir.name}: {exc}")
@@ -1071,6 +1286,24 @@ def sync_hermes_skills() -> Dict[str, Any]:
         f"  [OK] Synced Hermes skills -> {hermes_skills_root}: "
         f"{synced_bundled} bundled + {synced_plugin} plugin/repo skills (zero-duplication)."
     )
+    allowed_top_level = set(dedicated_categories) | {"antigravity-workstation"}
+    removed_stray = 0
+    for entry in list(hermes_skills_root.iterdir()):
+        if entry.name.startswith("."):
+            continue
+        if entry.name not in allowed_top_level:
+            try:
+                if entry.is_symlink():
+                    entry.unlink()
+                elif entry.is_dir():
+                    shutil.rmtree(entry, ignore_errors=True)
+                else:
+                    entry.unlink()
+                removed_stray += 1
+            except Exception as exc:
+                print(f"  [WARN] Could not remove stray Hermes top-level entry {entry.name}: {exc}")
+    if removed_stray:
+        print(f"  [CLEAN] Removed {removed_stray} stray top-level Hermes entry/entries.")
     return {"synced_bundled": synced_bundled, "synced_plugin": synced_plugin, "root": str(hermes_skills_root)}
 
 

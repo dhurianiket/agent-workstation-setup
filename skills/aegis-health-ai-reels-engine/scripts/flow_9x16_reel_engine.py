@@ -57,6 +57,8 @@ FLOW_ACCOUNTS: Dict[str, Dict[str, Any]] = {
         "monthly_credits": 1050,
         "omni_720p_per_sec": 3,
         "veo_lite_cost": 10,
+        "veo_lite_cost_4s": 10,
+        "veo_lite_cost_8s": 20,
         "free_image_models": ["Nano Banana 3", "Nano Banana 2.1", "Nano Banana 2 Lite"],
         "watermark_note": "Backup account (448 cr remaining). Visible watermarking is region-locked ON in India.",
     },
@@ -66,7 +68,9 @@ FLOW_ACCOUNTS: Dict[str, Dict[str, Any]] = {
         "url": os.environ.get("AEGIS_FLOW_ULTRA_URL", "https://flow.google.com/u/2/"),
         "monthly_credits": 10050,
         "omni_720p_per_sec": 3,
-        "veo_lite_cost": 5,
+        "veo_lite_cost": 12,
+        "veo_lite_cost_4s": 5,
+        "veo_lite_cost_8s": 12,
         "free_image_models": ["Nano Banana 3", "Nano Banana 2.1", "Nano Banana 2 Lite"],
         "watermark_note": "PRIMARY DEFAULT (10,050 cr, resets Jan 20). Visible watermarking is OFF — use for ALL Omni 1.2 Flash talking avatars AND 0-cr Nano Banana 3 plates.",
     },
@@ -365,18 +369,160 @@ def preflight_check(plates_dir: Optional[str] = None, strict_account: bool = Fal
     return ok, report
 
 
+def _lock_flow_agent_video_defaults(aspect_ratio: str = "9:16", prefer_veo_lite: bool = False) -> Optional[str]:
+    """Locks Google Flow Agent's live `Settings -> Agent -> Video defaults` (Model, Aspect Ratio, x1).
+    Returns verified summary string if Agent settings UI is active, or None if classic UI is active.
+    """
+    desired_model = "Veo 3.1 - Lite" if prefer_veo_lite else "Omni 1.2 Flash"
+    desired_ar = "9:16" if aspect_ratio == "9:16" else "16:9"
+
+    has_agent_btn = run_js("""
+    (function() {
+        const b = document.querySelector("button[aria-label^='Agent settings']");
+        if (!b) return "NO";
+        const r = b.getBoundingClientRect();
+        return (r.width > 0 && r.height > 0) ? "YES" : "NO";
+    })()
+    """)
+    if has_agent_btn != "YES":
+        return None
+
+    def _open_agent_popover() -> str:
+        res = run_js("""
+        (function() {
+            const b = document.querySelector("button[aria-label^='Agent settings']");
+            if (!b) return "NO_BTN";
+            if (b.getAttribute("aria-expanded") !== "true") {
+                b.click();
+                return "CLICKED_OPEN";
+            }
+            return "ALREADY_OPEN";
+        })()
+        """)
+        time.sleep(0.7)
+        return res
+
+    def _close_agent_popover() -> None:
+        run_js("""
+        (function() {
+            const closeBtn = Array.from(document.querySelectorAll("button[aria-label='Close']"))
+                .find(b => b.getBoundingClientRect().width > 0);
+            if (closeBtn) closeBtn.click();
+            const b = document.querySelector("button[aria-label^='Agent settings']");
+            if (b && b.getAttribute("aria-expanded") === "true") {
+                b.click();
+            } else {
+                document.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape", bubbles: true}));
+            }
+        })()
+        """)
+        time.sleep(0.4)
+
+    # Open Agent settings popover (idempotent via aria-expanded) and read Video defaults summary
+    _open_agent_popover()
+    summary = run_js("""
+    (function() {
+        const b = Array.from(document.querySelectorAll("button"))
+            .find(e => (e.innerText || "").includes("Video defaults") && e.getBoundingClientRect().width > 0);
+        return b ? b.innerText.replace(/\\s+/g, " ").trim() : "NO_VIDEO_DEFAULTS_BTN";
+    })()
+    """)
+    if desired_model in summary and desired_ar in summary and "1 output" in summary:
+        _close_agent_popover()
+        print(f"Flow Agent Video Defaults Verified: {summary}", flush=True)
+        return f"AGENT_DEFAULTS_VERIFIED: {summary}"
+
+    # Open Video defaults subpanel inside Settings dialog
+    opened = run_js("""
+    (function() {
+        const b = Array.from(document.querySelectorAll("button"))
+            .find(e => (e.innerText || "").includes("Video defaults") && e.getBoundingClientRect().width > 0);
+        if (!b) return "NO_BTN";
+        b.click();
+        return "OPENED";
+    })()
+    """)
+    if opened != "OPENED":
+        _close_agent_popover()
+        raise RuntimeError(f"FLOW_AGENT_DEFAULTS_OPEN_FAILED: {summary}")
+    time.sleep(0.7)
+
+    # Select exact Model (<label> + nested <input>), Aspect ratio (9:16/16:9), and x1 output
+    lock_res = run_js(f"""
+    (function() {{
+        const dlg = Array.from(document.body.children)
+            .find(el => (el.innerText || "").includes("Video defaults") && (el.innerText || "").includes("Veo 3.1 - Lite"));
+        if (!dlg) return "NO_SETTINGS_DIALOG";
+        const lbl = Array.from(dlg.querySelectorAll("label"))
+            .find(e => (e.innerText || "").includes({json.dumps(desired_model)}));
+        if (lbl) {{
+            const inp = lbl.querySelector("input");
+            if (inp) inp.click();
+            lbl.click();
+        }}
+        const arBtn = Array.from(dlg.querySelectorAll("button[role=radio]"))
+            .find(e => (e.innerText || "").includes({json.dumps(desired_ar)}));
+        if (arBtn) arBtn.click();
+        const x1Btn = Array.from(dlg.querySelectorAll("button[role=radio]"))
+            .find(e => (e.innerText || "").trim() === "x1");
+        if (x1Btn) x1Btn.click();
+        return JSON.stringify({{
+            model_clicked: !!lbl,
+            ar_clicked: !!arBtn,
+            x1_clicked: !!x1Btn
+        }});
+    }})()
+    """)
+    print(f"Flow Agent Video Defaults Update ({desired_model}, {desired_ar}, x1): {lock_res}", flush=True)
+    time.sleep(0.6)
+
+    # Close Settings dialog cleanly, then re-open Agent settings to verify persistence
+    _close_agent_popover()
+    _open_agent_popover()
+    verified = run_js("""
+    (function() {
+        const b = Array.from(document.querySelectorAll("button"))
+            .find(e => (e.innerText || "").includes("Video defaults") && e.getBoundingClientRect().width > 0);
+        return b ? b.innerText.replace(/\\s+/g, " ").trim() : "VERIFY_MISSING";
+    })()
+    """)
+    _close_agent_popover()
+    print(f"Flow Agent Video Defaults Locked: {verified}", flush=True)
+
+    if desired_model not in verified:
+        raise RuntimeError(
+            f"FLOW_MODEL_LOCK_MISMATCH: wanted '{desired_model}' ({desired_ar}, x1), got '{verified}'. "
+            "Refusing to submit to prevent accidental Omni 1.2 Flash over-billing!"
+        )
+    return f"AGENT_DEFAULTS_LOCKED: {verified}"
+
+
 def set_flow_settings(aspect_ratio: str = "9:16", duration_sec: int = 8, prefer_veo_lite: bool = False) -> str:
-    """Opens Google Flow Settings trigger and locks Aspect Ratio (9:16 Portrait), Model, and Duration slider."""
-    run_js("""
+    """Locks Google Flow Model, Aspect Ratio (9:16 Portrait), Outputs (x1), and Duration.
+    Prioritizes the live Flow Agent `Video defaults` dialog when visible, and only falls back
+    to classic `Settings trigger` when that trigger is actually visible (`rect.width > 0`).
+    """
+    agent_res = _lock_flow_agent_video_defaults(aspect_ratio=aspect_ratio, prefer_veo_lite=prefer_veo_lite)
+    if agent_res is not None:
+        return agent_res
+
+    classic_open = run_js("""
     (function() {
         const b = document.querySelector("button[aria-label='Settings trigger']") ||
                   Array.from(document.querySelectorAll("button")).find(el => (el.innerText || "").includes("Video ·"));
-        if (b) {
-            b.dispatchEvent(new PointerEvent("pointerdown", {bubbles: true}));
-            b.click();
-        }
+        if (!b) return "NO_TRIGGER";
+        const r = b.getBoundingClientRect();
+        if (r.width <= 0 || r.height <= 0) return "HIDDEN_TRIGGER_0x0";
+        b.dispatchEvent(new PointerEvent("pointerdown", {bubbles: true}));
+        b.click();
+        return "OPENED_CLASSIC";
     })()
     """)
+    if classic_open != "OPENED_CLASSIC":
+        raise RuntimeError(
+            f"FLOW_SETTINGS_UNREACHABLE: Agent settings button not visible and classic trigger returned {classic_open}. "
+            "Aborting before generation to prevent wrong model/billing."
+        )
     time.sleep(1.2)
 
     # Toggle Video + Portrait 9:16 + 720p + x1 using verified live Flow radio roles
@@ -1349,9 +1495,11 @@ def ensure_all_media_view() -> str:
 def submit_clip(clip: Dict[str, Any], manifest: Dict[str, Any], plates_dir: str) -> None:
     cam = clip["camera"]
     dur = int(clip.get("duration_sec", 8))
-    prefer_veo = clip.get("flow_model") == "veo_3_1_lite"
+    selected_model, prefer_veo, route_reason = select_flow_video_model(clip)
+    clip["_routed_flow_model"] = selected_model
+    clip["_routed_reason"] = route_reason
     view_res = ensure_all_media_view()
-    print(f"[VIEW] {clip['code']}: {view_res}", flush=True)
+    print(f"[VIEW] {clip['code']}: {view_res} | [HYBRID ROUTE] {selected_model} ({route_reason})", flush=True)
     set_flow_settings(aspect_ratio="9:16", duration_sec=dur, prefer_veo_lite=prefer_veo)
 
     if cam in PLATE_MAP:
@@ -1534,8 +1682,13 @@ def trigger_1080p_card(idx: int) -> str:
     """)
 
 
+def _is_card_failed_text(text: str) -> bool:
+    low = (text or "").lower()
+    return any(tok in low for tok in ("failed", "can't generate", "cannot generate", "something went wrong", "violat"))
+
+
 def download_single_card_1080p(idx: int, label: str) -> str:
-    time.sleep(5.0)
+    time.sleep(4.0)
     before = set(glob.glob(os.path.join(DOWNLOADS_DIR, "*.mp4")))
     r = ""
     for _ in range(3):
@@ -1544,6 +1697,19 @@ def download_single_card_1080p(idx: int, label: str) -> str:
             break
         time.sleep(1.5)
     print(f"[{label}] Card {idx} 1080p trigger: {r}", flush=True)
+    if r in ("NO_CARD", "NO_1080P"):
+        # Fail fast if the card itself failed generation instead of burning 195s polling Downloads
+        card_txt = run_js(f"""
+        (function() {{
+            const b = document.querySelectorAll("button[aria-label='Reuse prompt']")[{idx}];
+            if (!b) return "MISSING_CARD";
+            let el = b;
+            for (let k = 0; k < 6 && el.parentElement; k++) el = el.parentElement;
+            return (el.innerText || "").replace(/\\s+/g, " ").trim().slice(0, 220);
+        }})()
+        """)
+        if card_txt == "MISSING_CARD" or _is_card_failed_text(card_txt) or r == "NO_1080P":
+            raise RuntimeError(f"FAST_FAIL_NO_1080P: {label} (card {idx}, trigger={r}, card='{card_txt[:120]}')")
     upscale_seen = False
     for attempt in range(65):
         time.sleep(3.0)
@@ -1560,7 +1726,7 @@ def download_single_card_1080p(idx: int, label: str) -> str:
             sz = os.path.getsize(f)
             CONSUMED_SIZES.add(sz)
             print(f"[{label}] Downloaded: {os.path.basename(f)} ({sz // 1024} KB)", flush=True)
-            time.sleep(5.0)
+            time.sleep(3.0)
             return f
         tail = run_js("document.body.innerText.slice(-350)")
         if "Upscaling your video" in tail:
@@ -1573,7 +1739,7 @@ def download_single_card_1080p(idx: int, label: str) -> str:
     raise RuntimeError(f"Failed to download 1080p portrait clip for {label} (card {idx})")
 
 
-def sharpen_and_store_clip(clip: Dict[str, Any], downloaded_mp4: str, clips_dir: str) -> str:
+def sharpen_and_store_clip(clip: Dict[str, Any], downloaded_mp4: str, clips_dir: str) -> Tuple[str, float]:
     dst = os.path.join(clips_dir, clip["filename"])
     subprocess.run(
         [
@@ -1616,19 +1782,26 @@ def sharpen_and_store_clip(clip: Dict[str, Any], downloaded_mp4: str, clips_dir:
             "-select_streams",
             "v:0",
             "-show_entries",
-            "stream=width,height,bit_rate",
+            "stream=width,height,bit_rate:format=duration",
             "-of",
             "json",
             dst,
         ],
         timeout=15,
     ).decode()
-    st = json.loads(out)["streams"][0]
+    probe = json.loads(out)
+    st = probe["streams"][0]
+    actual_dur = round(float(probe.get("format", {}).get("duration", 0.0) or 0.0), 3)
+    req_dur = float(clip.get("duration_sec", 0) or 0)
+    warn_suffix = ""
+    if req_dur > 0 and abs(actual_dur - req_dur) > 1.5:
+        warn_suffix = f" [DURATION_MISMATCH: requested {req_dur:.1f}s vs delivered {actual_dur:.2f}s]"
     print(
-        f"Cataloged & Sharpened {clip['code']} -> {clip['filename']} ({st['width']}x{st['height']} @ {int(st.get('bit_rate', 0)) // 1000}k)",
+        f"Cataloged & Sharpened {clip['code']} -> {clip['filename']} "
+        f"({st['width']}x{st['height']} @ {int(st.get('bit_rate', 0)) // 1000}k, {actual_dur:.2f}s){warn_suffix}",
         flush=True,
     )
-    return dst
+    return dst, actual_dur
 
 
 def is_clip_done(clip: Dict[str, Any], clips_dir: str) -> bool:
@@ -1658,15 +1831,140 @@ NON_FLOW_CAMERAS = ("remotion_pure_card", "remotion_proof_card", "hybrid_3world_
 NON_FLOW_MODELS = ("remotion_only", "remotion_proof_0cr", "hybrid_3world_nb3_ultra_0cr")
 
 
+OMNI_TALKING_CAMERAS: Tuple[str, ...] = (
+    "host_aniket_sentinel",
+    "host_aniket_split_bottom",
+    "host_meera_sentinel",
+    "duo_split_studio",
+    "avatar_duo",
+)
+
+OMNI_COMPLEX_PHYSICS_KEYWORDS: Tuple[str, ...] = (
+    "pour",
+    "pouring",
+    "splash",
+    "droplet",
+    "shatter",
+    "burst",
+    "explode",
+    "explosion",
+    "bloodstream",
+    "artery",
+    "rushing",
+    "turbulent",
+    "vortex",
+    "swirl",
+    "dissolv",
+    "erod",
+    "orbit",
+    "flythrough",
+    "fly-through",
+    "collision",
+    "crash",
+    "ripple",
+    "shockwave",
+    "morph",
+    "smoke",
+    "flame",
+    "laser",
+    "lightning",
+    "crack",
+    "flowing",
+    "beading",
+    "gliding through",
+)
+
+
+def select_flow_video_model(
+    item: Dict[str, Any],
+    *,
+    job_index: int = -1,
+    routing_mode: str = "hybrid",
+    omni_slots_remaining: int = 2,
+) -> Tuple[str, bool, str]:
+    """Smart Hybrid Auto-Router selecting Omni 1.2 Flash vs Veo 3.1 - Lite per clip.
+    Returns (flow_model_id, prefer_veo_lite, reason).
+    - Talking heads / Hindi lip-sync / multi-ref / custom durations (>8s or non-4/6/8s) -> Omni 1.2 Flash
+    - Complex-physics scroll-stop hooks (B01/V01) & peak fluid/orbit shots (up to budget cap) -> Omni 1.2 Flash
+    - Clean cinematic / macro / food / lifestyle / studio B-roll -> Veo 3.1 - Lite (5 cr @ 4s on ULTRA)
+    """
+    cam = str(item.get("camera") or "").strip().lower()
+    raw_model = str(item.get("flow_model") or "").strip().lower()
+    mode = str(item.get("routing_mode") or routing_mode or "hybrid").strip().lower()
+    prompt_txt = " ".join(
+        str(item.get(k) or "") for k in ("prompt", "broll_prompt", "custom_omni_prompt", "visual_prompt")
+    ).lower()
+    code = str(item.get("id") or item.get("code") or "").strip().upper()
+    dur = int(item.get("duration_sec", 4) or 4)
+
+    # 1. Talking-head / Avatar Duo / Lip-Sync ALWAYS requires Omni 1.2 Flash
+    has_avatar_speech = (
+        cam in OMNI_TALKING_CAMERAS
+        or bool(item.get("lip_sync"))
+        or ("lip-sync" in prompt_txt or "speaks directly to camera" in prompt_txt)
+        or (cam != "broll_3d_medical" and cam != "" and bool(item.get("spoken_text_hi") or item.get("has_speech")))
+    )
+    if has_avatar_speech:
+        return ("omni_1_2_flash", False, "lip_sync_avatar_dialogue")
+
+    # 2. Explicit hard overrides
+    if mode == "omni_only" or raw_model in ("omni_1_2_flash", "omni_1_2_flash_3d"):
+        return (raw_model or "omni_1_2_flash_3d", False, "explicit_omni")
+    if mode == "veo_only" or raw_model == "veo_3_1_lite_strict" or item.get("auto_route_model") is False:
+        return ("veo_3_1_lite_3d", True, "explicit_veo_lite")
+
+    # 3. Multi-reference (>1 plate) or custom duration not supported by Veo Lite (4/6/8s)
+    extra_refs = item.get("reference_plates") or []
+    if len(extra_refs) > 1 or dur not in (4, 6, 8):
+        return ("omni_1_2_flash_3d", False, f"multi_ref_or_custom_duration({dur}s)")
+
+    # 4. Smart Hybrid: Upgrade scroll-stop hook or high-complexity fluid/orbit physics to Omni 1.2 Flash (within cap)
+    is_hook = (
+        bool(item.get("is_hook"))
+        or job_index == 0
+        or code.startswith(("V01", "B01", "01_", "HOOK"))
+    )
+    physics_hits = [kw for kw in OMNI_COMPLEX_PHYSICS_KEYWORDS if kw in prompt_txt]
+    explicit_high = str(item.get("complexity") or "").lower() == "high" or bool(item.get("hero_physics"))
+
+    if omni_slots_remaining > 0:
+        if is_hook and (physics_hits or explicit_high or item.get("hero_hook_omni", True)):
+            tag = ",".join(physics_hits[:2]) if physics_hits else "hero_hook"
+            return ("omni_1_2_flash_3d", False, f"hybrid_omni_hook({tag})")
+        if explicit_high or len(physics_hits) >= 2:
+            tag = ",".join(physics_hits[:2]) if physics_hits else "high_complexity"
+            return ("omni_1_2_flash_3d", False, f"hybrid_omni_complex_physics({tag})")
+
+    # 5. Default clean cinematic B-roll -> Veo 3.1 - Lite (5 cr @ 4s on ULTRA)
+    return ("veo_3_1_lite_3d", True, "hybrid_veo_lite_5cr_broll")
+
+
+def estimate_veo_lite_credits(duration_sec: int = 4, account_key: Optional[str] = None) -> int:
+    """Return exact Google Flow Veo 3.1 - Lite credit cost by duration (ULTRA: 4s=5 cr, 8s=12 cr)."""
+    acc = FLOW_ACCOUNTS.get((account_key or ACTIVE_FLOW_ACCOUNT).lower(), FLOW_ACCOUNTS["ultra"])
+    if int(duration_sec) <= 5:
+        return int(acc.get("veo_lite_cost_4s", 5))
+    return int(acc.get("veo_lite_cost_8s", 12))
+
+
+def estimate_model_credits(flow_model: str, duration_sec: int = 4, account_key: Optional[str] = None) -> int:
+    """Return exact Google Flow credit cost for either Veo 3.1 - Lite or Omni 1.2 Flash."""
+    acc = FLOW_ACCOUNTS.get((account_key or ACTIVE_FLOW_ACCOUNT).lower(), FLOW_ACCOUNTS["ultra"])
+    dur = int(duration_sec)
+    if flow_model in ("veo_3_1_lite", "veo_3_1_lite_3d"):
+        return estimate_veo_lite_credits(dur, account_key)
+    return int(acc.get("omni_720p_per_sec", 3)) * dur
+
+
 def estimate_clip_credits(clip: Dict[str, Any], account_key: Optional[str] = None) -> int:
-    """Return exact Flow credit cost for a single clip submission."""
+    """Return exact Flow credit cost for a single clip submission using the hybrid router."""
     if clip.get("camera") in NON_FLOW_CAMERAS or clip.get("flow_model") in NON_FLOW_MODELS:
         return 0
-    acc = FLOW_ACCOUNTS.get((account_key or ACTIVE_FLOW_ACCOUNT).lower(), FLOW_ACCOUNTS["pro"])
-    if clip.get("flow_model") == "veo_3_1_lite":
-        return int(acc.get("veo_lite_cost", 10))
     dur = int(clip.get("duration_sec", 8))
-    return int(acc.get("omni_720p_per_sec", 3)) * dur
+    routed_model = str(clip.get("_routed_flow_model") or "")
+    if not routed_model:
+        routed_model, _, _ = select_flow_video_model(clip)
+    return estimate_model_credits(routed_model, dur, account_key)
 
 
 def _load_credit_ledger() -> Dict[str, Any]:
@@ -1769,25 +2067,55 @@ def export_flow_prompt_pack(manifest_path: str, plates_dir: Optional[str] = None
     return out_path
 
 
-def record_credit_event(run_id: str, clip_code: str, flow_model: str, duration_sec: int, credits: int, refunded: bool = False) -> None:
+def record_credit_event(
+    run_id: str,
+    clip_code: str,
+    flow_model: str,
+    duration_sec: int,
+    credits: int,
+    refunded: bool = False,
+    actual_duration_sec: Optional[float] = None,
+    status: str = "submitted",
+    model_verified: Optional[str] = None,
+) -> None:
     os.makedirs(os.path.dirname(CREDIT_LEDGER_PATH), exist_ok=True)
     ledger = _load_credit_ledger()
-    ledger["events"].append(
-        {
-            "timestamp_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-            "account": ACTIVE_FLOW_ACCOUNT,
-            "email": EXPECTED_FLOW_EMAIL,
-            "run_id": run_id,
-            "clip_code": clip_code,
-            "flow_model": flow_model,
-            "duration_sec": duration_sec,
-            "credits": int(credits),
-            "refunded": bool(refunded),
-        }
-    )
+    ev: Dict[str, Any] = {
+        "timestamp_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "account": ACTIVE_FLOW_ACCOUNT,
+        "email": EXPECTED_FLOW_EMAIL,
+        "run_id": run_id,
+        "clip_code": clip_code,
+        "flow_model": flow_model,
+        "duration_sec": duration_sec,
+        "credits": int(credits),
+        "refunded": bool(refunded),
+        "status": status,
+    }
+    if actual_duration_sec is not None:
+        ev["actual_duration_sec"] = round(float(actual_duration_sec), 3)
+    if model_verified:
+        ev["model_verified"] = model_verified
+    ledger["events"].append(ev)
     ledger["last_updated_utc"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     with open(CREDIT_LEDGER_PATH, "w", encoding="utf-8") as fp:
         json.dump(ledger, fp, indent=2, ensure_ascii=False)
+
+
+def update_latest_credit_event(run_id: str, clip_code: str, **updates: Any) -> None:
+    """Annotate the most recent ledger entry for (run_id, clip_code) with actual delivered duration & outcome."""
+    if not os.path.isfile(CREDIT_LEDGER_PATH):
+        return
+    ledger = _load_credit_ledger()
+    for ev in reversed(ledger.get("events", [])):
+        if ev.get("run_id") == run_id and ev.get("clip_code") == clip_code:
+            for k, v in updates.items():
+                if v is not None:
+                    ev[k] = v
+            ledger["last_updated_utc"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+            with open(CREDIT_LEDGER_PATH, "w", encoding="utf-8") as fp:
+                json.dump(ledger, fp, indent=2, ensure_ascii=False)
+            return
 
 
 def audit_manifest_preflight_guard(manifest: Dict[str, Any], allow_warnings: bool = True) -> Tuple[bool, List[str], List[str]]:
@@ -2045,30 +2373,39 @@ def run_production_queue(
             for i, clip in enumerate(batch):
                 card_idx = len(batch) - 1 - i
                 clip_cost = estimate_clip_credits(clip)
-                if card_idx < len(arr) and ("Failed" in arr[card_idx] or "can't generate" in arr[card_idx]):
+                if card_idx < len(arr) and _is_card_failed_text(arr[card_idx]):
+                    # Google Flow often does NOT refund policy/1080p failures — record unrefunded so local cap never under-counts
                     record_credit_event(
                         run_id, clip["code"], clip.get("flow_model", "omni_1_2_flash"),
-                        int(clip.get("duration_sec", 8)), clip_cost, refunded=True,
+                        int(clip.get("duration_sec", 8)), clip_cost, refunded=False,
+                        status="failed_card_verify_flow_ledger",
                     )
-                    print(f"[{clip['code']}] Card {card_idx} failed generation (refunded); queued for retry pass.", flush=True)
+                    print(f"[{clip['code']}] Card {card_idx} failed generation; queued for retry pass (saving surviving partner card first).", flush=True)
                     continue
                 record_credit_event(
                     run_id, clip["code"], clip.get("flow_model", "omni_1_2_flash"),
                     int(clip.get("duration_sec", 8)), clip_cost, refunded=False,
+                    status="submitted",
                 )
                 try:
                     raw_mp4 = download_single_card_1080p(card_idx, clip["code"])
-                    sharpen_and_store_clip(clip, raw_mp4, clips_dir)
+                    _, actual_dur = sharpen_and_store_clip(clip, raw_mp4, clips_dir)
+                    update_latest_credit_event(
+                        run_id, clip["code"], actual_duration_sec=actual_dur, status="used_in_final_master"
+                    )
                 except Exception as exc:
+                    update_latest_credit_event(run_id, clip["code"], status=f"download_failed: {str(exc)[:80]}")
                     print(f"[{clip['code']}] Error downloading/sharpening card {card_idx}: {exc}", flush=True)
             clean_failed_flow_cards()
 
 
-def animate_broll_plates_veo_lite(spec_json_path: str, max_reel_credits: int = 40) -> List[str]:
+def animate_broll_plates_veo_lite(spec_json_path: str, max_reel_credits: int = 120) -> List[str]:
     """
-    Animates bespoke 1080x1920 3D base plates into living 9:16 3D motion videos using
-    Google Flow ULTRA Veo 3.1 - Lite I2V (5 cr/clip on ULTRA; 4 clips = 20 cr).
-    JSON schema: {"project_name": "...", "run_id": "...", "jobs": [{"id": "...", "plate_path": "...", "output_mp4": "...", "prompt": "..."}]}
+    Animates bespoke 1080x1920 3D base plates / pure T2V scenes into living 9:16 motion videos using
+    Google Flow ULTRA Smart Hybrid Auto-Routing:
+      - Scroll-stop complex-physics hooks & peak dynamic shots -> Omni 1.2 Flash (3 cr/sec: 4s = 12 cr, capped at max_omni_broll_per_reel)
+      - Clean cinematic / macro / lifestyle B-roll -> Veo 3.1 - Lite (4s = 5 cr on ULTRA)
+    JSON schema: {"project_name": "...", "run_id": "...", "routing_mode": "hybrid", "max_omni_broll_per_reel": 2, "duration_sec": 4, "jobs": [...]}
     """
     with open(spec_json_path, "r", encoding="utf-8") as fp:
         spec = json.load(fp)
@@ -2076,8 +2413,12 @@ def animate_broll_plates_veo_lite(spec_json_path: str, max_reel_credits: int = 4
     if not jobs:
         raise RuntimeError(f"No jobs found in {spec_json_path}")
 
-    project_name = str(spec.get("project_name") or "Aegis 3D Veo Lite Studio")
+    project_name = str(spec.get("project_name") or "Aegis 3D Hybrid Flow Studio")
     run_id = str(spec.get("run_id") or os.path.basename(os.path.dirname(os.path.abspath(spec_json_path))))
+    routing_mode = str(spec.get("routing_mode") or "hybrid").strip().lower()
+    max_omni_broll = int(spec.get("max_omni_broll_per_reel", 2))
+    # Flow Agent native B-roll unit is 4s (Veo Lite = 5 cr, Omni Flash = 12 cr) unless job explicitly requests 8s
+    default_dur = int(spec.get("duration_sec", 4))
     pending = [
         j for j in jobs
         if not (os.path.isfile(str(j["output_mp4"])) and os.path.getsize(str(j["output_mp4"])) > 700_000)
@@ -2086,7 +2427,38 @@ def animate_broll_plates_veo_lite(spec_json_path: str, max_reel_credits: int = 4
         print(f"[VEO 3D SKIP] All {len(jobs)} living 3D clips already exist.", flush=True)
         return [str(j["output_mp4"]) for j in jobs]
 
-    est_cost = len(pending) * int(FLOW_ACCOUNTS.get(ACTIVE_FLOW_ACCOUNT, {}).get("veo_lite_cost", 5))
+    # Pre-plan Smart Hybrid Auto-Routing per job before spending 1 credit
+    omni_slots_left = max_omni_broll
+    job_routes: Dict[str, Tuple[str, bool, str, int, int]] = {}
+    est_cost = 0
+    omni_cnt = 0
+    veo_cnt = 0
+    print(f"\n[FLOW HYBRID ROUTER] mode={routing_mode} | max_omni_broll={max_omni_broll} | pending={len(pending)}", flush=True)
+    for idx_all, job in enumerate(jobs):
+        jid = str(job["id"])
+        if job not in pending:
+            continue
+        # Flow Agent delivers 4s clips by default; normalize 8s->4s for billing estimate unless classic 8s explicitly requested
+        job_dur = int(job.get("duration_sec", default_dur))
+        flow_model, prefer_veo, reason = select_flow_video_model(
+            job,
+            job_index=idx_all,
+            routing_mode=routing_mode,
+            omni_slots_remaining=omni_slots_left,
+        )
+        if not prefer_veo:
+            omni_slots_left = max(0, omni_slots_left - 1)
+            omni_cnt += 1
+        else:
+            veo_cnt += 1
+        # In Flow Agent UI, Veo Lite & Omni default to 4s clips unless duration is explicitly overridden in classic/prompt
+        effective_bill_dur = min(job_dur, 4) if bool(spec.get("flow_agent_4s_mode", True)) else job_dur
+        job_cost = estimate_model_credits(flow_model, effective_bill_dur)
+        est_cost += job_cost
+        job_routes[jid] = (flow_model, prefer_veo, reason, job_dur, job_cost)
+        model_label = "Veo 3.1 - Lite" if prefer_veo else "Omni 1.2 Flash"
+        print(f"  -> {jid}: {model_label} ({effective_bill_dur}s, est {job_cost} cr) | {reason}", flush=True)
+    print(f"[FLOW HYBRID ROUTER] Total est: {est_cost} cr ({omni_cnt} Omni + {veo_cnt} Veo Lite)\n", flush=True)
     if est_cost > max_reel_credits:
         raise RuntimeError(f"VEO_3D_BUDGET_EXCEEDED: {est_cost} cr > max_reel_credits={max_reel_credits}")
 
@@ -2111,6 +2483,7 @@ def animate_broll_plates_veo_lite(spec_json_path: str, max_reel_credits: int = 4
     else:
         create_new_flow_project(project_name, duration_sec=8)
     saved_paths: List[str] = []
+    failed_jobs: List[Tuple[str, str]] = []
 
     for bi in range(0, len(pending), 2):
         batch = pending[bi : bi + 2]
@@ -2124,9 +2497,11 @@ def animate_broll_plates_veo_lite(spec_json_path: str, max_reel_credits: int = 4
             if plate_path and not os.path.isfile(plate_path):
                 raise RuntimeError(f"Missing 3D start plate: {plate_path}")
             jid = str(job["id"])
+            flow_model, prefer_veo, route_reason, job_dur, job_cost = job_routes[jid]
+            model_label = "Veo 3.1 - Lite" if prefer_veo else "Omni 1.2 Flash"
             prompt_safe = str(job["prompt"]).strip().replace('"', "'")
             ensure_all_media_view()
-            set_flow_settings(aspect_ratio="9:16", duration_sec=8, prefer_veo_lite=True)
+            verified_settings = set_flow_settings(aspect_ratio="9:16", duration_sec=job_dur, prefer_veo_lite=prefer_veo)
             if plate_path:
                 attach_camera_plate(plate_path)
             else:
@@ -2164,10 +2539,11 @@ def animate_broll_plates_veo_lite(spec_json_path: str, max_reel_credits: int = 4
                 if st == "STARTED":
                     break
                 time.sleep(1.0)
-            print(f"[VEO 3D SUBMIT] {jid} (Veo 3.1 - Lite, 5 cr): {st}", flush=True)
+            print(f"[HYBRID SUBMIT] {jid} ({model_label} | {route_reason} | est {job_cost} cr | lock='{verified_settings[:64]}'): {st}", flush=True)
             if st != "STARTED":
                 raise RuntimeError(f"VEO_3D_SUBMIT_FAILED: {jid} ({st})")
             # Handle optional Flow Chat Approve button or wait for card to appear
+            billed_cost = job_cost
             for _ in range(12):
                 time.sleep(2.0)
                 raw_state = run_js(f"""
@@ -2188,33 +2564,74 @@ def animate_broll_plates_veo_lite(spec_json_path: str, max_reel_credits: int = 4
                 }})()
                 """)
                 if raw_state.startswith("OVER_BUDGET:"):
-                    raise RuntimeError(f"VEO_3D_CREDIT_GUARD: {jid} asked for {raw_state} (> 20 cr)!")
+                    raise RuntimeError(f"VEO_3D_CREDIT_GUARD: {jid} asked for {raw_state} (> 26 cr)!")
                 if raw_state.startswith("APPROVED:"):
-                    print(f"[VEO 3D APPROVED] {jid}: {raw_state}", flush=True)
+                    print(f"[HYBRID APPROVED] {jid}: {raw_state}", flush=True)
+                    try:
+                        parsed_c = int(raw_state.split(":")[1])
+                        if parsed_c > 0:
+                            billed_cost = parsed_c
+                    except Exception:
+                        pass
                     time.sleep(2.5)
                     ensure_all_media_view()
                     break
                 try:
                     info = json.loads(raw_state)
                     if int(info.get("reuseNow", 0)) > int(info.get("beforeReuse", 0)):
-                        print(f"[VEO 3D CARD] {jid}: reuse {info['beforeReuse']} -> {info['reuseNow']}", flush=True)
+                        print(f"[HYBRID CARD] {jid}: reuse {info['beforeReuse']} -> {info['reuseNow']}", flush=True)
                         ensure_all_media_view()
                         break
                 except Exception:
                     pass
-            record_credit_event(run_id, jid, "veo_3_1_lite_3d", 8, int(FLOW_ACCOUNTS.get(ACTIVE_FLOW_ACCOUNT, {}).get("veo_lite_cost", 5)))
+            record_credit_event(
+                run_id,
+                jid,
+                flow_model,
+                job_dur,
+                billed_cost,
+                status="submitted",
+                model_verified=f"{verified_settings} | route={route_reason}",
+            )
             time.sleep(2.0)
 
-        wait_top_n_ready(n=len(batch), timeout=260)
-        # In Flow All Media grid, newest submitted clip is card index 0 -> reverse batch order matches top-down cards
+        card_statuses = wait_top_n_ready(n=len(batch), timeout=260)
+        # In Flow All Media grid, newest submitted clip is card index 0 -> reverse batch order matches top-down cards.
+        # CRITICAL CREDIT-SAFETY GUARD: Isolate EVERY card download in try/except so if 1 card in a pair fails 1080p/policy,
+        # the surviving partner card is STILL downloaded & saved to disk (never double-billed on retry!).
         for card_idx, job in enumerate(reversed(batch)):
             jid = str(job["id"])
             out_mp4 = str(job["output_mp4"])
-            os.makedirs(os.path.dirname(os.path.abspath(out_mp4)), exist_ok=True)
-            dl_mp4 = download_single_card_1080p(card_idx, label=jid)
-            fake_clip = {"code": jid, "filename": os.path.basename(out_mp4)}
-            sharpen_and_store_clip(fake_clip, dl_mp4, os.path.dirname(os.path.abspath(out_mp4)))
-            saved_paths.append(out_mp4)
+            job_dur = int(job.get("duration_sec", default_dur))
+            if card_idx < len(card_statuses) and _is_card_failed_text(card_statuses[card_idx]):
+                reason = f"Card {card_idx} failed generation: {card_statuses[card_idx][:100]}"
+                print(f"[VEO 3D PAIR-SURVIVE] Skipping failed {jid} ({reason}); continuing to save surviving partner card(s).", flush=True)
+                update_latest_credit_event(run_id, jid, status="failed_card_unrefunded")
+                failed_jobs.append((jid, reason))
+                continue
+            try:
+                os.makedirs(os.path.dirname(os.path.abspath(out_mp4)), exist_ok=True)
+                dl_mp4 = download_single_card_1080p(card_idx, label=jid)
+                fake_clip = {"code": jid, "filename": os.path.basename(out_mp4), "duration_sec": job_dur}
+                _, actual_dur = sharpen_and_store_clip(fake_clip, dl_mp4, os.path.dirname(os.path.abspath(out_mp4)))
+                update_latest_credit_event(
+                    run_id,
+                    jid,
+                    actual_duration_sec=actual_dur,
+                    status="used_in_final_master",
+                )
+                saved_paths.append(out_mp4)
+            except Exception as exc:
+                print(f"[VEO 3D PAIR-SURVIVE] {jid} (card {card_idx}) download/sharpen failed: {exc} — continuing to save surviving partner card(s)!", flush=True)
+                update_latest_credit_event(run_id, jid, status=f"failed_1080p_unrefunded: {str(exc)[:80]}")
+                failed_jobs.append((jid, str(exc)))
+
+    if failed_jobs:
+        summary = "; ".join(f"{j} ({r[:70]})" for j, r in failed_jobs)
+        raise RuntimeError(
+            f"VEO_3D_PARTIAL_FAIL: saved {len(saved_paths)}/{len(pending)} pending clips safely on disk; "
+            f"failed {len(failed_jobs)}: {summary}. Re-running will ONLY regenerate the failed clip(s)."
+        )
 
     return saved_paths
 

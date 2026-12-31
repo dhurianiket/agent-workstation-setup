@@ -65,16 +65,71 @@ DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
     },
     {
         "domain": "Programmatic Film Studio, Code-Driven Cinema & Remotion",
-        "repos": ["lemo-opuscar", "remotion-skills", "LongCat-Video"],
+        "repos": ["cinetic", "make-the-film", "cinematic-skill", "anidoodle", "papercraft", "mg-styles-15", "motion-skills", "motion-design-skill", "hyperframes", "hallmark", "claude-animation-skills", "3d-animator-lite", "explainer-video", "lemo-opuscar", "remotion-skills", "LongCat-Video", "FreeVideo", "ffmpeg-skill", "huashu-motion", "manimgx", "motion-video-kit", "motionmaxxing", "openfilm"],
         "keywords": [
             "opuscar", "lemo-opuscar", "limo opuscar", "lemo", "film style", "short film",
             "code film", "remotion", "programmatic video", "explainer video", "promo video",
-            "motion graphics", "watercolor film", "impasto", "ukiyo-e"
+            "motion graphics", "watercolor film", "impasto", "ukiyo-e",
+            "cinetic", "cinetic-studio", "cinetic studio", "launch film", "kinetic type",
+            "make-the-film", "make the film", "workprint", "cinematic-skill", "cinematic-film",
+            "cinematic video", "evidence board", "claude-animation-skills", "dan-koe", "dan koe",
+            "zach-d-films", "zach d films", "zach-3d-films", "stick-figure", "map-route",
+            "anthropic launch", "hyperframes", "3d-animator-lite", "freevideo", "minimax h3",
+            "anidoodle", "hand-drawn doodle", "papercraft", "pop-up paper", "paper diorama",
+            "mg-styles-15", "motion design skill", "lottiefiles", "talking-head-b-roll",
+            "b-roll", "broll", "matching broll", "animated-infographic", "chart-animation",
+            "lower-thirds", "seam-craft", "cut-the-curve", "hallmark", "anti-slop", "manim", "rembg",
+            "ffmpeg-skill", "huashu-motion", "manimgx", "motion-video-kit", "business-motion-film",
+            "motionmaxxing", "openfilm", "v18.1", "v18.2", "protransitioncraft"
         ],
         "priority_files": [
+            "cinetic/skills/cinetic-studio/SKILL.md",
+            "make-the-film/skills/make-the-film/SKILL.md",
+            "../skills/cinematic-film/SKILL.md",
+            "anidoodle/skills/anidoodle/SKILL.md",
+            "papercraft/skills/papercraft/SKILL.md",
+            "mg-styles-15/SKILL.md",
+            "motion-skills/skills/talking-head-b-roll/SKILL.md",
+            "motion-design-skill/skills/motion-design/SKILL.md",
+            "hyperframes/.agents/skills/seam-craft/SKILL.md",
+            "hallmark/skills/hallmark/SKILL.md",
+            "ffmpeg-skill/skills/ffmpeg-skill/SKILL.md",
+            "huashu-motion/skills/huashu-motion/SKILL.md",
+            "manimgx/skills/manimgx/SKILL.md",
+            "motion-video-kit/business-motion-film/SKILL.md",
+            "motionmaxxing/SKILL.md",
+            "openfilm/skills/openfilm/SKILL.md",
+            "claude-animation-skills/README.md",
+            "3d-animator-lite/skills/3d-animator-lite/SKILL.md",
+            "explainer-video/skills/explainer-video/SKILL.md",
             "lemo-opuscar/plugin/skills/lemo-opuscar/SKILL.md",
             "remotion-skills/skills/remotion-best-practices/SKILL.md",
-            "remotion-skills/skills/remotion-render/SKILL.md"
+            "FreeVideo/SKILL.md"
+        ]
+    },
+    {
+        "domain": "Headless 3D CAD, Mesh Conditioning, Rigging, PBR Rendering & Blender MCP",
+        "repos": ["jolteon", "sculta", "hullyeah", "bonedry", "blendrelay-mcp", "blender-skills", "img2threejs", "3d-animator-lite", "bob", "blender-anything"],
+        "keywords": [
+            "sculta", "forma", "hullyeah", "hullyeah-3d", "bonedry", "bonedry-3d",
+            "jolteon", "jolteon-mcp", "blendrelay", "blendrelay-mcp", "blender mcp",
+            "blender-skills", "blender skill", "img2threejs", "image to threejs",
+            "single image to 3d", "3d-animator-lite", "3d animator", "3d loop",
+            "mesh conditioning", "retopology", "quad retopo", "uv pack", "convex hull",
+            "ucx_", "rigging", "ik solver", "cloth sim", "xpbd", "skinning", "openpbr",
+            "agx", "oidn3", "metal 3 render", "turntable render", "contact sheet 3d",
+            "glb render", "3d cad", "b-rep", "headless 3d", "pbr render", "path tracer"
+        ],
+        "priority_files": [
+            "jolteon/SKILL.md",
+            "sculta/SKILL.md",
+            "hullyeah/SKILL.md",
+            "bonedry/SKILL.md",
+            "img2threejs/SKILL.md",
+            "3d-animator-lite/skills/3d-animator-lite/SKILL.md",
+            "blendrelay-mcp/README.md",
+            "blender-skills/SKILLS_GUIDE.md",
+            "bob/skills/bob/SKILL.md"
         ]
     },
     {
@@ -318,7 +373,7 @@ DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
     },
     {
         "domain": "AI Video, Podcast, Documentary, 3D Explainer & Avatar Generation",
-        "repos": ["cinematic-marathi-podcast-production", "explainer-video", "cinematic-film", "motion-video", "stage-type-motion", "story-reel", "rea-video", "opentv", "bob", "blender-anything", "open-higgsfield", "higgsfield-video", "LongCat-Video", "bible-strong-avatar-lab"],
+        "repos": ["cinematic-marathi-podcast-production", "explainer-video", "cinematic-film", "cinematic-skill", "cinetic", "claude-animation-skills", "make-the-film", "3d-animator-lite", "FreeVideo", "jolteon", "sculta", "hullyeah", "bonedry", "img2threejs", "motion-video", "stage-type-motion", "story-reel", "rea-video", "opentv", "bob", "blender-anything", "open-higgsfield", "higgsfield-video", "LongCat-Video", "bible-strong-avatar-lab", "ffmpeg-skill", "huashu-motion", "manimgx", "motion-video-kit", "motionmaxxing", "openfilm"],
         "keywords": [
             "video generation", "avatar", "lip sync", "higgsfield", "longcat", "text-to-video",
             "image-to-video", "storyboard", "podcast", "documentary", "marathi", "multi-cam",
@@ -326,23 +381,34 @@ DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
             "kurzgesagt", "3blue1brown", "vox style", "explainer-video",
             "bob 3d", "path tracing", "headless 3d", "blender-anything", "phone video to blender",
             "real scale 3d", "opentv", "dramabox", "reelshort", "short drama", "motion comic",
-            "rea-video", "reverse engineer video", "cinematic-film", "skia documentary",
+            "rea-video", "reverse engineer video", "cinematic-film", "cinematic-skill", "skia documentary",
+            "cinetic", "cinetic-studio", "make-the-film", "claude-animation-skills", "3d-animator-lite",
+            "freevideo", "jolteon", "bonedry", "hullyeah", "img2threejs",
             "motion-video", "reference video", "stage-type-motion", "kinetic typography",
-            "story-reel", "lyria 4", "veo 3.1 lite", "v17.1"
+            "story-reel", "lyria 4", "veo 3.1 lite", "v17.1", "v18.0",
+            "ffmpeg-skill", "huashu-motion", "manimgx", "motion-video-kit", "business-motion-film",
+            "motionmaxxing", "openfilm", "v18.1", "v18.2", "protransitioncraft"
         ],
         "priority_files": [
             "../skills/cinematic-marathi-podcast-production/SKILL.md",
             "explainer-video/skills/explainer-video/SKILL.md",
             "../skills/cinematic-film/SKILL.md",
+            "cinetic/skills/cinetic-studio/SKILL.md",
+            "make-the-film/skills/make-the-film/SKILL.md",
+            "3d-animator-lite/skills/3d-animator-lite/SKILL.md",
+            "FreeVideo/SKILL.md",
+            "jolteon/SKILL.md",
+            "ffmpeg-skill/skills/ffmpeg-skill/SKILL.md",
+            "huashu-motion/skills/huashu-motion/SKILL.md",
+            "manimgx/skills/manimgx/SKILL.md",
+            "motion-video-kit/business-motion-film/SKILL.md",
+            "motionmaxxing/SKILL.md",
+            "openfilm/skills/openfilm/SKILL.md",
             "../skills/motion-video/SKILL.md",
             "../skills/stage-type-motion/SKILL.md",
             "../skills/story-reel/SKILL.md",
             "rea-video/skills/rea-video/SKILL.md",
-            "opentv/skills/cinematic-shot-designer/SKILL.md",
-            "bob/skills/bob/SKILL.md",
-            "blender-anything/skills/blender-anything/SKILL.md",
-            "open-higgsfield/README.md",
-            "LongCat-Video/README.md"
+            "opentv/skills/cinematic-shot-designer/SKILL.md"
         ]
     },
     {
@@ -386,7 +452,7 @@ DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
     },
     {
         "domain": "Aegis Health AI 9:16 Reels & Short-Form Video Production",
-        "repos": ["aegis-health-ai-reels-engine", "aegis-motion-3d-director", "aegis-script-writer", "rea-video", "stage-type-motion", "story-reel", "motion-video", "opentv", "explainer-video", "exa-tavily-serper-search", "remotion-skills", "build-with-exa", "tavily-search"],
+        "repos": ["aegis-health-ai-reels-engine", "aegis-motion-3d-director", "aegis-script-writer", "cinematic-film", "cinematic-skill", "explainer-video", "cinetic", "claude-animation-skills", "make-the-film", "3d-animator-lite", "jolteon", "sculta", "hullyeah", "bonedry", "img2threejs", "FreeVideo", "rea-video", "stage-type-motion", "story-reel", "motion-video", "opentv", "exa-tavily-serper-search", "remotion-skills", "build-with-exa", "tavily-search"],
         "keywords": [
             "aegis", "aegis health", "health reel", "health reels", "hinglish", "9:16",
             "vertical reel", "instagram reel", "youtube shorts", "short-form", "reels engine",
@@ -395,21 +461,22 @@ DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
             "aegis-motion-3d-director", "aegis-script-writer", "beat sync", "beat_sync_director",
             "tribe v2", "motion 3d director", "3-hook", "hinglish hook", "hybrid 3d reel",
             "rea-video", "reverse engineer video", "stage-type-motion", "kinetic typography",
-            "story-reel", "motion-video", "lyria 4", "veo 3.1 lite", "v17.1"
+            "story-reel", "motion-video", "lyria 4", "veo 3.1 lite", "v17.1", "v18.0",
+            "reel_cutaway_9x16", "aegis_karaoke", "cinematic-film", "cinetic-studio"
         ],
         "priority_files": [
             "../skills/aegis-health-ai-reels-engine/SKILL.md",
             "../skills/aegis-motion-3d-director/SKILL.md",
             "../skills/aegis-script-writer/SKILL.md",
+            "../skills/cinematic-film/SKILL.md",
+            "explainer-video/skills/explainer-video/SKILL.md",
+            "cinetic/skills/cinetic-studio/SKILL.md",
+            "make-the-film/skills/make-the-film/SKILL.md",
+            "jolteon/SKILL.md",
             "rea-video/skills/rea-video/SKILL.md",
             "../skills/stage-type-motion/SKILL.md",
             "../skills/story-reel/SKILL.md",
-            "../skills/motion-video/SKILL.md",
-            "opentv/skills/opentv-director/SKILL.md",
-            "opentv/skills/short-drama-hook-rewriter/SKILL.md",
-            "../skills/exa-tavily-serper-search/SKILL.md",
-            "explainer-video/skills/explainer-video/SKILL.md",
-            "../skills/build-with-exa/SKILL.md"
+            "../skills/exa-tavily-serper-search/SKILL.md"
         ]
     },
     {
@@ -713,17 +780,45 @@ def auto_route_domain_tools(task: str, max_skills: int = 3, max_chars: int = 160
     scored_rules.sort(key=lambda x: x[0], reverse=True)
     matched_rules = [rule for _, rule in scored_rules[:3]]
 
+    prompt_words = set(re.findall(r"[a-z0-9_-]{3,}", t_lower))
+
+    def _repo_hit_score(repo_name: str) -> int:
+        rl = repo_name.lower()
+        r_parts = [p for p in re.split(r"[-_/]+", rl) if len(p) >= 3]
+        score = 10 if _keyword_matches(rl, t_lower) else 0
+        score += sum(3 for p in r_parts if p in prompt_words)
+        return score
+
+    def _file_hit_score(rel_f: str) -> int:
+        fl = rel_f.lower()
+        parts = [p for p in re.split(r"[-_/.]+", fl) if len(p) >= 3 and p not in {"skills", "skill", "agents", "plugin", "readme"}]
+        score = 0
+        for p in parts:
+            if p in prompt_words:
+                score += 4
+            elif _keyword_matches(p, t_lower):
+                score += 2
+        return score
+
     for rule in matched_rules:
         matched_domains.append(rule["domain"])
-        for r in rule["repos"]:
+        ranked_repos = sorted(
+            enumerate(rule["repos"]),
+            key=lambda pair: (-_repo_hit_score(pair[1]), pair[0]),
+        )
+        for _, r in ranked_repos:
             if r not in matched_repos and (
                 (TOOLS_DIR / r).exists() or (WORKSPACE_ROOT / "skills" / r).exists()
             ):
                 matched_repos.append(r)
 
-    # First pass: pick top priority file from each matched domain
+    # First pass: pick best-matching priority file from each matched domain
     for rule in matched_rules:
-        for rel_f in rule["priority_files"]:
+        ranked_files = sorted(
+            enumerate(rule["priority_files"]),
+            key=lambda pair: (-_file_hit_score(pair[1]), pair[0]),
+        )
+        for _, rel_f in ranked_files:
             full_f = (TOOLS_DIR / rel_f).resolve()
             if full_f.exists() and rel_f not in matched_skills and len(matched_skills) < max_skills:
                 meta = _extract_frontmatter_and_summary(full_f)
@@ -734,10 +829,14 @@ def auto_route_domain_tools(task: str, max_skills: int = 3, max_chars: int = 160
                 )
                 break
 
-    # Second pass: fill remaining slots from matched domains
+    # Second pass: fill remaining slots from matched domains (ranked by prompt token overlap)
     if len(matched_skills) < max_skills:
         for rule in matched_rules:
-            for rel_f in rule["priority_files"]:
+            ranked_files = sorted(
+                enumerate(rule["priority_files"]),
+                key=lambda pair: (-_file_hit_score(pair[1]), pair[0]),
+            )
+            for _, rel_f in ranked_files:
                 full_f = (TOOLS_DIR / rel_f).resolve()
                 if full_f.exists() and rel_f not in matched_skills and len(matched_skills) < max_skills:
                     meta = _extract_frontmatter_and_summary(full_f)

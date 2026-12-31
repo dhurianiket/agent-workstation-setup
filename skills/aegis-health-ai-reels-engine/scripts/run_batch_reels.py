@@ -81,8 +81,76 @@ def process_single_reel(
     verify_fact_check_dossier(run_dir, manifest)
 
     comp_name = str(manifest.get("composition") or "")
+    prod_tier = str(manifest.get("production_tier") or "")
     is_talking_duo = comp_name == "AegisTalkingDuoReel"
     is_pure_3d = comp_name == "AegisPure3DCinemaReel"
+    is_v181_hybrid = comp_name in ("AegisV180MultiEngineCinemaReel", "AegisV181MultiEngineCinemaReel") or prod_tier.startswith("tier_v18")
+
+    if is_v181_hybrid:
+        veo_jobs_path = os.path.join(run_dir, "veo_jobs.json")
+        if os.path.isfile(veo_jobs_path):
+            run_step(
+                [
+                    PY_BIN,
+                    os.path.join(SKILL_SCRIPTS, "flow_9x16_reel_engine.py"),
+                    "--flow-account",
+                    flow_account,
+                    "--strict-account",
+                    "--max-reel-credits",
+                    "65",
+                    "--animate-plates-json",
+                    veo_jobs_path,
+                ],
+                f"{run_id} | Stage 2 Flow ULTRA Veo 3.1 Lite 9:16 B-Rolls",
+            )
+        voices_dir = os.path.join(run_dir, "lemo_film", "voices")
+        if force or not os.path.isfile(os.path.join(voices_dir, "B01.wav")):
+            run_step(
+                [
+                    PY_BIN,
+                    os.path.join(SKILL_SCRIPTS, "gemini_voice_studio.py"),
+                    "--run-dir",
+                    run_dir,
+                    "--model",
+                    "gemini-3.8-flash-tts",
+                    "--lead-in",
+                    "0.0",
+                    "--gap",
+                    "0.06",
+                    "--outro-tail",
+                    "0.25",
+                ],
+                f"{run_id} | Stage 2.5 Regional hi-IN Dual-Voice TTS",
+            )
+        run_step(
+            [PY_BIN, os.path.join(SKILL_SCRIPTS, "v181_protransition_hybrid_engine.py"), "--run-dir", run_dir],
+            f"{run_id} | Stage 4 v18.1 Zero-Drift ProTransitionCraft 14-Engine Master",
+        )
+        run_step(
+            [PY_BIN, os.path.join(SKILL_SCRIPTS, "verify_reel_edit_qa.py"), "--run-dir", run_dir],
+            f"{run_id} | Gate 5 v5.7 Pre-Publish QA",
+        )
+        run_step(
+            [
+                PY_BIN,
+                os.path.join(SKILL_SCRIPTS, "publish_reel_multiplatform.py"),
+                "--manifest",
+                manifest_path,
+                "--mode",
+                publish_mode,
+            ],
+            f"{run_id} | Stage 5 Staging ({publish_mode})",
+        )
+        if os.path.isfile(LEDGER_PATH):
+            with open(LEDGER_PATH, "r", encoding="utf-8") as f:
+                ledger = json.load(f)
+            if manifest["slug"] not in ledger["covered_slugs"]:
+                ledger["covered_slugs"].append(manifest["slug"])
+            ledger["last_updated"] = dt.datetime.now(dt.timezone.utc).isoformat()
+            with open(LEDGER_PATH, "w", encoding="utf-8") as f:
+                json.dump(ledger, f, indent=2, ensure_ascii=False)
+        print(f"=== COMPLETED V18.1 HYBRID REEL: {run_id} -> {final_mp4} ===", flush=True)
+        return
 
     if is_pure_3d:
         # Stage 2A (v13.0 doorlessai/explainer-video Unified Hybrid Bridge — $0 Flow cr Three.js/Canvas 9:16):

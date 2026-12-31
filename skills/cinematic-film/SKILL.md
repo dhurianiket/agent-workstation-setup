@@ -27,9 +27,21 @@ Built from a 5:22 documentary about Al Capone, then opened up to any subject. Th
 | `scripts/render.py` | Stills, contact strips, the cue list, and the parallel MP4 render |
 | `scripts/build_sfx.py` | Synthesises every sound effect from the cue list (no samples, nothing to license) |
 | `scripts/mix_soundtrack.py` | Voice, effects and optional music, ducked and loudness-normalised |
-| `scripts/burn_captions.py` | Burns one of four caption styles into the finished film and writes an SRT |
+| `scripts/burn_captions.py` | Burns one of five caption styles (`aegis_karaoke`, `highlighter`, `clean`, `paper`, `redbar`) into a finished film and writes an SRT |
+| `scripts/reel_cutaway_9x16.py` | Turnkey `1080x1920` (`9:16` vertical) Reel & cutaway builder (India/world maps, medical study `PaperDoc` highlighter swipes, `Stamp` verdicts, `Counter` roll-ups, 49-cue Foley, single-pass §19 captions, and 4-beat QA grid) |
 
 Needs Python 3.9+, `pip install skia-python numpy pillow` (scipy optional) and ffmpeg. Run `scripts/check_setup.py` first; on Linux or Windows, also run `scripts/get_fonts.py` per project. All commands take `--project <folder>`.
+
+## 9:16 Vertical Reels & Single-Pass Rendering Upgrades (`v2.0` — Aegis Edition)
+
+- **Single-Pass Caption Burn + BT.709 Streaming Bitrate (`render.py --captions`):** Pass `--size 1080x1920 --captions aegis_karaoke --srt out/captions.srt` directly to `render.py` to composite crisp screen-space captions onto each frame in memory before piping to `ffmpeg` (`-preset fast -crf 20 -maxrate 6.5M -bufsize 13M -colorspace bt709`). Eliminates the second-pass `burn_captions.py` re-encode and keeps 85s 1080p MP4s ~30 MB instead of 255 MB.
+- **§19 Portrait Safe-Zone Auto-Geometry (`captions.py`):** Whenever `height > width` (`1080x1920`), all 5 caption styles (`aegis_karaoke`, `highlighter`, `clean`, `paper`, `redbar`) automatically scale to mobile-legible typography, cap chunks at 4–6 words with automatic width-fit, anchor at chest-level **`y = 73.5%` (`1411px`)** above Instagram/YouTube's bottom 18% UI overlay, and center at `x = 47%` (`max_w = 78%`) clear of the right-hand `88–100%` engagement icon rail.
+- **Dual-Voice `aegis_karaoke` & Unicode/Devanagari Word Timing (`engine.py` + `captions.py`):** `aegis_karaoke` switches active word highlight pills between `#2dd4bf` teal (Aniket) and `#fbbf24` amber (Meera) based on `segment["speaker"]`. Both `Doc.W()` and `words_with_times()` honor exact `segment["words"]` timestamps when present and support Unicode/Devanagari + Roman Hinglish scripts.
+- **Vertical Board Framing (`film.reel_shot` + `aegis_dark` / `aegis_ivory` looks):** Stack clusters vertically along the Y axis (`dy = 4800..5400` world px) and call `film.reel_shot(t, x, y, zoom=0.86..1.18)` so the taller spotlight (`2300 / zoom`) illuminates vertical `PaperDoc`, `GeoMap`, and `Card` compositions evenly.
+- **1-Command `9:16` Cutaway / Reel Build:**
+  ```bash
+  python3 scripts/reel_cutaway_9x16.py --project out_icmr --demo-india-icmr --captions aegis_karaoke
+  ```
 
 ## Pick the film
 

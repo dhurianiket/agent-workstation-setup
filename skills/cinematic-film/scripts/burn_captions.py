@@ -41,12 +41,15 @@ def worker(args):
     import numpy as np
     from captions import Captions
     cap = Captions(style, w, h, timing, fonts)
-    y0 = int(h * 0.74)
+    y0 = cap.y_slice_start()
+    maxrate_flags = ["-maxrate", "18M", "-bufsize", "36M"] if max(w, h) > 2000 else ["-maxrate", "6.5M", "-bufsize", "13M"]
     dec = subprocess.Popen(["ffmpeg", "-v", "error", "-ss", f"{f0 / fps:.4f}", "-i", str(video), "-frames:v", str(f1 - f0),
                             "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE)
     enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-r", str(fps), "-i", "-",
-                            "-c:v", "libx264", "-preset", "medium", "-crf", str(crf), *(["-rc-lookahead", "10", "-threads", "2"] if w >= 2000 else []),
-                            "-pix_fmt", "yuv420p", str(out)], stdin=subprocess.PIPE)
+                            "-c:v", "libx264", "-preset", "fast", "-crf", str(crf), *maxrate_flags,
+                            *(["-rc-lookahead", "10", "-threads", "2"] if max(w, h) >= 2000 else []),
+                            "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
+                            str(out)], stdin=subprocess.PIPE)
     size = w * h * 3
     t0 = time.time()
     for n in range(f0, f1):
@@ -83,10 +86,10 @@ def main():
     ap.add_argument("--project", required=True)
     ap.add_argument("--video")
     ap.add_argument("--audio")
-    ap.add_argument("--style", default="highlighter", choices=["highlighter", "clean", "paper", "redbar"])
+    ap.add_argument("--style", default="highlighter", choices=["aegis_karaoke", "highlighter", "clean", "paper", "redbar"])
     ap.add_argument("--out", required=True)
     ap.add_argument("--workers", type=int, default=max(1, min(6, (os.cpu_count() or 4) - 1)))
-    ap.add_argument("--crf", type=int, default=18)
+    ap.add_argument("--crf", type=int, default=20)
     ap.add_argument("--srt-only", action="store_true")
     a = ap.parse_args()
     proj = pathlib.Path(a.project).resolve()
@@ -101,7 +104,7 @@ def main():
     w, h, fps, nb = probe(video)
     work = proj / "out" / "burn"; work.mkdir(parents=True, exist_ok=True)
     for old in work.glob("*.mp4"):
-        old.unlink()
+        old.unlink(missing_ok=True)
     k = a.workers
     b = [nb * i // k for i in range(k + 1)]
     fonts = str(proj / "fonts")
