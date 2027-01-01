@@ -36,6 +36,8 @@
 
 ## 🆕 What's New in `v4.8`
 
+- **Muse Skills Inventory (1 Jan 2027)**: Muse now runs **178 custom skills** (`~/workspace/custom-skills/`, verified by `SKILL.md` count), auto-selected per task without being named. Full categorized inventory, auto-use routing rules and licence notes: [`MUSE_SKILLS.md`](MUSE_SKILLS.md).
+
 - **8 New Free MIT / Commercial-Use UI, Motion & Chart Repositories (`88` → `96` Curated Repos; Paid HorizonX & Kobra Excluded)**:
   | # | Tool / Repo | Free Tier & License | Best Use ("Aspect Needed") |
   | :---: | :--- | :--- | :--- |
