@@ -1,6 +1,6 @@
 # Muse Skills Inventory
 
-Verified 1 January 2027: **178 custom skills** installed in Muse at `~/workspace/custom-skills/` (each counted only if it contains a `SKILL.md`).
+Verified 1 January 2027: **179 custom skills** installed in Muse at `~/workspace/custom-skills/` (each counted only if it contains a `SKILL.md`).
 
 This repo's `main` (v4.8, 1 Jan 2027) bundles **88 skills** under `skills/`. The Muse installation is the larger, live set. Names and titles only are listed for skills whose licence restricts redistribution (see Licence notes).
 
@@ -238,6 +238,8 @@ Aniket directed on 1 January 2027 that skills must be auto-used without being as
 | `social_publishing_avatar_reels` | Social Publishing Avatar Reels | Muse only |
 | `social_publishing_cross_platform_removal` | Social Publishing Cross Platform Removal | Muse only |
 | `trip_planning_party_size_check` | Trip Planning Party Size Check | Muse only |
+
+Installed into Muse from this repo on 1 Jan 2027: `rea-video` (new; 86 of 88 bundled skills already existed in Muse and were skipped as collisions, `MiroFish` already present as `miro-fish`). New Muse total: **179**.
 
 ## Keeping this current
 

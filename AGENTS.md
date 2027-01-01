@@ -91,7 +91,7 @@ Rules:
 - Cross-session memory and post-mortem patterns are managed via `agentmemory` and `~/.agent_workstation/postmortems.json`.
 
 ## Muse Skills Auto-Use (directed 2027-01-01)
-- Muse has **178 custom skills** in `~/workspace/custom-skills/` (verified 1 Jan 2027; see `MUSE_SKILLS.md` for the categorized inventory). More skills will be added going forward.
+- Muse has **179 custom skills** in `~/workspace/custom-skills/` (verified 1 Jan 2027; see `MUSE_SKILLS.md` for the categorized inventory). More skills will be added going forward.
 - For every task, auto-select the matching skill(s) without waiting to be asked by name: check the skills list first, use `muse.skill_search` when the fit is unclear, read the chosen `SKILL.md` and follow its actual pipeline.
 - Installed is not done until verified usable with a representative test. Third-party skills stay in original form with their licence; flagged code runs only after explicit named approval.
 - Keep this repo's inventory current via feature branch + PR, never direct to `main`, zero secrets in commits.
