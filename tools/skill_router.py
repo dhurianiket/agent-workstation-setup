@@ -4,7 +4,7 @@ tools/skill_router.py
 Zero-Name Automatic Repository & Skill Router for the Antigravity Workstation.
 
 Automatically maps ANY natural-language user prompt (from ANY project directory on the laptop)
-to the 96 installed tool repositories, 88 bundled first-party skills, and 1,000+ SKILL.md runbooks
+to the 99 installed tool repositories, 88 bundled first-party skills, and 1,100+ SKILL.md runbooks
 sorted across 10 canonical categories without requiring the user to mention repository or skill names.
 """
 
@@ -64,6 +64,7 @@ def classify_skill_category(name: str, repo: str = "", rel_path: str = "", descr
         return "data-science-finance"
     if r in {
         "affectui", "libraries-dev", "bencho", "boardui", "beui", "transitions-dev", "arc-ui", "evilcharts",
+        "proton", "lottie-web",
         "ui-ux-pro-max-skill", "ui-ux-pro-max", "emilkowalski-skills", "animate", "dickwu-apple-design-skill", "apple-design",
         "open-design", "pretext", "reimagine-it", "hairline", "opendots", "magic-mcp", "21st-ui",
         "modern-web-guidance", "vercel-agent-skills", "hallmark", "pixelcore", "frontend-ui-engineering",
@@ -81,7 +82,7 @@ def classify_skill_category(name: str, repo: str = "", rel_path: str = "", descr
         "opentv", "bob", "blender-anything", "blender-skills", "blendrelay-mcp", "sculta",
         "jolteon", "hullyeah", "bonedry", "img2threejs", "freevideo", "anidoodle", "papercraft",
         "mg-styles-15", "motion-design-skill", "motion-skills", "hyperframes", "ffmpeg-skill",
-        "huashu-motion", "manimgx", "motion-video-kit", "motionmaxxing", "openfilm",
+        "huashu-motion", "manimgx", "motion-video-kit", "motionmaxxing", "openfilm", "motion-canvas",
     } or n.startswith(("cas-", "remotion-", "blender-", "opentv")):
         return "video-3d-cinema"
     if r in {
@@ -110,7 +111,7 @@ def classify_skill_category(name: str, repo: str = "", rel_path: str = "", descr
     return "ai-agents-orchestration"
 
 
-# Deterministic Domain-to-Repo Intent Matrix covering all 96 Curated Repos & 88 Bundled Skills (10 Categories)
+# Deterministic Domain-to-Repo Intent Matrix covering all 99 Curated Repos & 88 Bundled Skills (10 Categories)
 DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
     {
         "domain": "Workstation Orchestration, Performance, Gateway & Model Routing",
@@ -152,7 +153,7 @@ DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
     {
         "domain": "Programmatic Film Studio, Code-Driven Cinema & Remotion",
         "category": "video-3d-cinema",
-        "repos": ["cinetic", "make-the-film", "cinematic-skill", "anidoodle", "papercraft", "mg-styles-15", "motion-skills", "motion-design-skill", "hyperframes", "hallmark", "claude-animation-skills", "3d-animator-lite", "explainer-video", "lemo-opuscar", "remotion-skills", "LongCat-Video", "FreeVideo", "ffmpeg-skill", "huashu-motion", "manimgx", "motion-video-kit", "motionmaxxing", "openfilm"],
+        "repos": ["cinetic", "make-the-film", "cinematic-skill", "anidoodle", "papercraft", "mg-styles-15", "motion-skills", "motion-design-skill", "hyperframes", "hallmark", "claude-animation-skills", "3d-animator-lite", "explainer-video", "lemo-opuscar", "remotion-skills", "LongCat-Video", "FreeVideo", "ffmpeg-skill", "huashu-motion", "manimgx", "motion-video-kit", "motionmaxxing", "openfilm", "motion-canvas"],
         "keywords": [
             "opuscar", "lemo-opuscar", "limo opuscar", "lemo", "film style", "short film",
             "code film", "remotion", "programmatic video", "explainer video", "promo video",
@@ -167,10 +168,12 @@ DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
             "b-roll", "broll", "matching broll", "animated-infographic", "chart-animation",
             "lower-thirds", "seam-craft", "cut-the-curve", "hallmark", "anti-slop", "manim", "rembg",
             "ffmpeg-skill", "huashu-motion", "manimgx", "motion-video-kit", "business-motion-film",
-            "motionmaxxing", "openfilm"
+            "motionmaxxing", "openfilm", "motion-canvas", "motion canvas", "vector explainer",
+            "procedural animation", "generator animation"
         ],
         "priority_files": [
             "cinetic/skills/cinetic-studio/SKILL.md",
+            "motion-canvas/README.md",
             "make-the-film/skills/make-the-film/SKILL.md",
             "../skills/cinematic-film/SKILL.md",
             "anidoodle/skills/anidoodle/SKILL.md",
@@ -223,7 +226,7 @@ DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
     {
         "domain": "Studio Motion, Copy-Paste Transitions & Animated React Components (Top 3: Transitions.dev, Arc UI, beUI)",
         "category": "ui-design-motion",
-        "repos": ["transitions-dev", "arc-ui", "beui", "libraries-dev", "bencho", "emilkowalski-skills", "animate", "ui-ux-pro-max-skill", "hallmark"],
+        "repos": ["transitions-dev", "arc-ui", "beui", "libraries-dev", "bencho", "proton", "lottie-web", "emilkowalski-skills", "animate", "ui-ux-pro-max-skill", "hallmark"],
         "keywords": [
             "transitions.dev", "transitions-dev", "transitions-ds", "transitions-agent",
             "arc ui", "arc-ui", "arc-library", "uiarc", "beui", "beui.dev",
@@ -456,10 +459,18 @@ DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
     {
         "domain": "Web Animations & Micro-Interactions",
         "category": "ui-design-motion",
-        "repos": ["emilkowalski-skills", "animate", "transitions-dev", "beui", "libraries-dev", "bencho", "hairline"],
-        "keywords": ["animate", "animation", "spring", "transition", "framer", "motion", "micro-interaction", "keyframe", "toast", "sonner", "drawer"],
+        "repos": ["emilkowalski-skills", "animate", "transitions-dev", "beui", "libraries-dev", "bencho", "proton", "lottie-web", "hairline"],
+        "keywords": [
+            "animate", "animation", "spring", "transition", "framer", "motion", "micro-interaction",
+            "keyframe", "toast", "sonner", "drawer", "proton", "proton.js", "particle engine",
+            "particle effect", "particle effects", "particle emitter", "ambient particles",
+            "canvas particles", "webgl particles", "lottie", "lottie-web", "lottie web",
+            "bodymovin", "lottie json", "after effects web", "lightweight web animation"
+        ],
         "priority_files": [
             "emilkowalski-skills/skills/emil-design-eng/SKILL.md",
+            "proton/README.md",
+            "lottie-web/README.md",
             "../skills/animate/SKILL.md",
             "emilkowalski-skills/performance-cheatsheet.md",
             "hairline/skills/hairline-create/SKILL.md"
@@ -565,7 +576,7 @@ DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
     {
         "domain": "AI Video, Podcast, Documentary, 3D Explainer & Avatar Generation",
         "category": "video-3d-cinema",
-        "repos": ["cinematic-marathi-podcast-production", "explainer-video", "cinematic-film", "cinematic-skill", "cinetic", "claude-animation-skills", "make-the-film", "3d-animator-lite", "FreeVideo", "jolteon", "sculta", "hullyeah", "bonedry", "img2threejs", "motion-video", "stage-type-motion", "story-reel", "rea-video", "opentv", "bob", "blender-anything", "open-higgsfield", "higgsfield-video", "LongCat-Video", "bible-strong-avatar-lab", "ffmpeg-skill", "huashu-motion", "manimgx", "motion-video-kit", "motionmaxxing", "openfilm"],
+        "repos": ["cinematic-marathi-podcast-production", "explainer-video", "cinematic-film", "cinematic-skill", "cinetic", "claude-animation-skills", "make-the-film", "3d-animator-lite", "FreeVideo", "jolteon", "sculta", "hullyeah", "bonedry", "img2threejs", "motion-video", "stage-type-motion", "story-reel", "rea-video", "opentv", "bob", "blender-anything", "open-higgsfield", "higgsfield-video", "LongCat-Video", "bible-strong-avatar-lab", "ffmpeg-skill", "huashu-motion", "manimgx", "motion-video-kit", "motionmaxxing", "openfilm", "motion-canvas"],
         "keywords": [
             "video generation", "avatar", "lip sync", "higgsfield", "longcat", "text-to-video",
             "image-to-video", "storyboard", "podcast", "documentary", "marathi", "multi-cam",

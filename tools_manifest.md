@@ -1,12 +1,12 @@
-# Curated Tool Repositories & Bundled Skills Manifest (96 Repos + 88 Bundled Skills — 10 Categories)
+# Curated Tool Repositories & Bundled Skills Manifest (99 Repos + 88 Bundled Skills — 10 Categories)
 
-A unified catalog of all **96 curated GitHub repositories** and **88 bundled first-party portable skills**, organized across **10 canonical categories** and powering full-stack development, AI agent workflows (Antigravity, Hermes Agent CLI & Desktop, Claude Code, Cursor, Codex, Aider), free MIT/commercial-use React/Next.js/RN UI & motion components (Studio Top 3: `Transitions.dev`, `Arc UI`, `beUI`), live Exa + Tavily + Serper multi-search & Gate 0b fact-checking, 23-Engine Hybrid 9:16 Reels & 16:9 documentary production, headless Rust/Metal 3D CAD/rigging/PBR rendering, motion graphics, video reverse-engineering, source-audited blog auto-publishing, AI deception proxy & container-verified security auditing, Indian legal forensics, and modern web compliance across your machines. Automatically cloned, updated, registered (with symlinked path-sensitive sub-skills), and indexed into **1,133 compact indexed `SKILL.md` runbooks** by `python3 tools/setup_wizard.py` and `python3 tools/manage_tools.py`.
+A unified catalog of all **99 curated GitHub repositories** and **88 bundled first-party portable skills**, organized across **10 canonical categories** and powering full-stack development, AI agent workflows (Antigravity, Hermes Agent CLI & Desktop, Claude Code, Cursor, Codex, Aider), free MIT/commercial-use React/Next.js/RN UI & motion components (Studio Top 3: `Transitions.dev`, `Arc UI`, `beUI`), live Exa + Tavily + Serper multi-search & Gate 0b fact-checking, 23-Engine Hybrid 9:16 Reels & 16:9 documentary production, headless Rust/Metal 3D CAD/rigging/PBR rendering, motion graphics, vector explainers, particle effects, Lottie web animations, video reverse-engineering, source-audited blog auto-publishing, AI deception proxy & container-verified security auditing, Indian legal forensics, and modern web compliance across your machines. Automatically cloned, updated, registered (with symlinked path-sensitive sub-skills), and indexed into **1,136 compact indexed `SKILL.md` runbooks** by `python3 tools/setup_wizard.py` and `python3 tools/manage_tools.py`.
 
 ```bash
-# Audit installation status across all 96 repos & bundled skills:
+# Audit installation status across all 99 repos & bundled skills:
 python3 tools/manage_tools.py audit
 
-# Fast parallel check for upstream updates across all 96 repos:
+# Fast parallel check for upstream updates across all 99 repos:
 python3 tools/manage_tools.py check-updates
 
 # Repair missing .git dirs, fast-forward all clean outdated repos & rebuild index:
@@ -15,14 +15,14 @@ python3 tools/manage_tools.py update
 # Harvest & sanitize newly created/updated local skills (~/.gemini/config/skills -> skills/):
 python3 tools/manage_tools.py sync-local-skills
 
-# Clone or update all 96 repositories in parallel & sync global skill symlinks (incl. Hermes):
+# Clone or update all 99 repositories in parallel & sync global skill symlinks (incl. Hermes):
 python3 tools/manage_tools.py sync
 
-# Re-register all 96 repo skills + 88 bundled first-party skills globally (zero-duplication):
+# Re-register all 99 repo skills + 88 bundled first-party skills globally (zero-duplication):
 python3 tools/manage_tools.py register-skills
 ```
 
-All 96 repositories reside exclusively inside `tools/` (isolated from your personal projects) and have been scanned cleanly with `ggshield` and `security_auditor.py`.
+All 99 repositories reside exclusively inside `tools/` (isolated from your personal projects) and have been scanned cleanly with `ggshield` and `security_auditor.py`.
 
 | # | Repository | Purpose | Status |
 | :---: | :--- | :--- | :---: |
@@ -122,17 +122,20 @@ All 96 repositories reside exclusively inside `tools/` (isolated from your perso
 | 94 | [**`Jakubantalik/transitions.dev`**](https://github.com/Jakubantalik/transitions.dev) | **Studio Top 3 (#1) `Transitions.dev`** — 51 free copy-paste CSS transitions + agent skills (`transitions-dev`, `transitions-ds`, `transitions-agent`; commercial-use allowed, no library redistribution). | Installed (`tools/transitions-dev`) |
 | 95 | [**`kuratlielia/arc-library`**](https://github.com/kuratlielia/arc-library) | **Studio Top 3 (#2) `Arc UI`** — Calm animated React components & data blocks (124 free components + 15 blocks, MIT). Pro tier excluded; retain LICENSE notice. | Installed (`tools/arc-ui`) |
 | 96 | [**`legions-developer/evilcharts`**](https://github.com/legions-developer/evilcharts) | Open-source shadcn/ui & Recharts dashboard charts (all charts free, MIT; retain LICENSE notice). | Installed (`tools/evilcharts`) |
+| 97 | [**`motion-canvas/motion-canvas`**](https://github.com/motion-canvas/motion-canvas) | TypeScript generator-driven vector explainer & procedural animation studio (MIT, 21.8k★) for synchronized code-built vector explainer scenes. | Installed (`tools/motion-canvas`) |
+| 98 | [**`drawcall/Proton`**](https://github.com/drawcall/Proton) | Lightweight JavaScript particle animation engine (MIT, Canvas/WebGL/DOM/Three.js/Pixi renderers) for ambient particles, sparkles & interactive auras. | Installed (`tools/proton`) |
+| 99 | [**`airbnb/lottie-web`**](https://github.com/airbnb/lottie-web) | Airbnb's lightweight Lottie/Bodymovin player (MIT, 33.5k★) rendering After Effects JSON vector animations natively across Web & mobile apps. | Installed (`tools/lottie-web`) |
 
 ---
 
 ## Category-Sorted Directory & "When to Use (Aspect Needed)" Matrix
 
-All **96 curated repositories**, **88 bundled first-party skills**, and **1,133 indexed `SKILL.md` runbooks** are sorted across **10 canonical categories** (also filterable live in `/dashboard` and `/v1/skills/index?category=<id>`):
+All **99 curated repositories**, **88 bundled first-party skills**, and **1,136 indexed `SKILL.md` runbooks** are sorted across **10 canonical categories** (also filterable live in `/dashboard` and `/v1/skills/index?category=<id>`):
 
 | Category ID | Label | Indexed | When to Use (Aspect Needed) | Primary Repos & Skills |
 | :--- | :--- | :---: | :--- | :--- |
-| **`ui-design-motion`** | UI, Motion & Charts | `188` | Studio websites, transitions, animated React/RN components, agent UI, dashboards, charts, Apple HIG & design systems | **Top 3**: `transitions-dev`, `arc-ui`, `beui` · `affectui`, `libraries-dev`, `bencho`, `boardui`, `evilcharts`, `ui-ux-pro-max-skill`, `emilkowalski-skills`, `dickwu-apple-design-skill`, `hallmark`, `magic-mcp`, `modern-web-guidance`, `vercel-agent-skills` |
-| **`video-3d-cinema`** | Video, 3D & Cinema | `257` | 9:16 Reels, documentaries, kinetic type, motion graphics, Blender/CAD/PBR, avatars & video RE | `aegis-health-ai-reels-engine` (`v18.2`), `aegis-motion-3d-director` (`v18.2`), `aegis-script-writer` (`v9.0`), `cinematic-film`, `motion-video`, `stage-type-motion`, `story-reel`, `rea-video`, `explainer-video`, `jolteon`, `hullyeah`, `bonedry`, `sculta`, `bob`, `anidoodle`, `papercraft`, `hyperframes`, `cinetic`, `openfilm`, `motionmaxxing`, `manimgx`, `ffmpeg-skill`, `FreeVideo`, `opentv` |
+| **`ui-design-motion`** | UI, Motion & Charts | `190` | Studio websites, transitions, animated React/RN components, particles, Lottie web animations, agent UI, dashboards, charts, Apple HIG & design systems | **Top 3**: `transitions-dev`, `arc-ui`, `beui` · `affectui`, `libraries-dev`, `bencho`, `boardui`, `evilcharts`, `proton`, `lottie-web`, `ui-ux-pro-max-skill`, `emilkowalski-skills`, `dickwu-apple-design-skill`, `hallmark`, `magic-mcp`, `modern-web-guidance`, `vercel-agent-skills` |
+| **`video-3d-cinema`** | Video, 3D & Cinema | `258` | 9:16 Reels, vector explainers, documentaries, kinetic type, motion graphics, Blender/CAD/PBR, avatars & video RE | `aegis-health-ai-reels-engine` (`v18.2`), `aegis-motion-3d-director` (`v18.2`), `aegis-script-writer` (`v9.0`), `cinematic-film`, `motion-video`, `stage-type-motion`, `story-reel`, `rea-video`, `explainer-video`, `motion-canvas`, `jolteon`, `hullyeah`, `bonedry`, `sculta`, `bob`, `anidoodle`, `papercraft`, `hyperframes`, `cinetic`, `openfilm`, `motionmaxxing`, `manimgx`, `ffmpeg-skill`, `FreeVideo`, `opentv` |
 | **`sdlc-engineering`** | SDLC & Full-Stack | `156` | Specs, planning, TDD, debugging, CI/CD, git workflows, Supabase, Context7 docs, Go, Android & PPTX/Office | All 24 `agent-skills` lifecycle runbooks, `egm-*` (`elephant-goldfish-model`), `graphify`, `archify`, `spannercg`, `supabase-agent-skills`, `context7`, `find-docs`, `go-modern-guidelines`, `anthropic-skills`, `OpenMAIC`, `cpp-presentation-generator`, `prp-context-engineering`, `vibe-workflow-5-stage`, `android-cli` |
 | **`ai-agents-orchestration`** | Agents & Routing | `224` | Multi-agent swarms, LLM routing, memory, post-mortems, computer-use, overnight builders & blog autopublishing | `agent-orchestrator`, `workstation-auto-router`, `find-skills`, `9router`, `ruflo`, `openclaude`, `jcode`, `radiant`, `agentmemory`, `hindsight`, `freefall`, `deskdive`, `sleepytoken`, `fastsh`, `awesome-free-ai-apis`, `MiroFish`, `minimind`, `aegis-blog-autopublisher` |
 | **`security-audit`** | Security & RE | `28` | OWASP audits, pentesting, container/MCP verification, deception proxies & binary RE | `strix`, `0security`, `cloudflare-security-audit-skill`, `chicane`, `zword`, `rea` |

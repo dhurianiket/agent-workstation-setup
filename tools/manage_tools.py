@@ -139,6 +139,11 @@ CURATED_REPOS: List[Tuple[str, str]] = [
     ("transitions-dev", "https://github.com/Jakubantalik/transitions.dev"),
     ("arc-ui", "https://github.com/kuratlielia/arc-library"),
     ("evilcharts", "https://github.com/legions-developer/evilcharts"),
+
+    # Jan 01 2027 Late Edition — Vector Explainer, Particle Effects & Lightweight Lottie Web Suite
+    ("motion-canvas", "https://github.com/motion-canvas/motion-canvas"),
+    ("proton", "https://github.com/drawcall/Proton"),
+    ("lottie-web", "https://github.com/airbnb/lottie-web"),
 ]
 
 REPO_SKILL_DESCRIPTIONS: Dict[str, str] = {
@@ -238,6 +243,9 @@ REPO_SKILL_DESCRIPTIONS: Dict[str, str] = {
     "transitions-dev": "Studio Top 3 (#1) — Copy-paste production CSS transitions & motion tokens + agent skills (`transitions-dev`, `transitions-ds`, `transitions-agent`; 51 free transitions, commercial use allowed, no library redistribution).",
     "arc-ui": "Studio Top 3 (#2) — Calm animated React components & data blocks (124 free components + 15 blocks, MIT). Pro tier excluded; retain MIT LICENSE notice.",
     "evilcharts": "Open-source dashboard charts built on shadcn/ui & Recharts (all charts free, MIT). Retain MIT LICENSE notice.",
+    "motion-canvas": "TypeScript generator-driven vector explainer & procedural animation studio (`MIT`) for synchronized code-built vector explainer scenes and audio-timed motion graphics.",
+    "proton": "Lightweight JavaScript particle animation engine (`MIT`, Canvas/WebGL/DOM/Three.js/Pixi renderers) for ambient particle effects, sparkles, trails, and interactive character/UI auras.",
+    "lottie-web": "Airbnb's lightweight Lottie/Bodymovin player (`MIT`) rendering After Effects JSON vector animations natively across Web (SVG/Canvas/HTML) and mobile apps.",
 }
 
 STANDALONE_SUBSKILL_SOURCES: List[Tuple[str, str]] = [
@@ -357,6 +365,9 @@ REPO_MANAGED_SKILLS = {
     "transitions-agent",
     "arc-ui",
     "evilcharts",
+    "motion-canvas",
+    "proton",
+    "lottie-web",
 }
 
 REPO_SUBSKILL_REPO_MAP: Dict[str, str] = {
@@ -1205,7 +1216,7 @@ def _hermes_skill_category(skill_name: str) -> str:
     if low in {
         "affectui", "libraries-dev", "bencho", "boardui", "beui",
         "transitions-dev", "transitions-ds", "transitions-agent",
-        "arc-ui", "evilcharts",
+        "arc-ui", "evilcharts", "proton", "lottie-web",
         "ui-ux-pro-max", "ui-ux-pro-max-skill", "emilkowalski-skills", "animate",
         "dickwu-apple-design-skill", "apple-design", "open-design", "pretext",
         "reimagine-it", "hairline", "opendots", "magic-mcp", "21st-ui",
@@ -1225,7 +1236,7 @@ def _hermes_skill_category(skill_name: str) -> str:
         "animation-principles", "javascript-animation", "hyperframes",
         "seam-craft", "cut-the-curve", "motion-doctrine", "style-sampling",
         "oversized-cursor", "ffmpeg-skill", "huashu-motion", "manimgx",
-        "motion-video-kit", "business-motion-film", "motionmaxxing", "openfilm",
+        "motion-video-kit", "business-motion-film", "motionmaxxing", "openfilm", "motion-canvas",
         "lemo-opuscar", "open-higgsfield", "higgsfield-video", "longcat-video",
         "bible-strong-avatar-lab", "sculpting", "retopology", "rigging",
         "animation", "lighting", "lookdev", "materials", "rendering",
