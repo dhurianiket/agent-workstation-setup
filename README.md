@@ -1,16 +1,16 @@
 <div align="center">
 
-# ⚡ Antigravity Autonomous AI Developer Workstation (`v4.8.2`)
+# ⚡ Antigravity Autonomous AI Developer Workstation (`v4.8.3`)
 
 ### **Cloud-First, Cross-PC Portable, Self-Routing Multi-Agent Engineering OS for Windows, macOS & Linux**
 
-*Wraps **Google Antigravity, Hermes Agent CLI & Desktop, Claude Code, Cursor, Aider, Codex, and OpenCode** inside a pooled Keep-Alive 5-tier AI gateway with live Mac/system telemetry, an interactive Control Center (`dashboard_ui.html`), a **Workstation Security Auditor (`CVE-2026-70094`)**, a **first-class Exa + Tavily + Serper Multi-Search & Fact-Check Engine**, a Tree-sitter AST knowledge graph, **88 bundled portable skills**, **102 auto-updatable curated repositories** sorted across **10 canonical categories**, and **16 FastMCP tools + `skill://` resources**.*
+*Wraps **Google Antigravity, Hermes Agent CLI & Desktop, Claude Code, Cursor, Aider, Codex, and OpenCode** inside a pooled Keep-Alive 5-tier AI gateway with live Mac/system telemetry, an interactive Control Center (`dashboard_ui.html`), a **Workstation Security Auditor (`CVE-2026-70094`)**, a **first-class Exa + Tavily + Serper Multi-Search & Fact-Check Engine**, a Tree-sitter AST knowledge graph, **88 bundled portable skills**, **107 auto-updatable curated repositories** sorted across **10 canonical categories**, and **16 FastMCP tools + `skill://` resources**.*
 
 <p align="center">
-  <a href="http://127.0.0.1:8000/dashboard"><img src="https://img.shields.io/badge/Gateway_v4.8.2-Port_8000_Online-10b981?style=for-the-badge&logo=fastapi&logoColor=white" alt="Gateway v4.8.2" /></a>
+  <a href="http://127.0.0.1:8000/dashboard"><img src="https://img.shields.io/badge/Gateway_v4.8.3-Port_8000_Online-10b981?style=for-the-badge&logo=fastapi&logoColor=white" alt="Gateway v4.8.3" /></a>
   <a href="#-5-tier-smart-auto-routing--credit-guard"><img src="https://img.shields.io/badge/Credit_Guard-97.8%25_Cost_Saved-f59e0b?style=for-the-badge&logo=lightning&logoColor=white" alt="Credit Guard" /></a>
   <a href="#-1-click-graphify-ast-knowledge-graph-graphify"><img src="https://img.shields.io/badge/Graphify_AST-5%2C075_Nodes-8b5cf6?style=for-the-badge&logo=graphql&logoColor=white" alt="Graphify AST" /></a>
-  <a href="#-zero-name-102-repo--88-bundled-skill-auto-router"><img src="https://img.shields.io/badge/Auto--Router-102_Repos_%7C_88_Bundled_%7C_1%2C139_Skills-ec4899?style=for-the-badge&logo=sparkles&logoColor=white" alt="Skill Router" /></a>
+  <a href="#-zero-name-107-repo--88-bundled-skill-auto-router"><img src="https://img.shields.io/badge/Auto--Router-107_Repos_%7C_88_Bundled_%7C_1%2C046_Skills-ec4899?style=for-the-badge&logo=sparkles&logoColor=white" alt="Skill Router" /></a>
 </p>
 <p align="center">
   <a href="#-hardware-adaptive-installer--api-key-wizard"><img src="https://img.shields.io/badge/Low_RAM_Safe-Ollama_Opt--In_%2B_%240_Cloud-06b6d4?style=for-the-badge&logo=nvidia&logoColor=white" alt="Low RAM Safe" /></a>
@@ -20,11 +20,11 @@
 </p>
 
 <p align="center">
-  <a href="#-whats-new-in-v482"><b>🆕 What's New in v4.8.2</b></a> •
+  <a href="#-whats-new-in-v483"><b>🆕 What's New in v4.8.3</b></a> •
   <a href="#-1-command-universal-installers"><b>⚡ 1-Command Install</b></a> •
   <a href="#-how-it-works--how-it-functions"><b>🔄 How It Works</b></a> •
   <a href="#-hardware-adaptive-installer--api-key-wizard"><b>💻 Hardware & Ollama Toggle</b></a> •
-  <a href="#-zero-name-102-repo--88-bundled-skill-auto-router"><b>✨ 102-Repo + 88-Skill Router</b></a> •
+  <a href="#-zero-name-107-repo--88-bundled-skill-auto-router"><b>✨ 107-Repo + 88-Skill Router</b></a> •
   <a href="#-featured-bundled-skills"><b>🎬 Featured Skills</b></a> •
   <a href="#-interactive-command-center-dashboard"><b>🌐 Control Center</b></a> •
   <a href="#-model-context-protocol-mcp-server"><b>🔌 FastMCP & skill://</b></a>
@@ -34,9 +34,25 @@
 
 ---
 
-## 🆕 What's New in `v4.8.2`
+## 🆕 What's New in `v4.8.3`
 
-- **3 New Free Shaders, AI Motion UI & Animated Component Repositories (`99` → `102` Curated Repos, `1,139` Indexed Skills)**:
+- **5 New Anti-AI-Slop Design Audit, 3D Web Effects & Claude Design Prompt Repositories (`102` → `107` Curated Repos, `1,046` Unique Indexed Skills)**:
+  - [**`Unslop`**](https://github.com/heydamir/unslop) (`unslop`, **CC-BY-4.0**, 36.3k★) — Detects AI-made UI tells and fixes them with intentional craft (`skills/unslop` symlinked, `ui-design-motion`).
+  - [**`Impeccable`**](https://github.com/pbakaus/impeccable) (`impeccable`, **Apache-2.0**, 135k★) — Frontend design audit, scoring rubric, critique, polish, responsive & typography craft skill (canonical `plugin/skills/impeccable` symlinked, `ui-design-motion`).
+  - [**`Atropos.js`**](https://github.com/nolimits4web/atropos) (`atropos`, **MIT**, 3.6k★, [atroposjs.com](https://atroposjs.com)) — Free zero-dependency touch-friendly 3D parallax hover & tilt cards for React, Vue, Svelte & vanilla JS (`ui-design-motion`).
+  - [**`Vanta.js`**](https://github.com/tengbao/vanta) (`vanta`, **MIT**, 7.7k★, [vantajs.com](https://vantajs.com)) — Free animated 3D WebGL/Three.js website backgrounds (fog, waves, birds, net, globe, topology & cells, `ui-design-motion`).
+  - [**`Awesome Claude Design`**](https://github.com/rohitg00/awesome-claude-design) (`awesome-claude-design`, **MIT**, 1.3k★) — Curated `DESIGN.md` prompt packs, aesthetic families & remix recipes (`ui-design-motion`).
+- **Upstream Refresh**: Updated already-installed **`ui-ux-pro-max-skill`** (`nextlevelbuilder/ui-ux-pro-max-skill`, repo #16, `c5bf3c9 → 662ee36`) for the latest ready-made design styles & responsive checks.
+- **Multi-Harness `SKILL.md` Mirror Deduplication (`skill_router.py`)**: Skips `tests/`/`fixtures/`/`node_modules/` and deduplicates identical `(repo, name)` harness mirror copies (preferring canonical `skills/` and `plugin/skills/` paths), keeping `1,046` clean unique indexed entries with zero 25× mirror bloat.
+- **Curated Design Prompt & Inspiration References**:
+  - Prompt library: [futurepedia.io/resources/claude-website-library](https://www.futurepedia.io/resources/claude-website-library)
+  - Design inspiration: [godly.website](https://godly.website) · [awwwards.com](https://www.awwwards.com)
+  - **Anti-AI-Slop Starting Prompt**:
+    > `"Build a homepage for [brand] in [one style]. No gradients, no emoji icons, no three equal boxes. Left-aligned layout, one accent colour, a real product image. Check it on phone and desktop, then list anything that still looks AI-made and fix it."`
+
+### Highlights from `v4.8.2` (Included)
+
+- **3 New Free Shaders, AI Motion UI & Animated Component Repositories (`99` → `102` Curated Repos)**:
   - [**`Paper Shaders`**](https://github.com/paper-design/shaders) (`paper-shaders`, **Apache-2.0**, 4.4k★, npm `@paper-design/shaders-react`, [shaders.paper.design](https://shaders.paper.design)) — Zero-dependency WebGL/GLSL & React shaders (`ui-design-motion`).
   - [**`OrbUI`**](https://github.com/designeraashish/orbui) (`orbui`, **MIT** free tier, [orbui.dev](https://orbui.dev)) — 26 animated AI interface components (voice orbs, agent state orbs, streaming text, thinking spheres & cards; client work allowed, Pro/Studio excluded, `ui-design-motion`).
   - [**`OriginKit`**](https://github.com/vellum-ai/originkit) (`originkit`, **MIT**, [originkit.dev](https://www.originkit.dev) / `mcp.originkit.dev`) — Free animated React/Next.js/Vite/Framer component browser & MCP plugin (`ui-design-motion`).
@@ -89,8 +105,8 @@
       <p>Automatically classifies every prompt and routes across <b>Local GPU (<code>$0.00</code>) &rarr; Llama 4 Scout / Gemini 3.8 Flash &rarr; Llama 3.3 70B &rarr; DeepSeek R1 &rarr; Claude Sonnet 4.6 / Gemini 4 Carbon &amp; Argon / Claude Opus 4.6</b>. If any cloud provider hits a rate limit or quota ceiling, it cascades down to local hardware with zero downtime.</p>
     </td>
     <td width="50%" valign="top">
-      <h3>✨ 2. Zero-Name 102-Repo + 88-Bundled-Skill Auto-Router</h3>
-      <p>Intercepts every chat prompt via <code>tools/pre_invocation_hook.py</code> and matches task intent against <b>102 auto-updatable GitHub repositories + 88 bundled portable skills (1,139 indexed <code>SKILL.md</code> runbooks across 10 categories)</b> in <code>&lt;5ms</code> across Antigravity, Hermes Agent &amp; Desktop, Claude Code, Codex, and MCP <code>skill://</code> resources. You never have to type a repository or skill name in any project.</p>
+      <h3>✨ 2. Zero-Name 107-Repo + 88-Bundled-Skill Auto-Router</h3>
+      <p>Intercepts every chat prompt via <code>tools/pre_invocation_hook.py</code> and matches task intent against <b>107 auto-updatable GitHub repositories + 88 bundled portable skills (1,046 unique indexed <code>SKILL.md</code> runbooks across 10 categories)</b> in <code>&lt;5ms</code> across Antigravity, Hermes Agent &amp; Desktop, Claude Code, Codex, and MCP <code>skill://</code> resources. You never have to type a repository or skill name in any project.</p>
     </td>
   </tr>
   <tr>
@@ -122,7 +138,7 @@ curl -fsSL https://raw.githubusercontent.com/dhurianiket/agent-workstation-setup
 ### 🔄 Already Cloned or Opened in Antigravity / Cursor / Claude Code?
 1. **Zero-Touch Auto-Bootstrap & Universal Multi-Project Activation**:
    - Opening this cloned repository inside **Google Antigravity** (or any agent harness reading `.agents/hooks.json` / `AGENTS.md`) runs cross-platform `SessionStart` + `PreInvocation` lifecycle hooks via a zero-space launcher (`~/.agent_workstation/run_hook.sh` on macOS/Linux, `~/.agent_workstation/run_hook.cmd` on Windows) and auto-activates registered projects across the machine.
-   - Automatically creates `.venv`, mirrors the runtime to `~/.agent-workstation/repo` (so even external exFAT SSDs work seamlessly with macOS `launchd`), clones & parallel-fetches all **102 repositories (`6` workers)**, builds the Graphify AST graph, registers **`88` bundled + `102` repo + `174` native sub-skills** globally (`~/.gemini/config/skills`, `~/.gemini/config/plugins/antigravity-workstation/skills`, `~/.claude/skills`, `~/.codex/skills`, `~/.agents/skills`, plus `~/lemo-opuscar`), wires both **`agent_workstation_mcp`** and **`context7`** (`@upstash/context7-mcp`) MCP servers, and launches the background gateway daemon on `http://127.0.0.1:8000`.
+   - Automatically creates `.venv`, mirrors the runtime to `~/.agent-workstation/repo` (so even external exFAT SSDs work seamlessly with macOS `launchd`), clones & parallel-fetches all **107 repositories (`6` workers)**, builds the Graphify AST graph, registers **`88` bundled + `107` repo + `176` native sub-skills** globally (`~/.gemini/config/skills`, `~/.gemini/config/plugins/antigravity-workstation/skills`, `~/.claude/skills`, `~/.codex/skills`, `~/.agents/skills`, plus `~/lemo-opuscar`), wires both **`agent_workstation_mcp`** and **`context7`** (`@upstash/context7-mcp`) MCP servers, and launches the background gateway daemon on `http://127.0.0.1:8000`.
 2. **Interactive Personal API Key & AWS Setup (CLI or 1-Click Web UI)**:
    ```bash
    # Option A: Run the interactive terminal wizard (prompts for your personal NVIDIA / AWS / OpenRouter / Gemini keys):
@@ -149,13 +165,13 @@ sequenceDiagram
     autonumber
     actor Dev as 👨‍💻 Developer (Any Project)
     participant Hook as ⚡ PreInvocation Hook<br/>(pre_invocation_hook.py)
-    participant Skills as ✨ 102-Repo Skill Router<br/>(skill_router.py)
+    participant Skills as ✨ 107-Repo Skill Router<br/>(skill_router.py)
     participant Graph as 🧠 Graphify AST<br/>(graph.json / graph.html)
     participant GW as 🎛️ 5-Tier AI Gateway<br/>(127.0.0.1:8000/v1)
     participant Gate as 🛡️ Verification Gate<br/>(AST + R1 Critic + ggshield)
 
     Dev->>Hook: Submits natural-language prompt (no repo names needed)
-    Hook->>Skills: Matches prompt intent across 102 repos & 1,139 SKILL.md files (10 categories, <5ms)
+    Hook->>Skills: Matches prompt intent across 107 repos & 1,046 unique SKILL.md files (10 categories, <5ms)
     Skills-->>Hook: Returns top domain runbooks (Transitions.dev, Arc UI, beUI, Aegis, Supabase, Vercel, Strix...)
     Hook->>Graph: Checks if workspace has graphify-out/graph.json (Isolated)
     Graph-->>Hook: Injects BFS depth=2 symbol & line locations
@@ -166,7 +182,7 @@ sequenceDiagram
 ```
 
 ### 🔒 Strict Personal & Private Repository Isolation
-- **Centralized Tooling (`tools/`)**: All 102 curated GitHub repositories are cloned exclusively inside the workstation's `tools/` directory (`~/.agent-workstation/repo/tools/`), with symlinked path-sensitive sub-skills synced globally across `~/.gemini/config/skills`, `~/.gemini/config/plugins/antigravity-workstation/skills`, `~/.claude/skills`, `~/.codex/skills`, `~/.agents/skills`, `~/lemo-opuscar`, and category-sorted `~/.hermes/antigravity-skills/`.
+- **Centralized Tooling (`tools/`)**: All 107 curated GitHub repositories are cloned exclusively inside the workstation's `tools/` directory (`~/.agent-workstation/repo/tools/`), with symlinked path-sensitive sub-skills synced globally across `~/.gemini/config/skills`, `~/.gemini/config/plugins/antigravity-workstation/skills`, `~/.claude/skills`, `~/.codex/skills`, `~/.agents/skills`, `~/lemo-opuscar`, and category-sorted `~/.hermes/antigravity-skills/`.
 - **Zero Pollution of Your Private Repos**: `orchestrate.py` and the global plugin **never** clone tools or create `graphify-out/` folders inside your personal or client repositories unless you explicitly initialize Graphify in that repository.
 - **Zero Personal Identifiers**: All configuration files, manifests, and scripts use dynamic `$HOME` / `Path(__file__)` resolution and environment variables (`.env`).
 
@@ -220,13 +236,13 @@ Measured across real multi-agent engineering sessions (`94,122` tokens processed
 | **Token Cost & Credit Guard** | Fixed frontier billing on every turn | 1–2 static models per session | **5-Tier Smart Auto-Router** (`model="auto"`) | **`$0.0410` actual** vs `$1.9232` Opus Equiv (**97.8% saved**) |
 | **Provider Resilience** | Single-vendor cloud lock-in | Fails on rate-limit or outage | **7-Provider BYOK + Fallback Cascade** | Auto-fails over to **Local GPU (`148.5ms`, `$0.00`)** |
 | **Codebase Navigation** | Ephemeral grep / vector RAG | Per-session ctags repo-map | **1-Click Graphify AST Graph** (`/graphify`) | **5,072 nodes / 8,341 edges** synced in `<2s` (zero LLM cost) |
-| **Domain Specialization** | Manual `@skill` or prompt pasting | Manual config per project | **Zero-Name `PreInvocation` Auto-Router** | Auto-injects **102 repos / 1,139 `SKILL.md` files (10 categories)** in `<5ms` |
+| **Domain Specialization** | Manual `@skill` or prompt pasting | Manual config per project | **Zero-Name `PreInvocation` Auto-Router** | Auto-injects **107 repos / 1,046 unique `SKILL.md` files (10 categories)** in `<5ms` |
 | **Pre-Commit Safety Gate** | IDE lint warnings only | Optional test command | **AST Constitution + DeepSeek R1 Critic + `ggshield`** | **0 secret leaks**, 0 bare `except:`, 0 `# rest unchanged` |
-| **Cross-Device Portability** | Manual setup per machine | Manual model & key config | **Hardware-Adaptive `setup_wizard.py`** | Auto-detects PC/Mac GPU, pulls right Ollama LLM & clones 102 repos |
+| **Cross-Device Portability** | Manual setup per machine | Manual model & key config | **Hardware-Adaptive `setup_wizard.py`** | Auto-detects PC/Mac GPU, pulls right Ollama LLM & clones 107 repos |
 
 ---
 
-## ✨ Zero-Name 102-Repo & 88-Bundled-Skill Auto-Router
+## ✨ Zero-Name 107-Repo & 88-Bundled-Skill Auto-Router
 
 > [!IMPORTANT]
 > **You never need to call out repository or skill names—even when working in a separate project directory or on a brand-new PC.**
@@ -257,19 +273,19 @@ Every prompt is analyzed by [`tools/pre_invocation_hook.py`](tools/pre_invocatio
 | *"Produce a 1080p multi-cam two-host Marathi documentary episode on Google Flow"* | `cinematic-marathi-podcast-production`, `open-higgsfield`, `LongCat-Video` | `skills/cinematic-marathi-podcast-production/SKILL.md`<br/>`flow_1080p_2shot_production_engine.py` |
 
 <details open>
-<summary><b>📂 Click to inspect all 102 Installed Repositories + 88 Bundled Portable Skills Sorted by 10 Categories</b></summary>
+<summary><b>📂 Click to inspect all 107 Installed Repositories + 88 Bundled Portable Skills Sorted by 10 Categories</b></summary>
 
 | Category | Indexed | Installed Repositories & Bundled Skills (`tools/` & `skills/`) | Primary Aspect / Use Case |
 | :--- | :---: | :--- | :--- |
-| **`ui-design-motion`** | `193` | **Studio Top 3**: `transitions-dev`, `arc-ui`, `beui` · `paper-shaders`, `orbui`, `originkit`, `affectui`, `libraries-dev`, `bencho`, `boardui`, `evilcharts`, `proton`, `lottie-web`, `ui-ux-pro-max-skill`, `ui-ux-pro-max`, `emilkowalski-skills`, `animate`, `dickwu-apple-design-skill`, `apple-design`, `open-design`, `pretext`, `reimagine-it`, `hairline`, `OpenDots`, `magic-mcp`, `21st-ui`, `modern-web-guidance`, `vercel-agent-skills`, `hallmark`, `pixelcore`, `frontend-ui-engineering` | Transitions, shaders, AI orbs, animated React/RN/Framer components, particles, Lottie web animations, agent UI, dashboards, charts, Apple HIG & design systems |
-| **`video-3d-cinema`** | `258` | `aegis-health-ai-reels-engine` (`v18.2`), `aegis-motion-3d-director` (`v18.2`), `aegis-script-writer` (`v9.0`), `cinematic-marathi-podcast-production` (`v6.2`), `cinematic-film`, `cinematic-skill`, `motion-video`, `stage-type-motion`, `story-reel`, `rea-video`, `explainer-video`, `motion-canvas`, `jolteon`, `hullyeah`, `bonedry`, `sculta`, `bob`, `blendrelay-mcp`, `blender-skills`, `blender-anything`, `img2threejs`, `3d-animator-lite`, `cinetic`, `make-the-film`, `claude-animation-skills`, `anidoodle`, `papercraft`, `mg-styles-15`, `motion-design-skill`, `motion-skills`, `hyperframes`, `ffmpeg-skill`, `huashu-motion`, `manimgx`, `motion-video-kit`, `motionmaxxing`, `openfilm`, `lemo-opuscar`, `remotion-skills`, `FreeVideo`, `opentv`, `open-higgsfield`, `higgsfield-video`, `LongCat-Video`, `bible-strong-avatar-lab` | 9:16 Reels, vector explainers, documentaries, kinetic type, motion graphics, Blender/CAD/PBR, avatars & video RE |
-| **`sdlc-engineering`** | `156` | `agent-skills` (+24 bundled SDLC skills), `elephant-goldfish-model` (+7 `egm-*`), `graphify`, `archify`, `spannercg`, `supabase-agent-skills`, `context7` (`context7-cli`, `context7-mcp`, `find-docs`), `go-modern-guidelines`, `anthropic-skills`, `OpenMAIC`, `cpp-presentation-generator`, `prp-context-engineering`, `vibe-workflow-5-stage`, `android-cli` | Planning, specs, TDD, debugging, CI/CD, AST graphs, Postgres RLS, docs, Go, Android & PPTX |
-| **`ai-agents-orchestration`** | `224` | `agent-orchestrator`, `workstation-auto-router`, `find-skills`, `9router`, `ruflo`, `openclaude`, `jcode`, `radiant`, `agentmemory`, `hindsight`, `freefall`, `deskdive`, `sleepytoken`, `fastsh`, `awesome-free-ai-apis`, `MiroFish`, `minimind`, `aegis-blog-autopublisher` | Swarms, LLM routing, memory, post-mortems, computer-use, overnight builders & blog autopublishing |
-| **`security-audit`** | `28` | `strix`, `0security`, `cloudflare-security-audit-skill`, `cloudflare-security-audit`, `chicane`, `zword`, `rea` | OWASP audits, pentesting, container/MCP verification, deception proxy & binary RE |
-| **`web-research`** | `50` | `exa-tavily-serper-search` (`v4.4`), `build-with-exa` (`v0.3.0`), `tavily-search`, `tavily-research`, `tavily-monitor`, `agent-reach`, `scrapling`, `scrapling-official`, `open-seo` | Multi-engine fact-checking, neural search, stealth scraping, SEO & anti-slop prose |
+| **`ui-design-motion`** | `188` | **Studio Top 3**: `transitions-dev`, `arc-ui`, `beui` · `unslop`, `impeccable`, `atropos`, `vanta`, `awesome-claude-design`, `paper-shaders`, `orbui`, `originkit`, `affectui`, `libraries-dev`, `bencho`, `boardui`, `evilcharts`, `proton`, `lottie-web`, `ui-ux-pro-max-skill`, `ui-ux-pro-max`, `emilkowalski-skills`, `animate`, `dickwu-apple-design-skill`, `apple-design`, `open-design`, `pretext`, `reimagine-it`, `hairline`, `OpenDots`, `magic-mcp`, `21st-ui`, `modern-web-guidance`, `vercel-agent-skills`, `hallmark`, `pixelcore`, `frontend-ui-engineering` | Anti-AI-slop audits, transitions, shaders, 3D tilt/WebGL backgrounds, AI orbs, animated React/RN/Framer components, particles, Lottie web animations, agent UI, dashboards, charts, Apple HIG & design systems |
+| **`video-3d-cinema`** | `237` | `aegis-health-ai-reels-engine` (`v18.2`), `aegis-motion-3d-director` (`v18.2`), `aegis-script-writer` (`v9.0`), `cinematic-marathi-podcast-production` (`v6.2`), `cinematic-film`, `cinematic-skill`, `motion-video`, `stage-type-motion`, `story-reel`, `rea-video`, `explainer-video`, `motion-canvas`, `jolteon`, `hullyeah`, `bonedry`, `sculta`, `bob`, `blendrelay-mcp`, `blender-skills`, `blender-anything`, `img2threejs`, `3d-animator-lite`, `cinetic`, `make-the-film`, `claude-animation-skills`, `anidoodle`, `papercraft`, `mg-styles-15`, `motion-design-skill`, `motion-skills`, `hyperframes`, `ffmpeg-skill`, `huashu-motion`, `manimgx`, `motion-video-kit`, `motionmaxxing`, `openfilm`, `lemo-opuscar`, `remotion-skills`, `FreeVideo`, `opentv`, `open-higgsfield`, `higgsfield-video`, `LongCat-Video`, `bible-strong-avatar-lab` | 9:16 Reels, vector explainers, documentaries, kinetic type, motion graphics, Blender/CAD/PBR, avatars & video RE |
+| **`sdlc-engineering`** | `149` | `agent-skills` (+24 bundled SDLC skills), `elephant-goldfish-model` (+7 `egm-*`), `graphify`, `archify`, `spannercg`, `supabase-agent-skills`, `context7` (`context7-cli`, `context7-mcp`, `find-docs`), `go-modern-guidelines`, `anthropic-skills`, `OpenMAIC`, `cpp-presentation-generator`, `prp-context-engineering`, `vibe-workflow-5-stage`, `android-cli` | Planning, specs, TDD, debugging, CI/CD, AST graphs, Postgres RLS, docs, Go, Android & PPTX |
+| **`ai-agents-orchestration`** | `205` | `agent-orchestrator`, `workstation-auto-router`, `find-skills`, `9router`, `ruflo`, `openclaude`, `jcode`, `radiant`, `agentmemory`, `hindsight`, `freefall`, `deskdive`, `sleepytoken`, `fastsh`, `awesome-free-ai-apis`, `MiroFish`, `minimind`, `aegis-blog-autopublisher` | Swarms, LLM routing, memory, post-mortems, computer-use, overnight builders & blog autopublishing |
+| **`security-audit`** | `21` | `strix`, `0security`, `cloudflare-security-audit-skill`, `cloudflare-security-audit`, `chicane`, `zword`, `rea` | OWASP audits, pentesting, container/MCP verification, deception proxy & binary RE |
+| **`web-research`** | `38` | `exa-tavily-serper-search` (`v4.4`), `build-with-exa` (`v0.3.0`), `tavily-search`, `tavily-research`, `tavily-monitor`, `agent-reach`, `scrapling`, `scrapling-official`, `open-seo` | Multi-engine fact-checking, neural search, stealth scraping, SEO & anti-slop prose |
 | **`data-science-finance`** | `152` | `scientific-agent-skills`, `timesfm`, `TradingAgents`, `RuView`, `gods-eye-view` | Literature/bioinformatics, forecasting, quantitative trading & spatial telemetry |
 | **`indian-legal`** | `6` | `indian-legal-case-analyzer`, `indian-arbitration-strategy`, `indian-copyright-ip-litigation`, `indian-evidence-digital-forensics`, `indian-litigation-redteam-forensics`, `indian-procedural-limitation-toolkit` | High Court/SC analysis, Arbitration Act 1996, IP litigation, BSA 2023 / Sec 65B & limitation |
-| **`aie-curriculum`** | `72` | `ai-engineering-from-scratch` + 18 `aie-*` bundled skills | 542-lesson AI engineering curriculum, certs, placement quiz & interactive visual tutors |
+| **`aie-curriculum`** | `50` | `ai-engineering-from-scratch` + 18 `aie-*` bundled skills | 542-lesson AI engineering curriculum, certs, placement quiz & interactive visual tutors |
 | **`cloud-platform`** | *Plugins* | Cloudflare Workers/Zero Trust/Durable Objects, Firebase, Auth & edge deployments | Antigravity plugins (`~/.agents/skills/` & `~/.gemini/config/plugins/`) |
 
 </details>
@@ -352,7 +368,7 @@ Open **`http://127.0.0.1:8000/dashboard`** (served from modular mtime-cached [`d
  │ ⚡ Antigravity Workstation v4.8     [NVIDIA $0] [Bedrock] [Ollama: OFF] [Test Providers] [API Keys]      │
  ├─────────────────────────┬─────────────────────────┬─────────────────────────┬────────────────────────────┤
  │ Mac Memory & Antigravity│ Local Ollama Shield     │ Spend & Savings         │ AST Graph & Skill Router   │
- │ 5.5 / 8.0 GB • Swap 0MB │ DISABLED (0 MB RAM)     │ $0.0410 (98% saved)     │ 1,139 Skills • 5,075 Nodes │
+ │ 5.5 / 8.0 GB • Swap 0MB │ DISABLED (0 MB RAM)     │ $0.0410 (98% saved)     │ 1,046 Skills • 5,075 Nodes │
  │ Antigravity RAM & Load  │ [Enable] [Clean Cache]  │ Reqs & Token Throughput │ Live PreInvocation Route   │
  ├─────────────────────────┴─────────────────────────┴─────────────────────────┴────────────────────────────┤
  │ [💬 AI Workbench]  [📁 Workspaces & Ops]  [🧭 Skills & Runbooks]  [🎨 UI Sandbox]  [🩺 Mac & Providers]  │
@@ -366,7 +382,7 @@ Open **`http://127.0.0.1:8000/dashboard`** (served from modular mtime-cached [`d
 #### Command Center Capabilities (`v4.8`)
 - **💬 Multi-Turn AI Workbench**: Persistent `localStorage` threads, `.md` export, role presets (Coder, Debugger, Architect, UI Builder), optional automatic `SKILL.md` injection (`inject_skills: true`), 1-click code copy, and instant live HTML preview.
 - **📁 Workspaces & Safe Ops Runner**: Auto-discovers registered Antigravity projects (`GET /v1/workspaces`) with git branch/dirty counts and 1-click **Git Status**, **Verify AST**, **Scan Secrets (`ggshield`)**, and **Sync Graphify** (`POST /v1/ops/run`).
-- **🧭 Skills Router, 10-Category Browser & Multi-Search**: Live prompt-routing tester, **10-category filter chips** with category badges (`GET /v1/skills/index?category=<id>`), 1-click **Check / Update 96 Repos** & **Sync Local Skills**, Exa + Tavily + Serper live search & Gate 0b fact-checking, and full traversal-guarded `SKILL.md` viewer (`GET /v1/skills/read`).
+- **🧭 Skills Router, 10-Category Browser & Multi-Search**: Live prompt-routing tester, **10-category filter chips** with category badges (`GET /v1/skills/index?category=<id>`), 1-click **Check / Update 107 Repos** & **Sync Local Skills**, Exa + Tavily + Serper live search & Gate 0b fact-checking, and full traversal-guarded `SKILL.md` viewer (`GET /v1/skills/read`).
 - **🩺 Live Mac, Provider, Security & Hermes Diagnostics**: Real-time RAM/swap/CPU/Antigravity/Ollama process table (`GET /v1/system/metrics`), 1-click **Ollama Kill-Switch** (`POST /v1/system/ollama`), **AppleDouble `._*` Cache Cleanup**, **Security Auditor** (`CVE-2026-70094`), **Hermes Sync**, **Concurrent Provider Ping & Circuit Breakers**, and model spend ledger.
 
 ### Gateway REST & Visualization Endpoints
@@ -383,14 +399,14 @@ Open **`http://127.0.0.1:8000/dashboard`** (served from modular mtime-cached [`d
 | **`/v1/providers/test`** | `POST` | Concurrently probes all configured cloud providers, reports latency/billing errors (`402`/`401`), and updates 5-min circuit breakers |
 | **`/v1/workspaces`** | `GET` | Lists registered Antigravity workspaces with git branch, dirty count, and Graphify AST availability |
 | **`/v1/ops/run`** | `POST` | Runs safe allowlisted operations (`git_status`, `verify_ast`, `scan_secrets`, `sync_graph`) on a registered workspace |
-| **`/v1/tools/updates`** | `GET` | Fast parallel `git ls-remote` check of upstream updates across all 102 curated repositories |
+| **`/v1/tools/updates`** | `GET` | Fast parallel `git ls-remote` check of upstream updates across all 107 curated repositories |
 | **`/v1/tools/update`** | `POST` | Repairs missing `.git` dirs, fast-forwards clean outdated repos, re-registers skills (incl. Hermes), and rebuilds compact index |
 | **`/v1/security/audit`** | `GET` | Runs Workstation Security Auditor (`CVE-2026-70094`, Node `CVE-2026-143945`, `zotero-mcp`, `.vscode` auto-exec, skill smuggling) |
 | **`/v1/security/harden`** | `POST` | Applies safe IDE User `settings.json` hardening and quarantines risky third-party `tools/*/.vscode/*.json` files |
 | **`/v1/hermes/sync`** | `POST` | Syncs MCP server, Custom Gateway Endpoint (`antigravity-workstation`), and skills across Hermes CLI & Desktop profiles |
-| **`/v1/skills/index`** | `GET` | Searchable, category-sorted index of all 1,139 skills (`?q=<query>&source=all|bundled|repo&category=<id>&limit=120`) with live category counts |
+| **`/v1/skills/index`** | `GET` | Searchable, category-sorted index of all 1,046 unique skills (`?q=<query>&source=all|bundled|repo&category=<id>&limit=120`) with live category counts |
 | **`/v1/skills/read`** | `GET` | Safely reads a `SKILL.md` runbook (`?path=skills/<name>/SKILL.md` or `tools/<repo>/...`) with strict path-traversal protection |
-| **`/v1/skills/route`** | `GET` | Tests the Zero-Name 102-Repo + 88-Bundled-Skill Router (`?q=<task>`) and returns tier telemetry, matched categories, repos, and `SKILL.md` paths |
+| **`/v1/skills/route`** | `GET` | Tests the Zero-Name 107-Repo + 88-Bundled-Skill Router (`?q=<task>`) and returns tier telemetry, matched categories, repos, and `SKILL.md` paths |
 | **`/v1/skills/sync-local`** | `POST` | Harvests newly created/updated skills from `~/.gemini/config/skills/` into portable `skills/`, sanitizes paths, and rebuilds the skill index |
 | **`/graphify`** | `GET` | **1-Click Graphify File Viewer**: Serves the interactive AST visualization (`graphify-out/graph.html`) |
 | **`/graphify/report`** | `GET` | Renders the architectural God-node & community report (`graphify-out/GRAPH_REPORT.md`) |
@@ -424,8 +440,8 @@ Instead of wasting tokens on blind directory greps, the workstation maintains a 
 | **`workstation_web_search`** | `query`, `objective=""`, `days=7`, `mode="news"` | Parallel multi-engine Exa + Tavily + Serper consensus search with URL deduplication. |
 | **`workstation_fact_check`** | `claim`, `days=0` | Gate 0b multi-engine claim & live GitHub repo verification (`>= 2` independent primary domains). |
 | **`workstation_security_audit`** | `apply_safe_hardening=False` | Audits `CVE-2026-70094`, Node `CVE-2026-143945`, `zotero-mcp`, `.vscode` auto-exec & skill IOCs; optional safe hardening. |
-| **`workstation_auto_route_skills`**| `prompt` | Matches any natural-language task against the 102 repos, 88 bundled skills, and 1,139 indexed `SKILL.md` runbooks (10 categories). |
-| **`workstation_update_repos`** | `check_only=True` | Fast `git ls-remote` check (`check_only=True`) or full parallel repair & fast-forward update of all 102 repos (`False`). |
+| **`workstation_auto_route_skills`**| `prompt` | Matches any natural-language task against the 107 repos, 88 bundled skills, and 1,046 unique indexed `SKILL.md` runbooks (10 categories). |
+| **`workstation_update_repos`** | `check_only=True` | Fast `git ls-remote` check (`check_only=True`) or full parallel repair & fast-forward update of all 107 repos (`False`). |
 | **`workstation_read_skill`** | `skill_name` | Reads any bundled or indexed workstation `SKILL.md` runbook directly (with traversal guard). |
 | **`workstation_sync_local_skills`**| *None* | Harvests local `~/.gemini/config/skills/` into portable `skills/`, sanitizes paths, and rebuilds the skill index. |
 | **`skill://{skill_name}`** *(Resource)* | `skill_name` | Standard MCP resource exposing any workstation `SKILL.md` runbook natively via URI. |
@@ -433,7 +449,7 @@ Instead of wasting tokens on blind directory greps, the workstation maintains a 
 | **`workstation_scan_secrets`** | `files` *(optional)* | Scans modified working-tree files with GitGuardian (`ggshield`) to block secret leaks. |
 | **`workstation_sync_graph`** | *None* | Executes `python -m graphify update .` to refresh the codebase AST knowledge graph. |
 | **`workstation_query_graph`** | `query` | Traverses `graphify-out/graph.json` to locate symbols, callers, and architectural paths. |
-| **`workstation_list_tools`** | *None* | Audits all 102 curated repositories and 88 bundled skills. |
+| **`workstation_list_tools`** | *None* | Audits all 107 curated repositories and 88 bundled skills. |
 
 ---
 
@@ -454,16 +470,16 @@ Every task executed via [`orchestrate.py`](orchestrate.py) must pass four determ
 ## 🖥️ CLI Quick Reference
 
 ```bash
-# 1. Interactive Hardware Detector + Ollama Model Installer + API Key Wizard + 102-Repo Sync
+# 1. Interactive Hardware Detector + Ollama Model Installer + API Key Wizard + 107-Repo Sync
 python3 tools/setup_wizard.py
 
 # 2. Display "How It Works & How It Functions" Architectural Guide
 python3 orchestrate.py --guide
 
-# 3. Default Autonomous Execution (Auto-routes model tier + injects 102-Repo Skills)
+# 3. Default Autonomous Execution (Auto-routes model tier + injects 107-Repo Skills)
 python3 orchestrate.py -t "Add rate-limiting middleware with Redis fallback"
 
-# 4. Test Zero-Name 102-Repo Skill Router on any prompt
+# 4. Test Zero-Name 107-Repo Skill Router on any prompt
 python3 tools/skill_router.py "Design a calm animated studio site with Transitions.dev, Arc UI, and beUI"
 
 # 5. Run Read-Only Verification Gate (AST Constitution + DeepSeek R1 Critic + ggshield)
@@ -472,14 +488,14 @@ python3 orchestrate.py --judge-only
 # 6. Inspect Live Token Spend & Smart-Tier Savings
 python3 orchestrate.py --usage
 
-# 7. Fast check / full parallel update across all 102 curated repositories
+# 7. Fast check / full parallel update across all 107 curated repositories
 python3 tools/manage_tools.py check-updates
 python3 tools/manage_tools.py update
 
 # 8. Harvest & sanitize newly created/updated local skills into portable skills/ for cross-PC GitHub sync
 python3 tools/manage_tools.py sync-local-skills
 
-# 9. Re-register all 102 repo skills + 88 bundled first-party skills globally (incl. Hermes Agent & Desktop)
+# 9. Re-register all 107 repo skills + 88 bundled first-party skills globally (incl. Hermes Agent & Desktop)
 python3 tools/manage_tools.py register-skills
 python3 tools/manage_tools.py sync-hermes
 

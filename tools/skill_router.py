@@ -4,7 +4,7 @@ tools/skill_router.py
 Zero-Name Automatic Repository & Skill Router for the Antigravity Workstation.
 
 Automatically maps ANY natural-language user prompt (from ANY project directory on the laptop)
-to the 102 installed tool repositories, 88 bundled first-party skills, and 1,100+ SKILL.md runbooks
+to the 107 installed tool repositories, 88 bundled first-party skills, and 1,000+ SKILL.md runbooks
 sorted across 10 canonical categories without requiring the user to mention repository or skill names.
 """
 
@@ -65,11 +65,13 @@ def classify_skill_category(name: str, repo: str = "", rel_path: str = "", descr
     if r in {
         "affectui", "libraries-dev", "bencho", "boardui", "beui", "transitions-dev", "arc-ui", "evilcharts",
         "proton", "lottie-web", "paper-shaders", "orbui", "originkit",
+        "unslop", "impeccable", "atropos", "vanta", "awesome-claude-design",
         "ui-ux-pro-max-skill", "ui-ux-pro-max", "emilkowalski-skills", "animate", "dickwu-apple-design-skill", "apple-design",
         "open-design", "pretext", "reimagine-it", "hairline", "opendots", "magic-mcp", "21st-ui",
         "modern-web-guidance", "vercel-agent-skills", "hallmark", "pixelcore", "frontend-ui-engineering",
     } or n in {
         "transitions-dev", "transitions-ds", "transitions-agent", "beui", "affectui", "libraries-dev", "boardui", "arc-ui", "bencho", "evilcharts", "paper-shaders", "orbui", "originkit",
+        "unslop", "impeccable", "atropos", "vanta", "awesome-claude-design",
         "frontend-design", "frontend-ui-engineering", "web-design-guidelines", "react-best-practices", "react-view-transitions", "composition-patterns",
     }:
         return "ui-design-motion"
@@ -111,7 +113,7 @@ def classify_skill_category(name: str, repo: str = "", rel_path: str = "", descr
     return "ai-agents-orchestration"
 
 
-# Deterministic Domain-to-Repo Intent Matrix covering all 102 Curated Repos & 88 Bundled Skills (10 Categories)
+# Deterministic Domain-to-Repo Intent Matrix covering all 107 Curated Repos & 88 Bundled Skills (10 Categories)
 DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
     {
         "domain": "Workstation Orchestration, Performance, Gateway & Model Routing",
@@ -226,7 +228,7 @@ DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
     {
         "domain": "Studio Motion, Copy-Paste Transitions & Animated React Components (Top 3: Transitions.dev, Arc UI, beUI)",
         "category": "ui-design-motion",
-        "repos": ["transitions-dev", "arc-ui", "beui", "libraries-dev", "bencho", "proton", "lottie-web", "paper-shaders", "orbui", "originkit", "emilkowalski-skills", "animate", "ui-ux-pro-max-skill", "hallmark"],
+        "repos": ["transitions-dev", "arc-ui", "beui", "libraries-dev", "bencho", "proton", "lottie-web", "paper-shaders", "orbui", "originkit", "atropos", "vanta", "emilkowalski-skills", "animate", "ui-ux-pro-max-skill", "hallmark"],
         "keywords": [
             "transitions.dev", "transitions-dev", "transitions-ds", "transitions-agent",
             "arc ui", "arc-ui", "arc-library", "uiarc", "beui", "beui.dev",
@@ -240,7 +242,9 @@ DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
             "shaders.paper.design", "meshgradient", "dotorbit", "color panels",
             "webgl shader background", "glsl react shader",
             "originkit", "originkit.dev", "mcp.originkit.dev", "framer components",
-            "smoky text", "pixel reveal", "coverflow carousel"
+            "smoky text", "pixel reveal", "coverflow carousel",
+            "atropos", "atroposjs", "atropos.js", "3d tilt", "tilt card", "tilt cards", "parallax hover",
+            "vanta", "vantajs", "vanta.js", "3d background", "3d backgrounds", "webgl background"
         ],
         "priority_files": [
             "transitions-dev/skills/transitions-dev/SKILL.md",
@@ -251,6 +255,8 @@ DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
             "libraries-dev/skills/libraries-dev/SKILL.md",
             "paper-shaders/README.md",
             "originkit/skills/originkit/SKILL.md",
+            "atropos/README.md",
+            "vanta/README.md",
             "bencho/README.md"
         ]
     },
@@ -469,18 +475,21 @@ DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
     {
         "domain": "Web Animations & Micro-Interactions",
         "category": "ui-design-motion",
-        "repos": ["emilkowalski-skills", "animate", "transitions-dev", "beui", "libraries-dev", "bencho", "proton", "lottie-web", "paper-shaders", "originkit", "hairline"],
+        "repos": ["emilkowalski-skills", "animate", "transitions-dev", "beui", "libraries-dev", "bencho", "proton", "lottie-web", "paper-shaders", "originkit", "atropos", "vanta", "hairline"],
         "keywords": [
             "animate", "animation", "spring", "transition", "framer", "motion", "micro-interaction",
             "keyframe", "toast", "sonner", "drawer", "proton", "proton.js", "particle engine",
             "particle effect", "particle effects", "particle emitter", "ambient particles",
             "canvas particles", "webgl particles", "lottie", "lottie-web", "lottie web",
-            "bodymovin", "lottie json", "after effects web", "lightweight web animation"
+            "bodymovin", "lottie json", "after effects web", "lightweight web animation",
+            "atropos", "atroposjs", "3d tilt", "tilt card", "vanta", "vantajs", "3d background"
         ],
         "priority_files": [
             "emilkowalski-skills/skills/emil-design-eng/SKILL.md",
             "proton/README.md",
             "lottie-web/README.md",
+            "atropos/README.md",
+            "vanta/README.md",
             "../skills/animate/SKILL.md",
             "emilkowalski-skills/performance-cheatsheet.md",
             "hairline/skills/hairline-create/SKILL.md"
@@ -489,10 +498,20 @@ DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
     {
         "domain": "UI/UX Design Systems, Landing Pages & Frontend",
         "category": "ui-design-motion",
-        "repos": ["ui-ux-pro-max-skill", "ui-ux-pro-max", "frontend-ui-engineering", "reimagine-it", "open-design", "pretext", "OpenDots", "arc-ui", "boardui"],
-        "keywords": ["ui", "ux", "landing page", "dashboard", "tailwind", "shadcn", "component", "redesign", "layout", "typography", "color palette", "frontend", "css", "card", "modal", "button", "responsive"],
+        "repos": ["ui-ux-pro-max-skill", "ui-ux-pro-max", "unslop", "impeccable", "awesome-claude-design", "frontend-ui-engineering", "reimagine-it", "open-design", "pretext", "OpenDots", "arc-ui", "boardui"],
+        "keywords": [
+            "ui", "ux", "landing page", "dashboard", "tailwind", "shadcn", "component", "redesign",
+            "layout", "typography", "color palette", "frontend", "css", "card", "modal", "button",
+            "responsive", "unslop", "ai tells", "ai-made", "looks ai", "anti-slop", "impeccable",
+            "design critique", "design audit", "design score", "awesome-claude-design", "design.md",
+            "godly.website", "awwwards", "futurepedia", "left-aligned layout", "no gradients",
+            "no emoji icons", "three equal boxes", "homepage"
+        ],
         "priority_files": [
             "ui-ux-pro-max-skill/.claude/skills/ui-ux-pro-max/SKILL.md",
+            "unslop/skills/unslop/SKILL.md",
+            "impeccable/plugin/skills/impeccable/SKILL.md",
+            "awesome-claude-design/README.md",
             "../skills/frontend-ui-engineering/SKILL.md",
             "reimagine-it/skills/reimagine-it/SKILL.md",
             "pretext/README.md"
@@ -900,21 +919,55 @@ def build_or_load_skill_index(force_rebuild: bool = False) -> List[Dict[str, str
             continue
         repo_name = repo_dir.name
         skill_files = list(repo_dir.rglob("SKILL.md")) + list(repo_dir.rglob("skill.md"))
-        # Deduplicate case-insensitive paths on Windows
+        # Deduplicate case-insensitive paths and skip test fixtures / multi-harness mirrors
+        _skip_parts = {"tests", "__tests__", "test", "fixtures", "node_modules", ".git"}
         seen_paths = set()
         unique_skills = []
         for sf in skill_files:
             if sf.name.startswith("._") or any(part.startswith("._") for part in sf.parts):
+                continue
+            rel_parts_lower = [pt.lower() for pt in sf.relative_to(repo_dir).parts]
+            if any(pt in _skip_parts for pt in rel_parts_lower):
                 continue
             norm = str(sf.resolve()).lower()
             if norm not in seen_paths:
                 seen_paths.add(norm)
                 unique_skills.append(sf)
 
+        def _skill_path_priority(sf: Path) -> tuple:
+            rel_parts = [pt.lower() for pt in sf.relative_to(repo_dir).parts]
+            rel_s = "/".join(rel_parts)
+            if rel_parts[:1] == ["skills"]:
+                rank = 0
+            elif rel_parts[:2] == ["plugin", "skills"]:
+                rank = 1
+            elif rel_parts[:1] == ["plugins"]:
+                rank = 2
+            elif rel_parts[:2] == [".claude", "skills"]:
+                rank = 3
+            elif rel_parts[:2] == [".agents", "skills"]:
+                rank = 4
+            elif rel_parts[:2] == [".gemini", "skills"]:
+                rank = 5
+            elif not any(pt.startswith(".") for pt in rel_parts):
+                rank = 6
+            else:
+                rank = 7
+            return (rank, len(rel_parts), rel_s)
+
         if unique_skills:
+            unique_skills.sort(key=_skill_path_priority)
+            seen_repo_skill_names = set()
+            added_for_repo = 0
             # Cap per-repo indexed skills at 80 to keep index compact and fast while covering key skills
-            for sf in unique_skills[:80]:
+            for sf in unique_skills:
+                if added_for_repo >= 80:
+                    break
                 meta = _extract_frontmatter_and_summary(sf)
+                name_key = (meta["name"] or sf.parent.name).strip().lower()
+                if name_key in seen_repo_skill_names:
+                    continue
+                seen_repo_skill_names.add(name_key)
                 rel_path = str(sf.relative_to(TOOLS_DIR)).replace("\\", "/")
                 entries.append({
                     "repo": repo_name,
@@ -924,6 +977,7 @@ def build_or_load_skill_index(force_rebuild: bool = False) -> List[Dict[str, str
                     "description": meta["description"],
                     "excerpt": meta["excerpt"]
                 })
+                added_for_repo += 1
         else:
             readme = repo_dir / "README.md"
             if readme.exists():

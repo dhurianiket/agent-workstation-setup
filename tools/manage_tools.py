@@ -149,6 +149,13 @@ CURATED_REPOS: List[Tuple[str, str]] = [
     ("paper-shaders", "https://github.com/paper-design/shaders"),
     ("orbui", "https://github.com/designeraashish/orbui"),
     ("originkit", "https://github.com/vellum-ai/originkit"),
+
+    # Jan 02 2027 Anti-AI-Slop Design Audit, 3D Web Effects & Claude Design Prompts Suite
+    ("unslop", "https://github.com/heydamir/unslop"),
+    ("impeccable", "https://github.com/pbakaus/impeccable"),
+    ("atropos", "https://github.com/nolimits4web/atropos"),
+    ("vanta", "https://github.com/tengbao/vanta"),
+    ("awesome-claude-design", "https://github.com/rohitg00/awesome-claude-design"),
 ]
 
 REPO_SKILL_DESCRIPTIONS: Dict[str, str] = {
@@ -254,6 +261,11 @@ REPO_SKILL_DESCRIPTIONS: Dict[str, str] = {
     "paper-shaders": "Ultra-fast zero-dependency WebGL/GLSL & React shader library (`Apache-2.0`, `@paper-design/shaders-react`, `shaders.paper.design`) for mesh gradients, dot orbits, color panels, grain, and animated canvas backgrounds.",
     "orbui": "Animated React + Tailwind v4 + Motion AI interface library (`MIT` free tier — 26 components + motion tokens at `orbui.dev`: voice orbs, agent state orbs, streaming text, thinking spheres & cards; allowed for client work, Pro/Studio excluded).",
     "originkit": "Free animated React/Next.js/Vite/Framer UI component library & MCP bridge (`originkit.dev` / `mcp.originkit.dev`, `MIT` plugin) for interactive elements, text effects, galleries, and background animations.",
+    "unslop": "Anti-AI-slop UI detector & fixer (`CC-BY-4.0`, `heydamir/unslop`) identifying generic AI visual tells (gradients, emoji icons, 3-box grids, stale cards) and replacing them with intentional design craft.",
+    "impeccable": "Comprehensive frontend design audit, scoring rubric, critique, polish, responsive & typography craft skill (`Apache-2.0`, `pbakaus/impeccable`) eliminating AI slop across web & native apps.",
+    "atropos": "Free touch-friendly 3D parallax hover & tilt card library (`MIT`, `atroposjs.com`, `nolimits4web/atropos`) with zero dependencies for React, Vue, Svelte & vanilla JS.",
+    "vanta": "Free animated 3D WebGL/Three.js website backgrounds (`MIT`, `vantajs.com`, `tengbao/vanta`) — fog, waves, birds, net, globe, topology & cells.",
+    "awesome-claude-design": "Curated `DESIGN.md` prompt packs, aesthetic families & remix recipes (`MIT`, `rohitg00/awesome-claude-design`; complements `futurepedia.io/resources/claude-website-library`, `godly.website` & `awwwards.com`).",
 }
 
 STANDALONE_SUBSKILL_SOURCES: List[Tuple[str, str]] = [
@@ -342,6 +354,8 @@ SYMLINK_SUBSKILL_SOURCES: List[Tuple[str, str, str]] = [
     ("transitions-ds", "transitions-dev", "skills/transitions-ds"),
     ("transitions-agent", "transitions-dev", "agent/skill"),
     ("originkit", "originkit", "skills/originkit"),
+    ("unslop", "unslop", "skills/unslop"),
+    ("impeccable", "impeccable", "plugin/skills/impeccable"),
 ]
 
 # Local-use-only / no-redistribution skills that must NEVER be harvested into git-tracked `<REPO_ROOT>/skills/`.
@@ -380,6 +394,11 @@ REPO_MANAGED_SKILLS = {
     "paper-shaders",
     "orbui",
     "originkit",
+    "unslop",
+    "impeccable",
+    "atropos",
+    "vanta",
+    "awesome-claude-design",
 }
 
 REPO_SUBSKILL_REPO_MAP: Dict[str, str] = {
@@ -1229,6 +1248,7 @@ def _hermes_skill_category(skill_name: str) -> str:
         "affectui", "libraries-dev", "bencho", "boardui", "beui",
         "transitions-dev", "transitions-ds", "transitions-agent",
         "arc-ui", "evilcharts", "proton", "lottie-web", "paper-shaders", "orbui", "originkit",
+        "unslop", "impeccable", "atropos", "vanta", "awesome-claude-design",
         "ui-ux-pro-max", "ui-ux-pro-max-skill", "emilkowalski-skills", "animate",
         "dickwu-apple-design-skill", "apple-design", "open-design", "pretext",
         "reimagine-it", "hairline", "opendots", "magic-mcp", "21st-ui",

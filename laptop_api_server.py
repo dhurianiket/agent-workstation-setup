@@ -1,5 +1,5 @@
 """
-Laptop Unified AI Agent & Model API Server (v4.8.2 — 10-Category Skill Router, 102 Auto-Updated Repos & Shaders/UI Suite)
+Laptop Unified AI Agent & Model API Server (v4.8.3 — 10-Category Skill Router, 107 Auto-Updated Repos & Anti-AI-Slop/3D Web Suite)
 ===============================================================================================================================
 Key capabilities:
 - Multi-Provider BYOK + AWS Bedrock Gateway:
@@ -59,7 +59,7 @@ _env_path = _REPO_DIR / ".env"
 if _env_path.exists():
     load_dotenv(_env_path)
 
-app = FastAPI(title="Antigravity Autonomous Workstation Gateway", version="4.8.2")
+app = FastAPI(title="Antigravity Autonomous Workstation Gateway", version="4.8.3")
 
 app.add_middleware(
     CORSMiddleware,
@@ -1790,7 +1790,7 @@ def tools_catalog_endpoint():
 
 @app.get("/v1/tools/updates")
 async def tools_check_updates_endpoint():
-    """Fast parallel check of upstream updates across all 102 curated repositories."""
+    """Fast parallel check of upstream updates across all 107 curated repositories."""
     try:
         if str(TOOLS_DIR) not in sys.path:
             sys.path.insert(0, str(TOOLS_DIR))
@@ -1845,7 +1845,7 @@ def route_skills_endpoint(q: str = ""):
         if not q.strip():
             idx = skill_router.build_or_load_skill_index()
             cat = get_tools_catalog_summary()
-            return {"status": "ready", "indexed_skills": len(idx), "repositories": cat.get("repo_count", 102)}
+            return {"status": "ready", "indexed_skills": len(idx), "repositories": cat.get("repo_count", 107)}
         res = skill_router.auto_route_domain_tools(q)
         # Also include smart tier/model classification for transparent UI preview
         try:
