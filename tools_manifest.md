@@ -1,12 +1,12 @@
-# Curated Tool Repositories & Bundled Skills Manifest (88 Repos + 88 Bundled Skills)
+# Curated Tool Repositories & Bundled Skills Manifest (96 Repos + 88 Bundled Skills — 10 Categories)
 
-A unified catalog of all **88 curated GitHub repositories** and **88 bundled first-party portable skills** powering full-stack development, AI agent workflows (Antigravity, Hermes Agent CLI & Desktop, Claude Code, Cursor, Codex, Aider), live Exa + Tavily + Serper multi-search & Gate 0b fact-checking, 23-Engine Hybrid 9:16 Reels & 16:9 documentary production, headless Rust/Metal 3D CAD/rigging/PBR rendering, motion graphics, video reverse-engineering, source-audited blog auto-publishing, AI deception proxy & container-verified security auditing, Indian legal forensics, UI/UX engineering, and modern web compliance across your machines. Automatically cloned, updated, registered (with symlinked path-sensitive sub-skills), and indexed into **1,074 compact indexed `SKILL.md` runbooks** by `python3 tools/setup_wizard.py` and `python3 tools/manage_tools.py`.
+A unified catalog of all **96 curated GitHub repositories** and **88 bundled first-party portable skills**, organized across **10 canonical categories** and powering full-stack development, AI agent workflows (Antigravity, Hermes Agent CLI & Desktop, Claude Code, Cursor, Codex, Aider), free MIT/commercial-use React/Next.js/RN UI & motion components (Studio Top 3: `Transitions.dev`, `Arc UI`, `beUI`), live Exa + Tavily + Serper multi-search & Gate 0b fact-checking, 23-Engine Hybrid 9:16 Reels & 16:9 documentary production, headless Rust/Metal 3D CAD/rigging/PBR rendering, motion graphics, video reverse-engineering, source-audited blog auto-publishing, AI deception proxy & container-verified security auditing, Indian legal forensics, and modern web compliance across your machines. Automatically cloned, updated, registered (with symlinked path-sensitive sub-skills), and indexed into **1,133 compact indexed `SKILL.md` runbooks** by `python3 tools/setup_wizard.py` and `python3 tools/manage_tools.py`.
 
 ```bash
-# Audit installation status across all 88 repos & bundled skills:
+# Audit installation status across all 96 repos & bundled skills:
 python3 tools/manage_tools.py audit
 
-# Fast parallel check for upstream updates across all 88 repos:
+# Fast parallel check for upstream updates across all 96 repos:
 python3 tools/manage_tools.py check-updates
 
 # Repair missing .git dirs, fast-forward all clean outdated repos & rebuild index:
@@ -15,14 +15,14 @@ python3 tools/manage_tools.py update
 # Harvest & sanitize newly created/updated local skills (~/.gemini/config/skills -> skills/):
 python3 tools/manage_tools.py sync-local-skills
 
-# Clone or update all 88 repositories in parallel & sync global skill symlinks (incl. Hermes):
+# Clone or update all 96 repositories in parallel & sync global skill symlinks (incl. Hermes):
 python3 tools/manage_tools.py sync
 
-# Re-register all 88 repo skills + 88 bundled first-party skills globally (zero-duplication):
+# Re-register all 96 repo skills + 88 bundled first-party skills globally (zero-duplication):
 python3 tools/manage_tools.py register-skills
 ```
 
-All 88 repositories reside exclusively inside `tools/` (isolated from your personal projects) and have been scanned cleanly with `ggshield` and `security_auditor.py`.
+All 96 repositories reside exclusively inside `tools/` (isolated from your personal projects) and have been scanned cleanly with `ggshield` and `security_auditor.py`.
 
 | # | Repository | Purpose | Status |
 | :---: | :--- | :--- | :---: |
@@ -114,6 +114,35 @@ All 88 repositories reside exclusively inside `tools/` (isolated from your perso
 | 86 | [**`echris6/motion-video-kit`**](https://github.com/echris6/motion-video-kit) | Commercial launch-film production kit (`business-motion-film`) using AI footage, HTML/GSAP motion, Three.js & critic-loop QA. | Installed (`tools/motion-video-kit`) |
 | 87 | [**`Tejashmakwana/motionmaxxing`**](https://github.com/Tejashmakwana/motionmaxxing) | Senior-grade motion-graphics director with seek-safe GSAP runtime, brand capture, voice/score cuts & `look.py`/`lint.mjs` QA. | Installed (`tools/motionmaxxing`) |
 | 88 | [**`openfilm/openfilm`**](https://github.com/openfilm/openfilm) | OpenFilm web-page-as-video studio (`film.html`) for motion graphics, launch films, explainers & timeline/editor integrations. | Installed (`tools/openfilm`) |
+| 89 | [**`flohoeller/affectui`**](https://github.com/flohoeller/affectui) | Free MIT AI-agent UI components (75 items: agent trees, tool calls, traces, handoffs, approvals). Pro tier excluded; retain LICENSE notice. | Installed (`tools/affectui`) |
+| 90 | [**`Jakubantalik/Libraries.dev`**](https://github.com/Jakubantalik/Libraries.dev) | Free MIT next-gen UI effects (9 npm libs: thinking orbs, liquid metal, border beams). Pro tier excluded; retain LICENSE notice. | Installed (`tools/libraries-dev`) |
+| 91 | [**`cabralorenzo/bencho`**](https://github.com/cabralorenzo/bencho) | Free MIT playful interactive React micro-interactions & synthesized UI sounds (44 blocks + 30 sounds). Pro tier excluded; retain LICENSE notice. | Installed (`tools/bencho`) |
+| 92 | [**`BoardUI/boardui`**](https://github.com/BoardUI/boardui) | Free MIT React design system for agentic dashboards & charts (62 items). Pro tier excluded; retain LICENSE notice. | Installed (`tools/boardui`) |
+| 93 | [**`starc007/ui-components`**](https://github.com/starc007/ui-components) | **Studio Top 3 (#3) `beUI`** — Free MIT animated React/Next.js/React Native components via shadcn CLI (`@beui`; free `skills/beui` only, `beui-pro` excluded). | Installed (`tools/beui`) |
+| 94 | [**`Jakubantalik/transitions.dev`**](https://github.com/Jakubantalik/transitions.dev) | **Studio Top 3 (#1) `Transitions.dev`** — 51 free copy-paste CSS transitions + agent skills (`transitions-dev`, `transitions-ds`, `transitions-agent`; commercial-use allowed, no library redistribution). | Installed (`tools/transitions-dev`) |
+| 95 | [**`kuratlielia/arc-library`**](https://github.com/kuratlielia/arc-library) | **Studio Top 3 (#2) `Arc UI`** — Calm animated React components & data blocks (124 free components + 15 blocks, MIT). Pro tier excluded; retain LICENSE notice. | Installed (`tools/arc-ui`) |
+| 96 | [**`legions-developer/evilcharts`**](https://github.com/legions-developer/evilcharts) | Open-source shadcn/ui & Recharts dashboard charts (all charts free, MIT; retain LICENSE notice). | Installed (`tools/evilcharts`) |
+
+---
+
+## Category-Sorted Directory & "When to Use (Aspect Needed)" Matrix
+
+All **96 curated repositories**, **88 bundled first-party skills**, and **1,133 indexed `SKILL.md` runbooks** are sorted across **10 canonical categories** (also filterable live in `/dashboard` and `/v1/skills/index?category=<id>`):
+
+| Category ID | Label | Indexed | When to Use (Aspect Needed) | Primary Repos & Skills |
+| :--- | :--- | :---: | :--- | :--- |
+| **`ui-design-motion`** | UI, Motion & Charts | `188` | Studio websites, transitions, animated React/RN components, agent UI, dashboards, charts, Apple HIG & design systems | **Top 3**: `transitions-dev`, `arc-ui`, `beui` · `affectui`, `libraries-dev`, `bencho`, `boardui`, `evilcharts`, `ui-ux-pro-max-skill`, `emilkowalski-skills`, `dickwu-apple-design-skill`, `hallmark`, `magic-mcp`, `modern-web-guidance`, `vercel-agent-skills` |
+| **`video-3d-cinema`** | Video, 3D & Cinema | `257` | 9:16 Reels, documentaries, kinetic type, motion graphics, Blender/CAD/PBR, avatars & video RE | `aegis-health-ai-reels-engine` (`v18.2`), `aegis-motion-3d-director` (`v18.2`), `aegis-script-writer` (`v9.0`), `cinematic-film`, `motion-video`, `stage-type-motion`, `story-reel`, `rea-video`, `explainer-video`, `jolteon`, `hullyeah`, `bonedry`, `sculta`, `bob`, `anidoodle`, `papercraft`, `hyperframes`, `cinetic`, `openfilm`, `motionmaxxing`, `manimgx`, `ffmpeg-skill`, `FreeVideo`, `opentv` |
+| **`sdlc-engineering`** | SDLC & Full-Stack | `156` | Specs, planning, TDD, debugging, CI/CD, git workflows, Supabase, Context7 docs, Go, Android & PPTX/Office | All 24 `agent-skills` lifecycle runbooks, `egm-*` (`elephant-goldfish-model`), `graphify`, `archify`, `spannercg`, `supabase-agent-skills`, `context7`, `find-docs`, `go-modern-guidelines`, `anthropic-skills`, `OpenMAIC`, `cpp-presentation-generator`, `prp-context-engineering`, `vibe-workflow-5-stage`, `android-cli` |
+| **`ai-agents-orchestration`** | Agents & Routing | `224` | Multi-agent swarms, LLM routing, memory, post-mortems, computer-use, overnight builders & blog autopublishing | `agent-orchestrator`, `workstation-auto-router`, `find-skills`, `9router`, `ruflo`, `openclaude`, `jcode`, `radiant`, `agentmemory`, `hindsight`, `freefall`, `deskdive`, `sleepytoken`, `fastsh`, `awesome-free-ai-apis`, `MiroFish`, `minimind`, `aegis-blog-autopublisher` |
+| **`security-audit`** | Security & RE | `28` | OWASP audits, pentesting, container/MCP verification, deception proxies & binary RE | `strix`, `0security`, `cloudflare-security-audit-skill`, `chicane`, `zword`, `rea` |
+| **`web-research`** | Search, Scrape & SEO | `50` | Multi-engine fact-checking, neural search, stealth scraping, SEO & anti-slop prose | `exa-tavily-serper-search`, `build-with-exa`, `tavily-search`/`research`/`monitor`, `agent-reach`, `scrapling`, `open-seo` |
+| **`data-science-finance`** | Data, Science & Quant | `152` | Literature/bioinformatics, zero-shot forecasting, quantitative trading & spatial telemetry | `scientific-agent-skills`, `timesfm`, `TradingAgents`, `RuView`, `gods-eye-view` |
+| **`indian-legal`** | Indian Legal | `6` | High Court/SC analysis, Arbitration Act 1996, IP litigation, BSA 2023/65B forensics & limitation | `indian-legal-case-analyzer` + 5 `indian-*` skills |
+| **`aie-curriculum`** | AI Curriculum | `72` | 542-lesson AI engineering curriculum, certs, placement quiz & interactive visual tutors | `ai-engineering-from-scratch` + 18 `aie-*` bundled skills |
+| **`cloud-platform`** | Cloud & Platforms | *Plugins* | Cloudflare Workers/Zero Trust/Durable Objects, Firebase, Auth & edge deployments | Installed via Antigravity Cloudflare/Firebase plugins (`~/.agents/skills/` & `~/.gemini/config/plugins/`) |
+
+> **License Note**: For all 8 Jan 01 2027 UI repositories (`affectui`, `libraries-dev`, `bencho`, `boardui`, `beui`, `transitions-dev`, `arc-ui`, `evilcharts`), **only the free tier is installed** (Pro tiers such as `beui-pro`, HorizonX, and Kobra are excluded). Commercial use of the free MIT / commercial-free parts is permitted — retain upstream LICENSE notices. `transitions-dev` is symlinked only (no library redistribution).
 
 ---
 
@@ -121,7 +150,7 @@ All 88 repositories reside exclusively inside `tools/` (isolated from your perso
 
 All 88 skills stored in `skills/` are automatically sanitized for cross-PC portability (zero hardcoded machine paths or credentials) and auto-registered on any fresh Windows/macOS/Linux machine into `~/.gemini/config/plugins/antigravity-workstation/skills/` (plus `~/.claude/skills`, `~/.codex/skills`, and `~/.hermes/antigravity-skills/`, skipping duplicates if a local override exists in `~/.gemini/config/skills/`).
 
-### Featured Custom & Newly Bundled Skills (`v4.7`, `v4.6`, `v4.5`, `v4.4`, `v4.3` & `v4.2`)
+### Featured Custom & Newly Bundled Skills (`v4.8`, `v4.7`, `v4.6`, `v4.5`, `v4.4`, `v4.3` & `v4.2`)
 
 | Skill | Version / Scope | Purpose | Location |
 | :--- | :---: | :--- | :--- |
@@ -136,7 +165,7 @@ All 88 skills stored in `skills/` are automatically sanitized for cross-PC porta
 | **`aegis-script-writer`** | `v9.0` (14-Engine Blueprint) | High-retention Hindi/Hinglish Reel script writer (`v9.0`) enforcing per-beat `visual_engine` blueprinting (`10–14` beats, `55–89s`), 3-hook competition, `2.9–3.7 WPS`, and 6-check audit. Promoted in `.agents/skills/`. | `skills/aegis-script-writer/` |
 | **`aegis-blog-autopublisher`** | `v2.0` (3 files) | Research, Gate-0/Gate-1 audit, Nano Banana 3 visual upgrade, and deploy source-audited Medical AI, AI & Tech, AI Concepts, India Health & Daily Briefs to `blog.aegishealthai.co.in`. Promoted in `.agents/skills/`. | `skills/aegis-blog-autopublisher/` |
 | **`exa-tavily-serper-search`** | `v4.4` (CLI + MCP + API) | First-class multi-engine live web search (pooled HTTP Keep-Alive), Tavily URL extraction, live GitHub repo verifier, and Gate 0b fact-checker (`tools/multi_search.py`, `workstation_web_search`, `workstation_fact_check`, `/v1/search/*`). Promoted in `.agents/skills/`. | `skills/exa-tavily-serper-search/` |
-| **`aegis-health-ai-reels-engine`** | `v18.2` (31 files) | Autonomous 5-Reels/Day 23-Engine Zero-Drift Hybrid Studio adding `aegis_reel_forensic_qa.py`, `aegis_sfx_peak_engine.py`, `manim_rembg_broll_studio.py`, `v181_protransition_hybrid_engine.py`, and `v182_23engine_hybrid_studio.py`. Promoted in `.agents/skills/`. | `skills/aegis-health-ai-reels-engine/` |
+| **`aegis-health-ai-reels-engine`** | `v18.2` (32 files) | Autonomous 5-Reels/Day 23-Engine Zero-Drift Hybrid Studio adding `ig_comment_dm_dispatcher.py` (Instagram keyword-to-DM playbook dispatcher), `aegis_reel_forensic_qa.py`, `aegis_sfx_peak_engine.py`, `manim_rembg_broll_studio.py`, `v181_protransition_hybrid_engine.py`, and `v182_23engine_hybrid_studio.py`. Promoted in `.agents/skills/`. | `skills/aegis-health-ai-reels-engine/` |
 | **`cinematic-marathi-podcast-production`** | `v6.2` (2 files) | Natural-skin 1080p Marathi documentary & two-host podcast automation engine on Google Flow with Nano Banana 3 character sheets, Credit-Optimal Hybrid `10s / 15s` duration switching, 3-camera + B-Roll switching, and 4-gate QA. | `skills/cinematic-marathi-podcast-production/` |
 | **`build-with-exa`** | `v0.3.0` (14 files) | Canonical Exa neural web search, contents/highlights extraction, agentic search patterns, and `exa-cli` integration. | `skills/build-with-exa/` |
 | **`tavily-search`** / **`tavily-research`** / **`tavily-monitor`** | Suite (8 files) | Tavily real-time web search, primary-source URL extraction, deep multi-step research synthesis, and continuous web monitoring. | `skills/tavily-*/` |

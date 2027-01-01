@@ -100,6 +100,7 @@ PLATE_MAP: Dict[str, str] = {
     "host_aniket_split_bottom": "plate_aniket_sentinel_1080x1920.jpg",
     "host_meera_sentinel": "plate_meera_sentinel_1080x1920.jpg",
     "duo_split_studio": "plate_duo_sentinel_1080x1920.jpg",
+    "duo_two_shot": "plate_duo_sentinel_1080x1920.jpg",
 }
 
 # Immutable Canonical Face Anchors — ALWAYS anchor every Nano Banana 3 plate directly to these

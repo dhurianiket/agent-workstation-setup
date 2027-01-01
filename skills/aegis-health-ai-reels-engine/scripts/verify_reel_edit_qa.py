@@ -356,9 +356,26 @@ def _check_captions_and_thumbnails(run_dir: str) -> Tuple[bool, bool, Dict[str, 
         ]
         details["captions_word_count"] = len(valid_words)
         details["captions_flagged_clips"] = cap.get("flagged_clips") or []
-        if len(valid_words) < 25:
+        # Gate 5 v5.9 Deep-Script Word Floor: blocks shallow 68-word throwaway scripts!
+        manifest_path = os.path.join(run_dir, "reel_manifest.json")
+        min_words = 25
+        if os.path.isfile(manifest_path):
+            try:
+                m_tmp = dre.load_json(manifest_path)
+                comp_name = str(m_tmp.get("composition") or "").lower()
+                dur_est = float(m_tmp.get("duration_sec") or 0.0)
+                if "duo" in comp_name or "talking" in str(m_tmp.get("pillar") or "").lower():
+                    min_words = 120 if dur_est >= 45.0 else 80
+                elif dur_est >= 50.0:
+                    min_words = 145
+            except Exception:
+                pass
+        details["min_required_words"] = min_words
+        if len(valid_words) < min_words:
             captions_ok = False
-            errors.append(f"GATE5_TOO_FEW_CAPTION_WORDS: found {len(valid_words)}, require >= 25.")
+            errors.append(
+                f"GATE5_SHALLOW_SCRIPT_WORDS: found {len(valid_words)} spoken words, require >= {min_words} for deep follow-worthy delivery."
+            )
         joined = " ".join(str(w.get("word", "")) for w in valid_words).lower()
         for bad in FORBIDDEN_PLACEHOLDER_MARKERS:
             if bad in joined:
@@ -1884,7 +1901,7 @@ def verify_reel(run_dir: str, write_grid: bool = True, allow_preview: bool = Fal
     )
 
     report: Dict[str, Any] = {
-        "schema_version": "5.8.0",
+        "schema_version": "5.9.0",
         "gate": "GATE_5_PREPUBLISH_EDIT_AND_FACT_QA",
         "checked_at_utc": dt.datetime.now(dt.timezone.utc).isoformat(),
         "run_dir": run_dir,

@@ -1,5 +1,5 @@
 """
-Laptop Unified AI Agent & Model API Server (v4.7 — 23-Engine Hybrid Studio, 88 Auto-Updated Repos & Hermes Desktop Bridge)
+Laptop Unified AI Agent & Model API Server (v4.8 — 10-Category Skill Router, 96 Auto-Updated Repos & Free MIT UI Suite)
 ==========================================================================================================================
 Key capabilities:
 - Multi-Provider BYOK + AWS Bedrock Gateway:
@@ -59,7 +59,7 @@ _env_path = _REPO_DIR / ".env"
 if _env_path.exists():
     load_dotenv(_env_path)
 
-app = FastAPI(title="Antigravity Autonomous Workstation Gateway", version="4.7.0")
+app = FastAPI(title="Antigravity Autonomous Workstation Gateway", version="4.8.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -1790,7 +1790,7 @@ def tools_catalog_endpoint():
 
 @app.get("/v1/tools/updates")
 async def tools_check_updates_endpoint():
-    """Fast parallel check of upstream updates across all 55 curated repositories."""
+    """Fast parallel check of upstream updates across all 96 curated repositories."""
     try:
         if str(TOOLS_DIR) not in sys.path:
             sys.path.insert(0, str(TOOLS_DIR))
@@ -1845,7 +1845,7 @@ def route_skills_endpoint(q: str = ""):
         if not q.strip():
             idx = skill_router.build_or_load_skill_index()
             cat = get_tools_catalog_summary()
-            return {"status": "ready", "indexed_skills": len(idx), "repositories": cat.get("repo_count", 47)}
+            return {"status": "ready", "indexed_skills": len(idx), "repositories": cat.get("repo_count", 96)}
         res = skill_router.auto_route_domain_tools(q)
         # Also include smart tier/model classification for transparent UI preview
         try:
@@ -1861,18 +1861,20 @@ def route_skills_endpoint(q: str = ""):
 
 
 @app.get("/v1/skills/index")
-def list_skills_index_endpoint(q: str = "", source: str = "all", limit: int = 120):
-    """Returns searchable indexed skills with bundled/repo source tagging so the dashboard can browse and filter."""
+def list_skills_index_endpoint(q: str = "", source: str = "all", category: str = "all", limit: int = 120):
+    """Returns searchable, category-sorted indexed skills with bundled/repo source tagging."""
     try:
         if str(TOOLS_DIR) not in sys.path:
             sys.path.insert(0, str(TOOLS_DIR))
         import skill_router
         idx = skill_router.build_or_load_skill_index()
         source_norm = source.strip().lower()
+        cat_norm = category.strip().lower()
         query = q.strip().lower()
 
         bundled_total = 0
         repo_total = 0
+        category_counts: Dict[str, int] = {}
         enriched: List[Dict[str, str]] = []
         for it in idx:
             rel_p = str(it.get("rel_path", "")).replace("\\", "/")
@@ -1885,7 +1887,14 @@ def list_skills_index_endpoint(q: str = "", source: str = "all", limit: int = 12
                 repo_total += 1
                 display_path = f"tools/{rel_p}"
 
+            item_cat = it.get("category") or skill_router.classify_skill_category(
+                it.get("name", ""), it.get("repo", ""), rel_p, it.get("description", "")
+            )
+            category_counts[item_cat] = category_counts.get(item_cat, 0) + 1
+
             if source_norm in ("bundled", "repo") and src_tag != source_norm:
+                continue
+            if cat_norm and cat_norm != "all" and item_cat != cat_norm:
                 continue
             if query:
                 if not (
@@ -1893,21 +1902,31 @@ def list_skills_index_endpoint(q: str = "", source: str = "all", limit: int = 12
                     or query in it.get("repo", "").lower()
                     or query in it.get("description", "").lower()
                     or query in display_path.lower()
+                    or query in item_cat
                 ):
                     continue
             enriched.append({
                 "name": it.get("name", ""),
                 "repo": it.get("repo", ""),
                 "source": src_tag,
+                "category": item_cat,
                 "rel_path": rel_p,
                 "display_path": display_path,
                 "description": it.get("description", ""),
             })
 
-        # Surface bundled skills first when browsing unfiltered 'all' so user-created skills are immediately visible
-        if source_norm == "all" and not query:
-            enriched.sort(key=lambda x: (0 if x["source"] == "bundled" else 1, x["name"].lower()))
+        # Sort cleanly by category & bundled priority when browsing unfiltered
+        if not query:
+            if cat_norm and cat_norm != "all":
+                enriched.sort(key=lambda x: (x["category"], 0 if x["source"] == "bundled" else 1, x["name"].lower()))
+            else:
+                enriched.sort(key=lambda x: (0 if x["source"] == "bundled" else 1, x["category"], x["name"].lower()))
 
+        categories_meta = [
+            {"id": c["id"], "label": c["label"], "count": category_counts.get(c["id"], 0)}
+            for c in skill_router.CANONICAL_CATEGORIES
+            if category_counts.get(c["id"], 0) > 0
+        ]
         capped = min(max(1, limit), 300)
         return {
             "total": len(idx),
@@ -1915,10 +1934,12 @@ def list_skills_index_endpoint(q: str = "", source: str = "all", limit: int = 12
             "repo_total": repo_total,
             "matched": len(enriched),
             "source": source_norm,
+            "category": cat_norm or "all",
+            "categories": categories_meta,
             "items": enriched[:capped],
         }
     except Exception as exc:
-        return {"total": 0, "bundled_total": 0, "repo_total": 0, "matched": 0, "items": [], "error": str(exc)}
+        return {"total": 0, "bundled_total": 0, "repo_total": 0, "matched": 0, "categories": [], "items": [], "error": str(exc)}
 
 
 @app.get("/v1/skills/read")

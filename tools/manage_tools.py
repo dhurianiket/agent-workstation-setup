@@ -129,6 +129,16 @@ CURATED_REPOS: List[Tuple[str, str]] = [
     ("motion-video-kit", "https://github.com/echris6/motion-video-kit"),
     ("motionmaxxing", "https://github.com/Tejashmakwana/motionmaxxing"),
     ("openfilm", "https://github.com/openfilm/openfilm"),
+
+    # Jan 01 2027 Free MIT / Commercial-Use UI, Motion, Agent Apps & Charts Suite (Studio Top 3: transitions-dev, arc-ui, beui)
+    ("affectui", "https://github.com/flohoeller/affectui"),
+    ("libraries-dev", "https://github.com/Jakubantalik/Libraries.dev"),
+    ("bencho", "https://github.com/cabralorenzo/bencho"),
+    ("boardui", "https://github.com/BoardUI/boardui"),
+    ("beui", "https://github.com/starc007/ui-components"),
+    ("transitions-dev", "https://github.com/Jakubantalik/transitions.dev"),
+    ("arc-ui", "https://github.com/kuratlielia/arc-library"),
+    ("evilcharts", "https://github.com/legions-developer/evilcharts"),
 ]
 
 REPO_SKILL_DESCRIPTIONS: Dict[str, str] = {
@@ -220,6 +230,14 @@ REPO_SKILL_DESCRIPTIONS: Dict[str, str] = {
     "motion-video-kit": "Commercial launch-film production kit (`business-motion-film`) using AI footage, HTML/GSAP motion, selective Three.js, and critic-loop QA.",
     "motionmaxxing": "Senior-grade motion-graphics film director with seek-safe GSAP runtime, brand capture, voice/score cutting, and scripted `look.py`/`lint.mjs` QA gates.",
     "openfilm": "OpenFilm web-page-as-video studio (`film.html`) for motion graphics, launch films, explainers, music videos, and timeline/editor integrations.",
+    "affectui": "UI components for AI agent apps (75 free MIT items — agent trees, tool calls, traces, handoffs, approvals & chat rails). Pro tier excluded; retain MIT LICENSE notice.",
+    "libraries-dev": "Next-gen UI visual effect libraries (9 free MIT npm packages — thinking orbs, liquid metal, border beams & shaders). Pro tier excluded; retain MIT LICENSE notice.",
+    "bencho": "Playful interactive React micro-interactions and synthesized UI sounds (44 free blocks + 30 sounds in free tier; MIT). Pro tier excluded; retain LICENSE notice.",
+    "boardui": "React design system for agentic dashboards and charts (62 free MIT items). Pro tier excluded; retain MIT LICENSE notice.",
+    "beui": "Studio Top 3 (#3) — Free animated components for React, Next.js & React Native via shadcn CLI (`@beui` registry, MIT). Free `skills/beui` only (`beui-pro` excluded); retain MIT LICENSE notice.",
+    "transitions-dev": "Studio Top 3 (#1) — Copy-paste production CSS transitions & motion tokens + agent skills (`transitions-dev`, `transitions-ds`, `transitions-agent`; 51 free transitions, commercial use allowed, no library redistribution).",
+    "arc-ui": "Studio Top 3 (#2) — Calm animated React components & data blocks (124 free components + 15 blocks, MIT). Pro tier excluded; retain MIT LICENSE notice.",
+    "evilcharts": "Open-source dashboard charts built on shadcn/ui & Recharts (all charts free, MIT). Retain MIT LICENSE notice.",
 }
 
 STANDALONE_SUBSKILL_SOURCES: List[Tuple[str, str]] = [
@@ -300,10 +318,22 @@ SYMLINK_SUBSKILL_SOURCES: List[Tuple[str, str, str]] = [
     ("business-motion-film", "motion-video-kit", "business-motion-film"),
     ("motionmaxxing", "motionmaxxing", "."),
     ("openfilm", "openfilm", "skills/openfilm"),
+    ("affectui", "affectui", "skills/affectui"),
+    ("libraries-dev", "libraries-dev", "skills/libraries-dev"),
+    ("boardui", "boardui", "plugins/boardui/skills/boardui"),
+    ("beui", "beui", "skills/beui"),
+    ("transitions-dev", "transitions-dev", "skills/transitions-dev"),
+    ("transitions-ds", "transitions-dev", "skills/transitions-ds"),
+    ("transitions-agent", "transitions-dev", "agent/skill"),
 ]
 
-# Local-use-only skills that must NEVER be harvested or redistributed into git-tracked `<REPO_ROOT>/skills/`.
-NON_REDISTRIBUTABLE_SKILLS = {"3d-animator-lite"}
+# Local-use-only / no-redistribution skills that must NEVER be harvested into git-tracked `<REPO_ROOT>/skills/`.
+NON_REDISTRIBUTABLE_SKILLS = {
+    "3d-animator-lite",
+    "transitions-dev",
+    "transitions-ds",
+    "transitions-agent",
+}
 
 # Third-party repo-managed skills distributed via CURATED_REPOS + symlinks (never copied into `<REPO_ROOT>/skills/`).
 REPO_MANAGED_SKILLS = {
@@ -316,6 +346,17 @@ REPO_MANAGED_SKILLS = {
     "motion-video-kit",
     "business-motion-film",
     "openfilm",
+    "affectui",
+    "libraries-dev",
+    "bencho",
+    "boardui",
+    "beui",
+    "beui-pro",
+    "transitions-dev",
+    "transitions-ds",
+    "transitions-agent",
+    "arc-ui",
+    "evilcharts",
 }
 
 REPO_SUBSKILL_REPO_MAP: Dict[str, str] = {
@@ -1141,7 +1182,7 @@ def register_bundled_first_party_skills() -> int:
 
 
 def _hermes_skill_category(skill_name: str) -> str:
-    """Maps a bundled skill name to its canonical Hermes antigravity-skills category."""
+    """Maps a skill name to its canonical sorted Hermes antigravity-skills category."""
     low = skill_name.lower()
     if low in {
         "aegis-health-ai-reels-engine",
@@ -1159,16 +1200,74 @@ def _hermes_skill_category(skill_name: str) -> str:
         "cpp-presentation-generator",
         "prp-context-engineering",
         "vibe-workflow-5-stage",
-    }:
+    } or low.startswith("aegis-"):
         return "custom-workflows"
+    if low in {
+        "affectui", "libraries-dev", "bencho", "boardui", "beui",
+        "transitions-dev", "transitions-ds", "transitions-agent",
+        "arc-ui", "evilcharts",
+        "ui-ux-pro-max", "ui-ux-pro-max-skill", "emilkowalski-skills", "animate",
+        "dickwu-apple-design-skill", "apple-design", "open-design", "pretext",
+        "reimagine-it", "hairline", "opendots", "magic-mcp", "21st-ui",
+        "modern-web-guidance", "chrome-extensions", "composition-patterns",
+        "web-design-guidelines", "frontend-design", "frontend-ui-engineering",
+        "hallmark", "pixelcore",
+    } or low.startswith(("21st", "vercel-", "react-")):
+        return "ui-design-motion"
+    if low in {
+        "jolteon", "sculta", "hullyeah", "bonedry", "bob", "blendrelay-mcp",
+        "img2threejs", "3d-animator-lite", "cinetic", "cinetic-studio",
+        "make-the-film", "cinematic-skill", "claude-animation-skills",
+        "freevideo", "anidoodle", "papercraft", "mg-styles-15",
+        "motion-design-skill", "lottie-motion-design", "motion-skills",
+        "talking-head-b-roll", "animated-infographic", "motion-art-direction",
+        "chart-animation", "repo-launch-video", "lower-thirds",
+        "animation-principles", "javascript-animation", "hyperframes",
+        "seam-craft", "cut-the-curve", "motion-doctrine", "style-sampling",
+        "oversized-cursor", "ffmpeg-skill", "huashu-motion", "manimgx",
+        "motion-video-kit", "business-motion-film", "motionmaxxing", "openfilm",
+        "lemo-opuscar", "open-higgsfield", "higgsfield-video", "longcat-video",
+        "bible-strong-avatar-lab", "sculpting", "retopology", "rigging",
+        "animation", "lighting", "lookdev", "materials", "rendering",
+        "compositing", "uv-workflow", "texture-workflow", "geometry-nodes",
+        "procedural-modeling", "physics-sim", "cloth-sim", "hair-groom",
+        "lod-pipeline", "collision-proxy", "asset-optimization", "scene-assembly",
+        "set-dressing", "archviz", "camera-cinematography", "qa-review",
+        "vfx-fx", "hard-surface", "meshy-3d", "visual-console-eras",
+        "analog-found-footage-horror", "cosmic-eldritch-horror",
+        "indie-horror-aesthetics", "mascot-puppet-horror",
+    } or low.startswith(("blender-", "cas-", "remotion-", "opentv", "genre-")) or low.endswith(("-style", "-mood", "-worlds", "-artist", "-export")):
+        return "video-3d-cinema"
+    if low in {
+        "agent-skills", "api-and-interface-design", "browser-testing-with-devtools",
+        "ci-cd-and-automation", "code-review-and-quality", "code-simplification",
+        "constraint-driven-development", "context-engineering",
+        "debugging-and-error-recovery", "deprecation-and-migration",
+        "documentation-and-adrs", "doubt-driven-development",
+        "git-workflow-and-versioning", "idea-refine", "incremental-implementation",
+        "interview-me", "observability-and-instrumentation",
+        "performance-optimization", "planning-and-task-breakdown",
+        "security-and-hardening", "shipping-and-launch",
+        "source-driven-development", "spec-driven-development",
+        "test-driven-development", "using-agent-skills", "graphify", "archify",
+        "spannercg", "find-docs", "go-modern-guidelines", "anthropic-skills",
+        "webapp-testing", "mcp-builder", "skill-creator", "pdf", "docx", "xlsx",
+        "pptx", "openmaic",
+    } or low.startswith(("supabase", "context7")):
+        return "sdlc-engineering"
+    if low in {"strix", "0security", "chicane", "zword", "rea"} or low.startswith("cloudflare-security-audit"):
+        return "security-audit"
     if low in {
         "exa-tavily-serper-search",
         "build-with-exa",
         "agent-reach",
         "scrapling",
         "scrapling-official",
+        "open-seo",
     } or low.startswith("tavily-"):
         return "web-research"
+    if low in {"scientific-agent-skills", "timesfm", "tradingagents", "ruview", "gods-eye-view"}:
+        return "data-science-finance"
     if low.startswith("indian-"):
         return "indian-legal"
     if low.startswith("aie-") or low == "ai-engineering-from-scratch":
@@ -1212,7 +1311,12 @@ def sync_hermes_skills() -> Dict[str, Any]:
 
     dedicated_categories = (
         "custom-workflows",
+        "ui-design-motion",
+        "video-3d-cinema",
+        "sdlc-engineering",
+        "security-audit",
         "web-research",
+        "data-science-finance",
         "indian-legal",
         "cloudflare",
         "firebase",
@@ -1220,12 +1324,32 @@ def sync_hermes_skills() -> Dict[str, Any]:
         "aie-curriculum",
     )
     dedicated_names: set = set()
+    # Prune any stale cross-category duplicates inside Hermes first so category moves stay clean
     for cat in dedicated_categories:
         cat_dir = hermes_skills_root / cat
         cat_dir.mkdir(parents=True, exist_ok=True)
-        for item in cat_dir.iterdir():
-            if item.is_dir() and not item.name.startswith((".", "_")):
+        for item in list(cat_dir.iterdir()):
+            if item.name.startswith((".", "_")):
+                continue
+            expected_cat = _hermes_skill_category(item.name)
+            if expected_cat != cat:
+                if item.is_symlink():
+                    item.unlink()
+                elif item.is_dir():
+                    shutil.rmtree(item, ignore_errors=True)
+                continue
+            if item.is_dir():
                 dedicated_names.add(item.name.lower())
+    ws_pre = hermes_skills_root / "antigravity-workstation"
+    if ws_pre.exists():
+        for item in list(ws_pre.iterdir()):
+            if item.name.startswith((".", "_")):
+                continue
+            if _hermes_skill_category(item.name) != "antigravity-workstation":
+                if item.is_symlink():
+                    item.unlink()
+                elif item.is_dir():
+                    shutil.rmtree(item, ignore_errors=True)
 
     synced_bundled = 0
     synced_plugin = 0
@@ -1244,7 +1368,9 @@ def sync_hermes_skills() -> Dict[str, Any]:
                 if cat != "antigravity-workstation":
                     dedicated_names.add(sdir.name.lower())
                     dup_dir = hermes_skills_root / "antigravity-workstation" / sdir.name
-                    if dup_dir.exists() and dup_dir.is_dir():
+                    if dup_dir.is_symlink():
+                        dup_dir.unlink()
+                    elif dup_dir.exists() and dup_dir.is_dir():
                         shutil.rmtree(dup_dir, ignore_errors=True)
             except Exception as exc:
                 print(f"  [WARN] Could not sync Hermes bundled skill {sdir.name}: {exc}")
@@ -1256,11 +1382,20 @@ def sync_hermes_skills() -> Dict[str, Any]:
         for sdir in sorted(plugin_skills_dir.iterdir()):
             if not sdir.is_dir() or sdir.name.startswith((".", "_")):
                 continue
+            if sdir.name.lower() == "beui-pro":
+                continue
             if not (sdir / "SKILL.md").exists():
                 continue
             if sdir.name.lower() in dedicated_names:
                 continue
             cat = _hermes_skill_category(sdir.name)
+            if cat != "antigravity-workstation":
+                dedicated_names.add(sdir.name.lower())
+                dup_dir = ws_bucket / sdir.name
+                if dup_dir.is_symlink():
+                    dup_dir.unlink()
+                elif dup_dir.exists() and dup_dir.is_dir():
+                    shutil.rmtree(dup_dir, ignore_errors=True)
             dest = hermes_skills_root / cat / sdir.name
             try:
                 if sdir.is_symlink():

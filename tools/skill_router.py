@@ -4,8 +4,8 @@ tools/skill_router.py
 Zero-Name Automatic Repository & Skill Router for the Antigravity Workstation.
 
 Automatically maps ANY natural-language user prompt (from ANY project directory on the laptop)
-to the 32 installed tool repositories and 1,041+ SKILL.md runbooks without requiring the user
-to ever mention the repository or skill name.
+to the 96 installed tool repositories, 88 bundled first-party skills, and 1,000+ SKILL.md runbooks
+sorted across 10 canonical categories without requiring the user to mention repository or skill names.
 """
 
 import functools
@@ -26,10 +26,95 @@ CACHE_DIR.mkdir(parents=True, exist_ok=True)
 SKILL_INDEX_CACHE = CACHE_DIR / "skills_index_v1.json"
 _MEM_INDEX_CACHE: Dict[str, Any] = {"mtime": 0.0, "repo_count": 0, "entries": None}
 
-# Deterministic Domain-to-Repo Intent Matrix covering all 47 Curated Repos & Bundled Skills
+CANONICAL_CATEGORIES: List[Dict[str, str]] = [
+    {"id": "ui-design-motion", "label": "UI, Motion & Charts", "description": "React/Next.js/RN components, transitions, agent UI, dashboards, charts, Apple HIG & design systems."},
+    {"id": "video-3d-cinema", "label": "Video, 3D & Cinema", "description": "Reels engines, documentaries, programmatic films, motion graphics, Blender/CAD/PBR & avatars."},
+    {"id": "sdlc-engineering", "label": "SDLC & Full-Stack", "description": "Planning, specs, TDD, debugging, CI/CD, Supabase, Context7 docs, Go, Android & Office artifacts."},
+    {"id": "ai-agents-orchestration", "label": "Agents & Routing", "description": "Multi-agent swarms, LLM routers, memory, computer-use, overnight builders & social simulation."},
+    {"id": "security-audit", "label": "Security & RE", "description": "Pentesting, OWASP, container/MCP auditing, deception proxy & binary reverse-engineering."},
+    {"id": "web-research", "label": "Search, Scrape & SEO", "description": "Exa, Tavily, Serper fact-checking, stealth scraping, SEO & anti-slop copywriting."},
+    {"id": "data-science-finance", "label": "Data, Science & Quant", "description": "Scientific research, bioinformatics, TimesFM forecasting, trading agents & spatial telemetry."},
+    {"id": "indian-legal", "label": "Indian Legal", "description": "Case analysis, arbitration, IP litigation, BSA 2023 / Sec 65B forensics & limitation checks."},
+    {"id": "aie-curriculum", "label": "AI Curriculum", "description": "542-lesson AI engineering from scratch, certifications, interactive tutor & visual explainers."},
+    {"id": "cloud-platform", "label": "Cloud & Platforms", "description": "Cloudflare Workers/Zero Trust/Durable Objects, Firebase, Auth & edge deployments."},
+]
+
+
+def classify_skill_category(name: str, repo: str = "", rel_path: str = "", description: str = "") -> str:
+    """Assigns every indexed skill or repo deterministically to one of the 10 CANONICAL_CATEGORIES."""
+    n = (name or "").lower()
+    r = (repo or "").lower()
+    p = (rel_path or "").lower()
+    if n.startswith("indian-") or r.startswith("indian-"):
+        return "indian-legal"
+    if n.startswith("aie-") or r.startswith("aie-") or r == "ai-engineering-from-scratch":
+        return "aie-curriculum"
+    if (
+        n.startswith(("cloudflare", "firebase", "firestore-", "sandbox-", "workers-", "turnstile-", "gateway-"))
+        or n in {"agents-sdk", "durable-objects", "nextjs-on-cloudflare", "web-perf", "wrangler", "k2", "xcode-project-setup", "extension-to-functions-codebase"}
+    ) and "security-audit" not in n and "security-audit" not in r:
+        return "cloud-platform"
+    if r in {"strix", "0security", "chicane", "zword", "rea", "cloudflare-security-audit-skill", "cloudflare-security-audit"} or n in {
+        "security-audit", "cloudflare-security-audit", "0security", "strix", "chicane", "zword", "rea",
+    }:
+        return "security-audit"
+    if r in {"exa-tavily-serper-search", "build-with-exa", "tavily-search", "tavily-research", "tavily-monitor", "agent-reach", "scrapling", "scrapling-official", "open-seo"} or n.startswith("tavily-"):
+        return "web-research"
+    if r in {"scientific-agent-skills", "timesfm", "tradingagents", "ruview", "gods-eye-view"}:
+        return "data-science-finance"
+    if r in {
+        "affectui", "libraries-dev", "bencho", "boardui", "beui", "transitions-dev", "arc-ui", "evilcharts",
+        "ui-ux-pro-max-skill", "ui-ux-pro-max", "emilkowalski-skills", "animate", "dickwu-apple-design-skill", "apple-design",
+        "open-design", "pretext", "reimagine-it", "hairline", "opendots", "magic-mcp", "21st-ui",
+        "modern-web-guidance", "vercel-agent-skills", "hallmark", "pixelcore", "frontend-ui-engineering",
+    } or n in {
+        "transitions-dev", "transitions-ds", "transitions-agent", "beui", "affectui", "libraries-dev", "boardui", "arc-ui", "bencho", "evilcharts",
+        "frontend-design", "frontend-ui-engineering", "web-design-guidelines", "react-best-practices", "react-view-transitions", "composition-patterns",
+    }:
+        return "ui-design-motion"
+    if r in {
+        "aegis-health-ai-reels-engine", "aegis-motion-3d-director", "aegis-script-writer",
+        "cinematic-marathi-podcast-production", "cinematic-film", "cinematic-skill", "motion-video",
+        "stage-type-motion", "story-reel", "rea-video", "explainer-video", "cinetic", "make-the-film",
+        "claude-animation-skills", "3d-animator-lite", "lemo-opuscar", "remotion-skills",
+        "open-higgsfield", "higgsfield-video", "longcat-video", "bible-strong-avatar-lab",
+        "opentv", "bob", "blender-anything", "blender-skills", "blendrelay-mcp", "sculta",
+        "jolteon", "hullyeah", "bonedry", "img2threejs", "freevideo", "anidoodle", "papercraft",
+        "mg-styles-15", "motion-design-skill", "motion-skills", "hyperframes", "ffmpeg-skill",
+        "huashu-motion", "manimgx", "motion-video-kit", "motionmaxxing", "openfilm",
+    } or n.startswith(("cas-", "remotion-", "blender-", "opentv")):
+        return "video-3d-cinema"
+    if r in {
+        "agent-orchestrator", "workstation-auto-router", "find-skills", "9router", "ruflo",
+        "openclaude", "jcode", "radiant", "agentmemory", "hindsight", "freefall", "deskdive",
+        "sleepytoken", "fastsh", "awesome-free-ai-apis", "mirofish", "minimind",
+        "aegis-blog-autopublisher",
+    }:
+        return "ai-agents-orchestration"
+    if r in {
+        "agent-skills", "elephant-goldfish-model", "supabase-agent-skills", "context7", "context7-cli", "context7-mcp",
+        "find-docs", "anthropic-skills", "graphify", "archify", "spannercg", "go-modern-guidelines",
+        "openmaic", "cpp-presentation-generator", "prp-context-engineering", "vibe-workflow-5-stage",
+        "android-cli",
+    } or r.startswith("egm-") or n.startswith("egm-") or "/agent-skills/" in p or n in {
+        "api-and-interface-design", "browser-testing-with-devtools", "ci-cd-and-automation",
+        "code-review-and-quality", "code-simplification", "constraint-driven-development",
+        "context-engineering", "debugging-and-error-recovery", "deprecation-and-migration",
+        "documentation-and-adrs", "doubt-driven-development", "git-workflow-and-versioning",
+        "idea-refine", "incremental-implementation", "interview-me", "observability-and-instrumentation",
+        "performance-optimization", "planning-and-task-breakdown", "security-and-hardening",
+        "shipping-and-launch", "source-driven-development", "spec-driven-development",
+        "test-driven-development", "using-agent-skills",
+    }:
+        return "sdlc-engineering"
+    return "ai-agents-orchestration"
+
+
+# Deterministic Domain-to-Repo Intent Matrix covering all 96 Curated Repos & 88 Bundled Skills (10 Categories)
 DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
     {
         "domain": "Workstation Orchestration, Performance, Gateway & Model Routing",
+        "category": "ai-agents-orchestration",
         "repos": ["agent-orchestrator", "workstation-auto-router", "find-skills", "9router"],
         "keywords": [
             "banner", "auto-router", "auto router", "skill router", "auto skill", "auto model",
@@ -50,7 +135,8 @@ DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
     },
     {
         "domain": "Modern Web Platform, CWV, Accessibility & Browser APIs",
-        "repos": ["modern-web-guidance", "vercel-agent-skills", "ui-ux-pro-max-skill"],
+        "category": "ui-design-motion",
+        "repos": ["modern-web-guidance", "vercel-agent-skills", "ui-ux-pro-max-skill", "frontend-ui-engineering"],
         "keywords": [
             "modern web", "modern-web-guidance", "core web vitals", "cwv", "inp", "lcp", "cls",
             "popover", "dialog", "view transition", "container query", "content-visibility",
@@ -65,6 +151,7 @@ DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
     },
     {
         "domain": "Programmatic Film Studio, Code-Driven Cinema & Remotion",
+        "category": "video-3d-cinema",
         "repos": ["cinetic", "make-the-film", "cinematic-skill", "anidoodle", "papercraft", "mg-styles-15", "motion-skills", "motion-design-skill", "hyperframes", "hallmark", "claude-animation-skills", "3d-animator-lite", "explainer-video", "lemo-opuscar", "remotion-skills", "LongCat-Video", "FreeVideo", "ffmpeg-skill", "huashu-motion", "manimgx", "motion-video-kit", "motionmaxxing", "openfilm"],
         "keywords": [
             "opuscar", "lemo-opuscar", "limo opuscar", "lemo", "film style", "short film",
@@ -80,7 +167,7 @@ DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
             "b-roll", "broll", "matching broll", "animated-infographic", "chart-animation",
             "lower-thirds", "seam-craft", "cut-the-curve", "hallmark", "anti-slop", "manim", "rembg",
             "ffmpeg-skill", "huashu-motion", "manimgx", "motion-video-kit", "business-motion-film",
-            "motionmaxxing", "openfilm", "v18.1", "v18.2", "protransitioncraft"
+            "motionmaxxing", "openfilm"
         ],
         "priority_files": [
             "cinetic/skills/cinetic-studio/SKILL.md",
@@ -109,6 +196,7 @@ DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
     },
     {
         "domain": "Headless 3D CAD, Mesh Conditioning, Rigging, PBR Rendering & Blender MCP",
+        "category": "video-3d-cinema",
         "repos": ["jolteon", "sculta", "hullyeah", "bonedry", "blendrelay-mcp", "blender-skills", "img2threejs", "3d-animator-lite", "bob", "blender-anything"],
         "keywords": [
             "sculta", "forma", "hullyeah", "hullyeah-3d", "bonedry", "bonedry-3d",
@@ -122,7 +210,7 @@ DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
         ],
         "priority_files": [
             "jolteon/SKILL.md",
-            "sculta/SKILL.md",
+            "sculta/README.md",
             "hullyeah/SKILL.md",
             "bonedry/SKILL.md",
             "img2threejs/SKILL.md",
@@ -133,7 +221,51 @@ DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
         ]
     },
     {
+        "domain": "Studio Motion, Copy-Paste Transitions & Animated React Components (Top 3: Transitions.dev, Arc UI, beUI)",
+        "category": "ui-design-motion",
+        "repos": ["transitions-dev", "arc-ui", "beui", "libraries-dev", "bencho", "emilkowalski-skills", "animate", "ui-ux-pro-max-skill", "hallmark"],
+        "keywords": [
+            "transitions.dev", "transitions-dev", "transitions-ds", "transitions-agent",
+            "arc ui", "arc-ui", "arc-library", "uiarc", "beui", "beui.dev",
+            "libraries.dev", "libraries-dev", "thinking orb", "thinking orbs",
+            "liquid metal", "border beam", "bencho", "bencho.dev",
+            "playful micro-interaction", "ui sound", "interface sound", "copy-paste transition",
+            "css transition", "motion token", "studio site", "studio website", "calm animated",
+            "react native animated", "shadcn animated", "bottom sheet", "sliding tabs",
+            "shimmer text", "staggered reveal", "drawer animation"
+        ],
+        "priority_files": [
+            "transitions-dev/skills/transitions-dev/SKILL.md",
+            "transitions-dev/skills/transitions-ds/SKILL.md",
+            "transitions-dev/agent/skill/SKILL.md",
+            "arc-ui/README.md",
+            "beui/skills/beui/SKILL.md",
+            "libraries-dev/skills/libraries-dev/SKILL.md",
+            "bencho/README.md"
+        ]
+    },
+    {
+        "domain": "AI Agent UI Components, Dashboards & Open-Source Charts (affectUI, BoardUI & Evil Charts)",
+        "category": "ui-design-motion",
+        "repos": ["affectui", "boardui", "evilcharts", "OpenDots", "magic-mcp", "21st-ui", "ui-ux-pro-max", "frontend-ui-engineering"],
+        "keywords": [
+            "affectui", "agent ui", "agent tree", "tool call ui", "trace viewer",
+            "agent handoff ui", "approval ui", "agent chat ui", "boardui", "boardui.com",
+            "agentic interface", "evilcharts", "evil charts", "recharts", "shadcn chart",
+            "dashboard chart", "dashboard charts", "data block", "data blocks",
+            "analytics chart", "kpi dashboard", "chart ui"
+        ],
+        "priority_files": [
+            "affectui/skills/affectui/SKILL.md",
+            "boardui/plugins/boardui/skills/boardui/SKILL.md",
+            "evilcharts/README.md",
+            "../skills/21st-ui/SKILL.md",
+            "../skills/frontend-ui-engineering/SKILL.md"
+        ]
+    },
+    {
         "domain": "Supabase, Postgres RLS, Migrations & Edge Functions",
+        "category": "sdlc-engineering",
         "repos": ["supabase-agent-skills", "context7"],
         "keywords": [
             "supabase", "postgres", "postgresql", "rls", "row level security", "pgvector",
@@ -146,7 +278,8 @@ DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
     },
     {
         "domain": "Playwright Webapp Testing, MCP Builder & Document Artifacts",
-        "repos": ["anthropic-skills", "scrapling"],
+        "category": "sdlc-engineering",
+        "repos": ["anthropic-skills", "scrapling", "browser-testing-with-devtools"],
         "keywords": [
             "webapp-testing", "e2e test", "mcp server", "mcp-builder", "skill-creator",
             "generate pdf", "create docx", "create pptx", "create xlsx", "spreadsheet"
@@ -159,6 +292,7 @@ DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
     },
     {
         "domain": "Swarm Intelligence & Parallel World Social Simulation",
+        "category": "ai-agents-orchestration",
         "repos": ["MiroFish", "ruflo", "gods-eye-view"],
         "keywords": [
             "mirofish", "swarm intelligence", "prediction", "predict", "social simulation",
@@ -166,48 +300,66 @@ DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
             "counterfactual", "sandbox simulation", "rehearse", "scenario deduction", "agent society"
         ],
         "priority_files": [
-            "MiroFish/SKILL.md",
+            "../skills/MiroFish/SKILL.md",
             "MiroFish/README.md"
         ]
     },
     {
         "domain": "AI Engineering Curriculum & Claude Tutor",
-        "repos": ["ai-engineering-from-scratch"],
+        "category": "aie-curriculum",
+        "repos": [
+            "ai-engineering-from-scratch",
+            "aie-blueprint-figure", "aie-build-project", "aie-check-understanding",
+            "aie-claude-certification", "aie-course-guide", "aie-course-style",
+            "aie-find-your-level", "aie-interview-prep", "aie-isometric-explainer",
+            "aie-learn", "aie-learn-agent-skills", "aie-learn-mcp",
+            "aie-learn-reverse-engineering", "aie-lesson-screen", "aie-mcpa-certification",
+            "aie-motion-figure", "aie-start-learning", "aie-write-manual"
+        ],
         "keywords": [
             "ai engineering", "from scratch", "math for ai", "pretraining", "mini-gpt",
             "placement quiz", "find your level", "ai curriculum", "learn ai", "tutor",
-            "542 lessons", "transformer architecture"
+            "542 lessons", "transformer architecture", "aie-interview-prep",
+            "aie-claude-certification", "aie-mcpa-certification", "aie-check-understanding"
         ],
         "priority_files": [
             "ai-engineering-from-scratch/.claude/skills/find-your-level/SKILL.md",
             "ai-engineering-from-scratch/.claude/skills/learn/SKILL.md",
+            "../skills/aie-interview-prep/SKILL.md",
             "ai-engineering-from-scratch/README.md"
         ]
     },
     {
         "domain": "Up-To-Date Library Documentation (Context7)",
-        "repos": ["context7"],
+        "category": "sdlc-engineering",
+        "repos": ["context7", "context7-cli", "context7-mcp", "find-docs"],
         "keywords": [
-            "context7", "up-to-date docs", "library docs", "deprecated api", "latest docs",
+            "context7", "context7-cli", "context7-mcp", "find-docs", "up-to-date docs", "library docs", "deprecated api", "latest docs",
             "documentation mcp", "react docs", "next.js docs", "cloudflare docs", "supabase docs"
         ],
         "priority_files": [
+            "../skills/find-docs/SKILL.md",
+            "../skills/context7-mcp/SKILL.md",
+            "../skills/context7-cli/SKILL.md",
             "context7/README.md"
         ]
     },
     {
         "domain": "Instant UI Components & Design System MCP (21st)",
-        "repos": ["magic-mcp", "ui-ux-pro-max-skill", "open-design"],
+        "category": "ui-design-motion",
+        "repos": ["magic-mcp", "21st-ui", "ui-ux-pro-max-skill", "open-design"],
         "keywords": [
-            "magic-mcp", "magic mcp", "21st mcp", "21st.dev", "instant component",
+            "magic-mcp", "magic mcp", "21st mcp", "21st.dev", "21st-ui", "instant component",
             "ui component library", "tailwind component", "ready component", "inject component"
         ],
         "priority_files": [
+            "../skills/21st-ui/SKILL.md",
             "magic-mcp/README.md"
         ]
     },
     {
         "domain": "Multi-Agent Financial & Quantitative Trading",
+        "category": "data-science-finance",
         "repos": ["TradingAgents"],
         "keywords": [
             "tradingagents", "trading agents", "market research", "financial agent",
@@ -220,37 +372,65 @@ DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
     },
     {
         "domain": "Spec-Driven Architecture, Design Drafting & Subagent Review (EGM)",
-        "repos": ["elephant-goldfish-model", "agent-skills", "archify"],
+        "category": "sdlc-engineering",
+        "repos": [
+            "elephant-goldfish-model", "agent-skills", "archify",
+            "egm-bootstrap", "egm-brainstorm", "egm-draft", "egm-drift-report",
+            "egm-resolve", "egm-review", "egm-review-loop"
+        ],
         "keywords": [
             "elephant", "goldfish", "egm", "design doc", "design draft", "concepts brief",
             "spec-driven", "architectural review", "zero-context review", "drift report",
             "rfc", "brainstorm architecture", "design review", "subagent review",
-            "egm-brainstorm", "egm-draft", "egm-review", "egm-bootstrap", "egm-drift-report"
+            "egm-brainstorm", "egm-draft", "egm-review", "egm-bootstrap", "egm-drift-report",
+            "egm-resolve", "egm-review-loop"
         ],
         "priority_files": [
             "elephant-goldfish-model/skills/egm-draft/SKILL.md",
             "elephant-goldfish-model/skills/egm-review/SKILL.md",
             "elephant-goldfish-model/skills/egm-brainstorm/SKILL.md",
+            "../skills/egm-drift-report/SKILL.md",
             "elephant-goldfish-model/README.md"
         ]
     },
     {
         "domain": "Engineering Lifecycle Quality Gates & Agent Skills",
-        "repos": ["agent-skills", "archify"],
+        "category": "sdlc-engineering",
+        "repos": [
+            "agent-skills", "archify",
+            "api-and-interface-design", "browser-testing-with-devtools", "ci-cd-and-automation",
+            "code-review-and-quality", "code-simplification", "constraint-driven-development",
+            "context-engineering", "debugging-and-error-recovery", "deprecation-and-migration",
+            "documentation-and-adrs", "doubt-driven-development", "git-workflow-and-versioning",
+            "idea-refine", "incremental-implementation", "interview-me",
+            "observability-and-instrumentation", "performance-optimization",
+            "planning-and-task-breakdown", "security-and-hardening", "shipping-and-launch",
+            "source-driven-development", "spec-driven-development", "test-driven-development",
+            "using-agent-skills"
+        ],
         "keywords": [
             "agent-skills", "agent skills", "spec-driven", "task breakdown", "/spec",
             "/plan", "/build", "/test", "/constraints", "/review", "/webperf", "/code-simplify",
-            "/ship", "development lifecycle", "unit test", "unit tests", "tdd", "test suite", "test case", "write test"
+            "/ship", "development lifecycle", "unit test", "unit tests", "tdd", "test suite", "test case", "write test",
+            "debugging", "debug race", "error recovery", "adr", "ci/cd", "git workflow", "git rebase",
+            "code review", "code simplification", "observability", "deprecation", "migration",
+            "api design", "performance optimization", "shipping", "release checklist", "interview me"
         ],
         "priority_files": [
-            "agent-skills/skills/planning-and-task-breakdown/SKILL.md",
-            "agent-skills/skills/test-driven-development/SKILL.md",
-            "agent-skills/skills/spec-driven-development/SKILL.md"
+            "../skills/planning-and-task-breakdown/SKILL.md",
+            "../skills/test-driven-development/SKILL.md",
+            "../skills/spec-driven-development/SKILL.md",
+            "../skills/debugging-and-error-recovery/SKILL.md",
+            "../skills/code-review-and-quality/SKILL.md",
+            "../skills/ci-cd-and-automation/SKILL.md",
+            "../skills/git-workflow-and-versioning/SKILL.md",
+            "../skills/documentation-and-adrs/SKILL.md"
         ]
     },
     {
         "domain": "Adaptive Web Scraping & Stealth Anti-Bot Defense",
-        "repos": ["scrapling", "agent-reach", "strix"],
+        "category": "web-research",
+        "repos": ["scrapling", "scrapling-official", "agent-reach", "strix"],
         "keywords": [
             "scrapling", "stealthyfetcher", "stealthy fetcher", "cloudflare", "turnstile",
             "anti-bot", "bypass cloudflare", "web scraping", "dom tracking", "stealth browser",
@@ -264,37 +444,42 @@ DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
 
     {
         "domain": "Apple HIG & macOS/iOS Polish",
-        "repos": ["dickwu-apple-design-skill", "emilkowalski-skills"],
+        "category": "ui-design-motion",
+        "repos": ["dickwu-apple-design-skill", "apple-design", "emilkowalski-skills"],
         "keywords": ["apple", "ios", "macos", "swift", "swiftui", "hig", "glassmorphism", "sf pro", "cupertino", "ipad"],
         "priority_files": [
             "dickwu-apple-design-skill/SKILL.md",
-            "emilkowalski-skills/skills/apple-design/SKILL.md",
+            "../skills/apple-design/SKILL.md",
             "emilkowalski-skills/skills/write-swift/SKILL.md"
         ]
     },
     {
         "domain": "Web Animations & Micro-Interactions",
-        "repos": ["emilkowalski-skills", "hairline"],
+        "category": "ui-design-motion",
+        "repos": ["emilkowalski-skills", "animate", "transitions-dev", "beui", "libraries-dev", "bencho", "hairline"],
         "keywords": ["animate", "animation", "spring", "transition", "framer", "motion", "micro-interaction", "keyframe", "toast", "sonner", "drawer"],
         "priority_files": [
             "emilkowalski-skills/skills/emil-design-eng/SKILL.md",
-            "emilkowalski-skills/skills/animate/SKILL.md",
-            "emilkowalski-skills/skills/animation-performance/SKILL.md",
+            "../skills/animate/SKILL.md",
+            "emilkowalski-skills/performance-cheatsheet.md",
             "hairline/skills/hairline-create/SKILL.md"
         ]
     },
     {
         "domain": "UI/UX Design Systems, Landing Pages & Frontend",
-        "repos": ["ui-ux-pro-max-skill", "reimagine-it", "open-design", "pretext", "OpenDots"],
+        "category": "ui-design-motion",
+        "repos": ["ui-ux-pro-max-skill", "ui-ux-pro-max", "frontend-ui-engineering", "reimagine-it", "open-design", "pretext", "OpenDots", "arc-ui", "boardui"],
         "keywords": ["ui", "ux", "landing page", "dashboard", "tailwind", "shadcn", "component", "redesign", "layout", "typography", "color palette", "frontend", "css", "card", "modal", "button", "responsive"],
         "priority_files": [
             "ui-ux-pro-max-skill/.claude/skills/ui-ux-pro-max/SKILL.md",
+            "../skills/frontend-ui-engineering/SKILL.md",
             "reimagine-it/skills/reimagine-it/SKILL.md",
             "pretext/README.md"
         ]
     },
     {
         "domain": "Modern Go (Golang) Engineering",
+        "category": "sdlc-engineering",
         "repos": ["go-modern-guidelines"],
         "keywords": ["golang", "go module", "go.mod", "goroutine", "go server", "go api", "go struct", "go test", "write go "],
         "priority_files": [
@@ -303,6 +488,7 @@ DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
     },
     {
         "domain": "SEO, Copywriting & Anti-Slop Content",
+        "category": "web-research",
         "repos": ["open-seo"],
         "keywords": ["seo", "sitemap", "meta tag", "open graph", "json-ld", "copywriting", "deslop", "ai slop", "keyword research", "competitor analysis", "serp", "marketing copy"],
         "priority_files": [
@@ -313,7 +499,8 @@ DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
     },
     {
         "domain": "Security Auditing, Pentesting, Container Verification, AI Deception Proxy & Binary RE",
-        "repos": ["cloudflare-security-audit-skill", "0security", "strix", "chicane", "zword", "rea"],
+        "category": "security-audit",
+        "repos": ["cloudflare-security-audit-skill", "cloudflare-security-audit", "0security", "strix", "chicane", "zword", "rea"],
         "keywords": [
             "security audit", "audit skill", "trust boundary", "pentest", "vulnerability",
             "xss", "sqli", "csrf", "owasp", "exploit", "security scan", "penetration test",
@@ -332,6 +519,7 @@ DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
     },
     {
         "domain": "Codebase Architecture, Refactoring & Knowledge Graph",
+        "category": "sdlc-engineering",
         "repos": ["graphify", "spannercg", "archify", "rea"],
         "keywords": [
             "architecture", "refactor", "simplify codebase", "dependency graph", "knowledge graph",
@@ -347,6 +535,7 @@ DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
     },
     {
         "domain": "Cross-Session Agent Memory & Post-Mortems",
+        "category": "ai-agents-orchestration",
         "repos": ["agentmemory", "hindsight"],
         "keywords": ["remember", "recall", "memory", "handoff", "session history", "postmortem", "lesson learned", "recap"],
         "priority_files": [
@@ -357,6 +546,7 @@ DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
     },
     {
         "domain": "Time-Series Forecasting & Quantitative Analytics",
+        "category": "data-science-finance",
         "repos": ["timesfm"],
         "keywords": ["forecast", "time series", "timeseries", "predict trend", "anomaly detection", "seasonality", "arima", "timesfm"],
         "priority_files": [
@@ -365,6 +555,7 @@ DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
     },
     {
         "domain": "Scientific Research, Bioinformatics & Literature",
+        "category": "data-science-finance",
         "repos": ["scientific-agent-skills", "OpenMAIC"],
         "keywords": ["pubmed", "arxiv", "biorxiv", "protein", "genomics", "clinical trial", "molecule", "chembl", "citation", "literature review", "scientific"],
         "priority_files": [
@@ -373,6 +564,7 @@ DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
     },
     {
         "domain": "AI Video, Podcast, Documentary, 3D Explainer & Avatar Generation",
+        "category": "video-3d-cinema",
         "repos": ["cinematic-marathi-podcast-production", "explainer-video", "cinematic-film", "cinematic-skill", "cinetic", "claude-animation-skills", "make-the-film", "3d-animator-lite", "FreeVideo", "jolteon", "sculta", "hullyeah", "bonedry", "img2threejs", "motion-video", "stage-type-motion", "story-reel", "rea-video", "opentv", "bob", "blender-anything", "open-higgsfield", "higgsfield-video", "LongCat-Video", "bible-strong-avatar-lab", "ffmpeg-skill", "huashu-motion", "manimgx", "motion-video-kit", "motionmaxxing", "openfilm"],
         "keywords": [
             "video generation", "avatar", "lip sync", "higgsfield", "longcat", "text-to-video",
@@ -413,6 +605,7 @@ DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
     },
     {
         "domain": "Multi-Agent Swarms, Cross-Platform Computer-Use, Overnight Builders & 3D CAD",
+        "category": "ai-agents-orchestration",
         "repos": ["freefall", "deskdive", "bob", "sculta", "sleepytoken", "fastsh", "awesome-free-ai-apis", "pixelcore", "ruflo", "radiant", "9router", "agent-reach", "openclaude", "jcode", "RuView", "gods-eye-view", "minimind"],
         "keywords": [
             "multi-agent", "swarm", "browser automation", "scrape", "crawler", "playwright",
@@ -426,7 +619,7 @@ DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
         "priority_files": [
             "deskdive/skills/deskdive/SKILL.md",
             "bob/skills/bob/SKILL.md",
-            "sculta/SKILL.md",
+            "sculta/README.md",
             "sleepytoken/README.md",
             "pixelcore/skills/pixelcore/SKILL.md",
             "freefall/README.md",
@@ -438,6 +631,7 @@ DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
     },
     {
         "domain": "Aegis Blog & News Auto-Publisher (Cloudflare Workers + NB3)",
+        "category": "ai-agents-orchestration",
         "repos": ["aegis-blog-autopublisher", "exa-tavily-serper-search", "build-with-exa", "tavily-search"],
         "keywords": [
             "aegis blog", "blog.aegishealthai", "autopublisher", "build-blog",
@@ -452,6 +646,7 @@ DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
     },
     {
         "domain": "Aegis Health AI 9:16 Reels & Short-Form Video Production",
+        "category": "video-3d-cinema",
         "repos": ["aegis-health-ai-reels-engine", "aegis-motion-3d-director", "aegis-script-writer", "cinematic-film", "cinematic-skill", "explainer-video", "cinetic", "claude-animation-skills", "make-the-film", "3d-animator-lite", "jolteon", "sculta", "hullyeah", "bonedry", "img2threejs", "FreeVideo", "rea-video", "stage-type-motion", "story-reel", "motion-video", "opentv", "exa-tavily-serper-search", "remotion-skills", "build-with-exa", "tavily-search"],
         "keywords": [
             "aegis", "aegis health", "health reel", "health reels", "hinglish", "9:16",
@@ -462,6 +657,7 @@ DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
             "tribe v2", "motion 3d director", "3-hook", "hinglish hook", "hybrid 3d reel",
             "rea-video", "reverse engineer video", "stage-type-motion", "kinetic typography",
             "story-reel", "motion-video", "lyria 4", "veo 3.1 lite", "v17.1", "v18.0",
+            "v18.1", "v18.2", "protransitioncraft", "ig_comment_dm_dispatcher", "comment dm", "dm playbook",
             "reel_cutaway_9x16", "aegis_karaoke", "cinematic-film", "cinetic-studio"
         ],
         "priority_files": [
@@ -481,6 +677,7 @@ DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
     },
     {
         "domain": "Live Web Search, Deep Research & Fact-Checking (Exa, Tavily & Serper)",
+        "category": "web-research",
         "repos": ["exa-tavily-serper-search", "build-with-exa", "tavily-search", "tavily-research", "tavily-monitor", "agent-reach"],
         "keywords": [
             "exa", "exa-cli", "tavily", "serper", "google news", "multi-search", "multi_search",
@@ -498,6 +695,7 @@ DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
     },
     {
         "domain": "Academic & Technical PowerPoint Presentation Engineering",
+        "category": "sdlc-engineering",
         "repos": ["cpp-presentation-generator", "OpenMAIC", "anthropic-skills"],
         "keywords": [
             "pptx", "powerpoint", "presentation", "slide deck", "slides",
@@ -512,6 +710,7 @@ DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
     },
     {
         "domain": "Indian Legal, Arbitration, IP & Digital Forensics Analysis",
+        "category": "indian-legal",
         "repos": [
             "indian-legal-case-analyzer",
             "indian-arbitration-strategy",
@@ -537,6 +736,7 @@ DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
     },
     {
         "domain": "PRP Context Engineering & 5-Stage Vibe MVP Workflow",
+        "category": "sdlc-engineering",
         "repos": ["prp-context-engineering", "vibe-workflow-5-stage", "elephant-goldfish-model"],
         "keywords": [
             "prp", "product requirement prompt", "vibe coding", "vibe workflow",
@@ -551,6 +751,7 @@ DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
     },
     {
         "domain": "Android CLI, Emulator & SDK Automation",
+        "category": "sdlc-engineering",
         "repos": ["android-cli"],
         "keywords": [
             "android cli", "android emulator", "avd", "adb", "sdkmanager",
@@ -659,7 +860,8 @@ def build_or_load_skill_index(force_rebuild: bool = False) -> List[Dict[str, str
                 entries_disk = json.loads(SKILL_INDEX_CACHE.read_text(encoding="utf-8"))
                 indexed_repos = {e.get("repo") for e in entries_disk if not str(e.get("rel_path", "")).startswith("../")}
                 indexed_bundled = sum(1 for e in entries_disk if str(e.get("rel_path", "")).startswith("../skills/"))
-                if abs(len(indexed_repos) - repo_count) <= 2 and indexed_bundled == bundled_count:
+                has_categories = bool(entries_disk) and all("category" in e for e in entries_disk)
+                if has_categories and abs(len(indexed_repos) - repo_count) <= 2 and indexed_bundled == bundled_count:
                     _MEM_INDEX_CACHE["entries"] = entries_disk
                     _MEM_INDEX_CACHE["mtime"] = cache_stat.st_mtime
                     _MEM_INDEX_CACHE["repo_count"] = repo_count
@@ -697,6 +899,7 @@ def build_or_load_skill_index(force_rebuild: bool = False) -> List[Dict[str, str
                     "repo": repo_name,
                     "name": meta["name"],
                     "rel_path": rel_path,
+                    "category": classify_skill_category(meta["name"], repo_name, rel_path, meta["description"]),
                     "description": meta["description"],
                     "excerpt": meta["excerpt"]
                 })
@@ -704,10 +907,12 @@ def build_or_load_skill_index(force_rebuild: bool = False) -> List[Dict[str, str
             readme = repo_dir / "README.md"
             if readme.exists():
                 meta = _extract_frontmatter_and_summary(readme)
+                rel_p = f"{repo_name}/README.md"
                 entries.append({
                     "repo": repo_name,
                     "name": repo_name,
-                    "rel_path": f"{repo_name}/README.md",
+                    "rel_path": rel_p,
+                    "category": classify_skill_category(repo_name, repo_name, rel_p, meta["description"]),
                     "description": meta["description"],
                     "excerpt": meta["excerpt"]
                 })
@@ -721,10 +926,12 @@ def build_or_load_skill_index(force_rebuild: bool = False) -> List[Dict[str, str
             sf = sdir / "SKILL.md"
             if sf.exists():
                 meta = _extract_frontmatter_and_summary(sf)
+                rel_p = f"../skills/{sdir.name}/SKILL.md"
                 entries.append({
                     "repo": sdir.name,
                     "name": meta["name"],
-                    "rel_path": f"../skills/{sdir.name}/SKILL.md",
+                    "rel_path": rel_p,
+                    "category": classify_skill_category(meta["name"], sdir.name, rel_p, meta["description"]),
                     "description": meta["description"],
                     "excerpt": meta["excerpt"]
                 })
@@ -766,10 +973,54 @@ def auto_route_domain_tools(task: str, max_skills: int = 3, max_chars: int = 160
     """
     t_lower = task.lower()
     matched_domains: List[str] = []
+    matched_categories: List[str] = []
     matched_repos: List[str] = []
     selected_excerpts: List[str] = []
     matched_skills: List[str] = []
     matched_skill_names: List[str] = []
+
+    # 0. Exact-skill-name match boost across all indexed bundled & repo skills
+    prompt_exact_tokens = set(re.findall(r"[a-z0-9][a-z0-9_.-]{3,}", t_lower))
+    exact_hits: List[Dict[str, str]] = []
+    for item in build_or_load_skill_index():
+        s_name = item.get("name", "").lower()
+        s_repo = item.get("repo", "").lower()
+        if s_name and (s_name in prompt_exact_tokens or (len(s_name) >= 7 and "-" in s_name and _keyword_matches(s_name, t_lower))):
+            exact_hits.append(item)
+        elif s_repo and s_repo not in {"agent-skills", "anthropic-skills", "ui-ux-pro-max-skill", "emilkowalski-skills"} and (
+            s_repo in prompt_exact_tokens or (len(s_repo) >= 6 and "-" in s_repo and _keyword_matches(s_repo, t_lower))
+        ):
+            # Prefer primary skill matching repo name or README
+            if s_name == s_repo or item.get("rel_path", "").endswith("/README.md"):
+                exact_hits.append(item)
+    # Deduplicate by rel_path, preferring bundled first then exact name == repo
+    exact_hits.sort(key=lambda it: (
+        0 if str(it.get("rel_path", "")).startswith("../skills/") else 1,
+        0 if it.get("name", "").lower() in prompt_exact_tokens else 1,
+        0 if it.get("name", "").lower() == it.get("repo", "").lower() else 1,
+    ))
+    seen_exact_repos = set()
+    seen_exact_names = set()
+    for eh in exact_hits:
+        rel_f = eh["rel_path"]
+        eh_repo = eh.get("repo", "")
+        eh_name = eh.get("name") or eh_repo
+        if rel_f in matched_skills or eh_repo in seen_exact_repos or eh_name.lower() in seen_exact_names:
+            continue
+        if len(matched_skills) >= min(2, max_skills):
+            break
+        seen_exact_repos.add(eh_repo)
+        seen_exact_names.add(eh_name.lower())
+        matched_skills.append(rel_f)
+        matched_skill_names.append(eh_name)
+        if eh_repo and eh_repo not in matched_repos:
+            matched_repos.append(eh_repo)
+        eh_cat = eh.get("category") or classify_skill_category(eh.get("name", ""), eh_repo, rel_f)
+        if eh_cat not in matched_categories:
+            matched_categories.append(eh_cat)
+        selected_excerpts.append(
+            f"### [{eh['name']}] (from `{_format_display_path(rel_f)}`)\n{eh.get('excerpt', '')[:480]}"
+        )
 
     # 1. Deterministic Domain Matrix Check (Word-boundary matched, ranked by hit count)
     scored_rules = []
@@ -802,6 +1053,9 @@ def auto_route_domain_tools(task: str, max_skills: int = 3, max_chars: int = 160
 
     for rule in matched_rules:
         matched_domains.append(rule["domain"])
+        rcat = rule.get("category")
+        if rcat and rcat not in matched_categories:
+            matched_categories.append(rcat)
         ranked_repos = sorted(
             enumerate(rule["repos"]),
             key=lambda pair: (-_repo_hit_score(pair[1]), pair[0]),
@@ -822,8 +1076,11 @@ def auto_route_domain_tools(task: str, max_skills: int = 3, max_chars: int = 160
             full_f = (TOOLS_DIR / rel_f).resolve()
             if full_f.exists() and rel_f not in matched_skills and len(matched_skills) < max_skills:
                 meta = _extract_frontmatter_and_summary(full_f)
+                sname = meta.get("name") or full_f.parent.name
+                if sname.lower() in {x.lower() for x in matched_skill_names}:
+                    continue
                 matched_skills.append(rel_f)
-                matched_skill_names.append(meta.get("name") or full_f.parent.name)
+                matched_skill_names.append(sname)
                 selected_excerpts.append(
                     f"### [{meta['name']}] (from `{_format_display_path(rel_f)}`)\n{meta['excerpt'][:480]}"
                 )
@@ -840,8 +1097,11 @@ def auto_route_domain_tools(task: str, max_skills: int = 3, max_chars: int = 160
                 full_f = (TOOLS_DIR / rel_f).resolve()
                 if full_f.exists() and rel_f not in matched_skills and len(matched_skills) < max_skills:
                     meta = _extract_frontmatter_and_summary(full_f)
+                    sname = meta.get("name") or full_f.parent.name
+                    if sname.lower() in {x.lower() for x in matched_skill_names}:
+                        continue
                     matched_skills.append(rel_f)
-                    matched_skill_names.append(meta.get("name") or full_f.parent.name)
+                    matched_skill_names.append(sname)
                     selected_excerpts.append(
                         f"### [{meta['name']}] (from `{_format_display_path(rel_f)}`)\n{meta['excerpt'][:480]}"
                     )
@@ -909,6 +1169,7 @@ def auto_route_domain_tools(task: str, max_skills: int = 3, max_chars: int = 160
     if not matched_skills and not matched_repos:
         return {
             "matched_domains": [],
+            "matched_categories": [],
             "matched_repos": [],
             "matched_skills": [],
             "matched_skill_names": [],
@@ -944,6 +1205,7 @@ def auto_route_domain_tools(task: str, max_skills: int = 3, max_chars: int = 160
 
     return {
         "matched_domains": matched_domains,
+        "matched_categories": matched_categories,
         "matched_repos": matched_repos,
         "matched_skills": matched_skills,
         "matched_skill_names": matched_skill_names,
@@ -963,6 +1225,7 @@ if __name__ == "__main__":
     res = auto_route_domain_tools(query)
     print(json.dumps({
         "query": query,
+        "matched_categories": res.get("matched_categories", []),
         "matched_domains": res["matched_domains"],
         "matched_repos": res["matched_repos"],
         "matched_skills": res["matched_skills"],

@@ -122,8 +122,8 @@ HINDI_SAMPLE_CLONE_SCRIPT = (
 
 # Deterministic phonetic Devanagari lexicon for tech/medical acronyms & units
 PHONETIC_DEVANAGARI_MAP: List[Tuple[str, str]] = [
-    (r"\bblog\.aegishealthai\.co\.in\b", "एजिस हेल्थ एआई ब्लॉग"),
-    (r"\baegishealthai\.co\.in\b", "एजिस हेल्थ एआई वेबसाइट"),
+    (r"\bblog\.aegishealthai\.co\.in\b", "ई-जिस हेल्थ एआई ब्लॉग"),
+    (r"\baegishealthai\.co\.in\b", "ई-जिस हेल्थ एआई वेबसाइट"),
     (r"\bHbA1c\b", "एचबीए-वन-सी"),
     (r"\bCBC\b", "सीबीसी"),
     (r"\bRSNA\b", "आरएसएनए"),
@@ -155,7 +155,7 @@ PHONETIC_DEVANAGARI_MAP: List[Tuple[str, str]] = [
     (r"\bGitHub\b", "गिटहब"),
     (r"\bOllama\b", "ओलामा"),
     (r"\bMedGemma\b", "मेडजेमा"),
-    (r"\bAegis\b", "एजिस"),
+    (r"\bAegis\b", "ई-जिस"),
     (r"\bMeera\b", "मीरा"),
     (r"\bAniket\b", "अनिकेत"),
     (r"\bWhatsApp\b", "व्हाट्सऐप"),

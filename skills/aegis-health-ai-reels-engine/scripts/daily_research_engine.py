@@ -996,8 +996,15 @@ def run_gate0_clinical_audit(manifest: Dict[str, Any], safety_rules: Dict[str, A
         errors.append("GATE0_MISSING_PRIMARY_SOURCE: At least one valid https primary source URL is required.")
 
     disclaimer = manifest.get("disclaimer", "")
-    if "Not Medical Advice" not in disclaimer:
-        errors.append("GATE0_MISSING_DISCLAIMER: Telemedicine cl. 5.4 educational disclaimer missing.")
+    pillar = str(manifest.get("pillar") or "").lower()
+    is_pure_tech = pillar in ("ai_tools_swaps", "ai_concept_3d", "ai_tech", "repo", "prompt", "tech", "tech_a")
+    if is_pure_tech:
+        low_d = disclaimer.lower()
+        if not any(tok in low_d for tok in ("educational", "open-source", "ai-assisted", "tech explainer")):
+            errors.append("GATE0_MISSING_DISCLAIMER: Tech educational/AI transparency disclaimer missing.")
+    else:
+        if "Not Medical Advice" not in disclaimer and "not medical advice" not in disclaimer.lower():
+            errors.append("GATE0_MISSING_DISCLAIMER: Telemedicine cl. 5.4 educational disclaimer missing.")
 
     forbidden = [p.lower() for p in safety_rules.get("forbidden_medical_claims", [])]
     all_text = " ".join(
