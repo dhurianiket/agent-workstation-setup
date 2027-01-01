@@ -4,7 +4,7 @@ tools/skill_router.py
 Zero-Name Automatic Repository & Skill Router for the Antigravity Workstation.
 
 Automatically maps ANY natural-language user prompt (from ANY project directory on the laptop)
-to the 99 installed tool repositories, 88 bundled first-party skills, and 1,100+ SKILL.md runbooks
+to the 102 installed tool repositories, 88 bundled first-party skills, and 1,100+ SKILL.md runbooks
 sorted across 10 canonical categories without requiring the user to mention repository or skill names.
 """
 
@@ -64,12 +64,12 @@ def classify_skill_category(name: str, repo: str = "", rel_path: str = "", descr
         return "data-science-finance"
     if r in {
         "affectui", "libraries-dev", "bencho", "boardui", "beui", "transitions-dev", "arc-ui", "evilcharts",
-        "proton", "lottie-web",
+        "proton", "lottie-web", "paper-shaders", "orbui", "originkit",
         "ui-ux-pro-max-skill", "ui-ux-pro-max", "emilkowalski-skills", "animate", "dickwu-apple-design-skill", "apple-design",
         "open-design", "pretext", "reimagine-it", "hairline", "opendots", "magic-mcp", "21st-ui",
         "modern-web-guidance", "vercel-agent-skills", "hallmark", "pixelcore", "frontend-ui-engineering",
     } or n in {
-        "transitions-dev", "transitions-ds", "transitions-agent", "beui", "affectui", "libraries-dev", "boardui", "arc-ui", "bencho", "evilcharts",
+        "transitions-dev", "transitions-ds", "transitions-agent", "beui", "affectui", "libraries-dev", "boardui", "arc-ui", "bencho", "evilcharts", "paper-shaders", "orbui", "originkit",
         "frontend-design", "frontend-ui-engineering", "web-design-guidelines", "react-best-practices", "react-view-transitions", "composition-patterns",
     }:
         return "ui-design-motion"
@@ -111,7 +111,7 @@ def classify_skill_category(name: str, repo: str = "", rel_path: str = "", descr
     return "ai-agents-orchestration"
 
 
-# Deterministic Domain-to-Repo Intent Matrix covering all 99 Curated Repos & 88 Bundled Skills (10 Categories)
+# Deterministic Domain-to-Repo Intent Matrix covering all 102 Curated Repos & 88 Bundled Skills (10 Categories)
 DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
     {
         "domain": "Workstation Orchestration, Performance, Gateway & Model Routing",
@@ -226,7 +226,7 @@ DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
     {
         "domain": "Studio Motion, Copy-Paste Transitions & Animated React Components (Top 3: Transitions.dev, Arc UI, beUI)",
         "category": "ui-design-motion",
-        "repos": ["transitions-dev", "arc-ui", "beui", "libraries-dev", "bencho", "proton", "lottie-web", "emilkowalski-skills", "animate", "ui-ux-pro-max-skill", "hallmark"],
+        "repos": ["transitions-dev", "arc-ui", "beui", "libraries-dev", "bencho", "proton", "lottie-web", "paper-shaders", "orbui", "originkit", "emilkowalski-skills", "animate", "ui-ux-pro-max-skill", "hallmark"],
         "keywords": [
             "transitions.dev", "transitions-dev", "transitions-ds", "transitions-agent",
             "arc ui", "arc-ui", "arc-library", "uiarc", "beui", "beui.dev",
@@ -235,7 +235,12 @@ DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
             "playful micro-interaction", "ui sound", "interface sound", "copy-paste transition",
             "css transition", "motion token", "studio site", "studio website", "calm animated",
             "react native animated", "shadcn animated", "bottom sheet", "sliding tabs",
-            "shimmer text", "staggered reveal", "drawer animation"
+            "shimmer text", "staggered reveal", "drawer animation",
+            "paper shaders", "paper-shaders", "@paper-design/shaders", "@paper-design/shaders-react",
+            "shaders.paper.design", "meshgradient", "dotorbit", "color panels",
+            "webgl shader background", "glsl react shader",
+            "originkit", "originkit.dev", "mcp.originkit.dev", "framer components",
+            "smoky text", "pixel reveal", "coverflow carousel"
         ],
         "priority_files": [
             "transitions-dev/skills/transitions-dev/SKILL.md",
@@ -244,23 +249,28 @@ DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
             "arc-ui/README.md",
             "beui/skills/beui/SKILL.md",
             "libraries-dev/skills/libraries-dev/SKILL.md",
+            "paper-shaders/README.md",
+            "originkit/skills/originkit/SKILL.md",
             "bencho/README.md"
         ]
     },
     {
         "domain": "AI Agent UI Components, Dashboards & Open-Source Charts (affectUI, BoardUI & Evil Charts)",
         "category": "ui-design-motion",
-        "repos": ["affectui", "boardui", "evilcharts", "OpenDots", "magic-mcp", "21st-ui", "ui-ux-pro-max", "frontend-ui-engineering"],
+        "repos": ["affectui", "boardui", "evilcharts", "orbui", "OpenDots", "magic-mcp", "21st-ui", "ui-ux-pro-max", "frontend-ui-engineering"],
         "keywords": [
             "affectui", "agent ui", "agent tree", "tool call ui", "trace viewer",
             "agent handoff ui", "approval ui", "agent chat ui", "boardui", "boardui.com",
             "agentic interface", "evilcharts", "evil charts", "recharts", "shadcn chart",
             "dashboard chart", "dashboard charts", "data block", "data blocks",
-            "analytics chart", "kpi dashboard", "chart ui"
+            "analytics chart", "kpi dashboard", "chart ui",
+            "orbui", "orb-ui", "orbui.dev", "voice orb", "agent state orb",
+            "thinking sphere", "thought morph", "liquid glass background", "ai interface components"
         ],
         "priority_files": [
             "affectui/skills/affectui/SKILL.md",
             "boardui/plugins/boardui/skills/boardui/SKILL.md",
+            "orbui/README.md",
             "evilcharts/README.md",
             "../skills/21st-ui/SKILL.md",
             "../skills/frontend-ui-engineering/SKILL.md"
@@ -459,7 +469,7 @@ DOMAIN_INTENT_MATRIX: List[Dict[str, Any]] = [
     {
         "domain": "Web Animations & Micro-Interactions",
         "category": "ui-design-motion",
-        "repos": ["emilkowalski-skills", "animate", "transitions-dev", "beui", "libraries-dev", "bencho", "proton", "lottie-web", "hairline"],
+        "repos": ["emilkowalski-skills", "animate", "transitions-dev", "beui", "libraries-dev", "bencho", "proton", "lottie-web", "paper-shaders", "originkit", "hairline"],
         "keywords": [
             "animate", "animation", "spring", "transition", "framer", "motion", "micro-interaction",
             "keyframe", "toast", "sonner", "drawer", "proton", "proton.js", "particle engine",

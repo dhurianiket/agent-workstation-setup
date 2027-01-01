@@ -144,6 +144,11 @@ CURATED_REPOS: List[Tuple[str, str]] = [
     ("motion-canvas", "https://github.com/motion-canvas/motion-canvas"),
     ("proton", "https://github.com/drawcall/Proton"),
     ("lottie-web", "https://github.com/airbnb/lottie-web"),
+
+    # Jan 01 2027 Shaders, AI Motion UI & Animated Component Suite (Free / Apache-2.0 / MIT Tiers)
+    ("paper-shaders", "https://github.com/paper-design/shaders"),
+    ("orbui", "https://github.com/designeraashish/orbui"),
+    ("originkit", "https://github.com/vellum-ai/originkit"),
 ]
 
 REPO_SKILL_DESCRIPTIONS: Dict[str, str] = {
@@ -246,6 +251,9 @@ REPO_SKILL_DESCRIPTIONS: Dict[str, str] = {
     "motion-canvas": "TypeScript generator-driven vector explainer & procedural animation studio (`MIT`) for synchronized code-built vector explainer scenes and audio-timed motion graphics.",
     "proton": "Lightweight JavaScript particle animation engine (`MIT`, Canvas/WebGL/DOM/Three.js/Pixi renderers) for ambient particle effects, sparkles, trails, and interactive character/UI auras.",
     "lottie-web": "Airbnb's lightweight Lottie/Bodymovin player (`MIT`) rendering After Effects JSON vector animations natively across Web (SVG/Canvas/HTML) and mobile apps.",
+    "paper-shaders": "Ultra-fast zero-dependency WebGL/GLSL & React shader library (`Apache-2.0`, `@paper-design/shaders-react`, `shaders.paper.design`) for mesh gradients, dot orbits, color panels, grain, and animated canvas backgrounds.",
+    "orbui": "Animated React + Tailwind v4 + Motion AI interface library (`MIT` free tier — 26 components + motion tokens at `orbui.dev`: voice orbs, agent state orbs, streaming text, thinking spheres & cards; allowed for client work, Pro/Studio excluded).",
+    "originkit": "Free animated React/Next.js/Vite/Framer UI component library & MCP bridge (`originkit.dev` / `mcp.originkit.dev`, `MIT` plugin) for interactive elements, text effects, galleries, and background animations.",
 }
 
 STANDALONE_SUBSKILL_SOURCES: List[Tuple[str, str]] = [
@@ -333,6 +341,7 @@ SYMLINK_SUBSKILL_SOURCES: List[Tuple[str, str, str]] = [
     ("transitions-dev", "transitions-dev", "skills/transitions-dev"),
     ("transitions-ds", "transitions-dev", "skills/transitions-ds"),
     ("transitions-agent", "transitions-dev", "agent/skill"),
+    ("originkit", "originkit", "skills/originkit"),
 ]
 
 # Local-use-only / no-redistribution skills that must NEVER be harvested into git-tracked `<REPO_ROOT>/skills/`.
@@ -368,6 +377,9 @@ REPO_MANAGED_SKILLS = {
     "motion-canvas",
     "proton",
     "lottie-web",
+    "paper-shaders",
+    "orbui",
+    "originkit",
 }
 
 REPO_SUBSKILL_REPO_MAP: Dict[str, str] = {
@@ -1216,7 +1228,7 @@ def _hermes_skill_category(skill_name: str) -> str:
     if low in {
         "affectui", "libraries-dev", "bencho", "boardui", "beui",
         "transitions-dev", "transitions-ds", "transitions-agent",
-        "arc-ui", "evilcharts", "proton", "lottie-web",
+        "arc-ui", "evilcharts", "proton", "lottie-web", "paper-shaders", "orbui", "originkit",
         "ui-ux-pro-max", "ui-ux-pro-max-skill", "emilkowalski-skills", "animate",
         "dickwu-apple-design-skill", "apple-design", "open-design", "pretext",
         "reimagine-it", "hairline", "opendots", "magic-mcp", "21st-ui",

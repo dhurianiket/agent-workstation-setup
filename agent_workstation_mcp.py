@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 agent_workstation_mcp.py
-Antigravity Autonomous Developer Workstation - Model Context Protocol (MCP) Server (v4.8.1).
+Antigravity Autonomous Developer Workstation - Model Context Protocol (MCP) Server (v4.8.2).
 
 Exposes 16 native tools & skill:// resources for Cursor, Windsurf, Claude Code, Hermes Agent/Desktop, and Antigravity:
   - workstation_health: Gateway health, active models, latency (proxy-bypass safe).
@@ -11,10 +11,10 @@ Exposes 16 native tools & skill:// resources for Cursor, Windsurf, Claude Code, 
   - workstation_scan_secrets: GitGuardian (ggshield) zero-leakage secret audit.
   - workstation_security_audit: CVE-2026-70094 / Node / zotero-mcp / skill exfil audit & safe hardening.
   - workstation_sync_graph / workstation_query_graph: Graphify AST knowledge graph tools.
-  - workstation_list_tools: Inspection and status of all 99 curated repos & 88 bundled skills.
-  - workstation_update_repos: Parallel check/update of all 99 curated GitHub repos.
+  - workstation_list_tools: Inspection and status of all 102 curated repos & 88 bundled skills.
+  - workstation_update_repos: Parallel check/update of all 102 curated GitHub repos.
   - workstation_complete: Live inference through the Unified AI Gateway (NVIDIA/Gemini/OpenRouter/Bedrock/Ollama).
-  - workstation_auto_route_skills: Natural language tool & runbook routing (99 repos + 88 bundled skills, 10 categories).
+  - workstation_auto_route_skills: Natural language tool & runbook routing (102 repos + 88 bundled skills, 10 categories).
   - workstation_read_skill: Read any bundled or repo SKILL.md runbook directly.
   - workstation_sync_local_skills: Harvest & sanitize local skills into portable repo skills/.
   - workstation_web_search: Parallel Exa + Tavily + Serper consensus web/news search.
@@ -341,7 +341,7 @@ def _resolve_skill_file(skill_name: str) -> Optional[Path]:
 async def workstation_auto_route_skills(prompt: str) -> str:
     """
     Automatically match any natural-language user prompt (from any project on the laptop)
-    against the 99 installed repositories, 88 bundled first-party skills, and 1,136 indexed
+    against the 102 installed repositories, 88 bundled first-party skills, and 1,139 indexed
     SKILL.md files without needing to know the repository or skill names.
     """
     router_py = TOOLS_DIR / "skill_router.py"
@@ -451,7 +451,7 @@ async def workstation_fact_check(claim: str, days: int = 0) -> str:
 @mcp.tool()
 async def workstation_update_repos(check_only: bool = True) -> str:
     """
-    Check or update all 99 curated developer tool repositories in parallel.
+    Check or update all 102 curated developer tool repositories in parallel.
     When check_only=True, runs fast `git ls-remote` comparison; when False, repairs missing `.git`
     dirs, fast-forwards outdated clean repos, re-registers skills (incl. Hermes), and rebuilds the compact skill index.
     """

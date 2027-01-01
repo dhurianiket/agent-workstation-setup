@@ -589,9 +589,9 @@ def configure_global_agent_integrations() -> None:
 
     (plugin_root / "plugin.json").write_text(json.dumps({
         "name": "antigravity-workstation",
-        "displayName": "Antigravity Autonomous Workstation & 99-Repo + Bundled Skill Router",
-        "version": "4.8.1",
-        "description": "Global autonomous orchestration, 5-tier Smart Credit Guard, Hermes Agent & Desktop bridge, Security Auditor, Graphify AST sync, GitGuardian secret shield, and automatic zero-name 10-category routing across 99 curated developer repositories and 88 bundled first-party skills."
+        "displayName": "Antigravity Autonomous Workstation & 102-Repo + Bundled Skill Router",
+        "version": "4.8.2",
+        "description": "Global autonomous orchestration, 5-tier Smart Credit Guard, Hermes Agent & Desktop bridge, Security Auditor, Graphify AST sync, GitGuardian secret shield, and automatic zero-name 10-category routing across 102 curated developer repositories and 88 bundled first-party skills."
     }, indent=2), encoding="utf-8")
 
     # Also merge agent_workstation_mcp into global ~/.gemini/config/mcp_config.json
@@ -639,13 +639,13 @@ def configure_global_agent_integrations() -> None:
 These rules apply globally across **EVERY project and workspace** on this machine.
 
 ## 1. Mandatory Step 0: Automatic Request Routing & Telemetry Banner
-- On **EVERY** prompt in this chat, automatic 5-Tier Model Routing and 99-Repo + Bundled Skill Routing are active via `PreInvocation` hook and `{router_py}`.
+- On **EVERY** prompt in this chat, automatic 5-Tier Model Routing and 102-Repo + Bundled Skill Routing are active via `PreInvocation` hook and `{router_py}`.
 - Always begin your response with a concise 1-line routing status banner:
   `> ⚡ **Auto-Router**: Tier = <tier> (<model>) | Auto Skill = <skill> | Activated Repos = <matched_repos> | Graphify AST = Synced`
 - Enforce Principal Engineer standards: **zero placeholders** (`# rest unchanged` / `// TODO` are forbidden), explicit type annotations, defensive error handling, and closed-loop verification (`py_compile` / `tsc` / tests) before completion.
 
-## 2. Zero-Name Automatic Repository & Skill Routing (99 Repos + 88 Bundled Skills)
-- All 99 curated repositories, 88 bundled first-party skills, and **1,136 indexed `SKILL.md` runbooks** (sorted across 10 canonical categories) are installed centrally at `{TOOLS_DIR}` and `{REPO_ROOT / "skills"}`, and mirrored into Hermes Agent & Desktop (`~/.hermes/antigravity-skills/`).
+## 2. Zero-Name Automatic Repository & Skill Routing (102 Repos + 88 Bundled Skills)
+- All 102 curated repositories, 88 bundled first-party skills, and **1,139 indexed `SKILL.md` runbooks** (sorted across 10 canonical categories) are installed centrally at `{TOOLS_DIR}` and `{REPO_ROOT / "skills"}`, and mirrored into Hermes Agent & Desktop (`~/.hermes/antigravity-skills/`).
 - **The user NEVER needs to call out repository or skill names in any project.**
 - The workstation never installs its files into the user's personal or private project repositories.
 
@@ -662,8 +662,8 @@ description: >-
   SEO/copywriting, security pentesting, deception proxy, architecture simplification,
   memory recall, time-series forecasting, video/avatar/3D, Aegis Health AI Reels & Blog,
   Exa/Tavily/Serper research, academic PPTX decks, Indian legal forensics, PRP/Vibe
-  workflows, Android CLI, Hermes Agent & Desktop, or multi-agent task to the 99 installed
-  workstation repositories, 88 bundled skills, and 1,136 indexed SKILL.md runbooks without
+  workflows, Android CLI, Hermes Agent & Desktop, or multi-agent task to the 102 installed
+  workstation repositories, 88 bundled skills, and 1,139 indexed SKILL.md runbooks without
   requiring the user to name the repository or skill.
 ---
 

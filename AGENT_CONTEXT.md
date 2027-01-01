@@ -4,7 +4,7 @@ This document provides the foundational, high-fidelity context for any AI coding
 
 ---
 
-## 1. System Architecture & Gateway (`v4.8.1`)
+## 1. System Architecture & Gateway (`v4.8.2`)
 
 * **Unified Local AI API Gateway**: `http://127.0.0.1:8000/v1`
   * OpenAI-compatible `/v1/chat/completions` (with `model="auto"`, SSE streaming, **pooled HTTP Keep-Alive**, optional `inject_skills`, Gemini 4 Helium/Hydrogen/Neon, Gemma 4, `$0` NVIDIA NIM `qwen4-35b`/`kimi-k3.1-pro`/`glm-5.3-flash`/`pplx-decider`, OpenRouter `claude-opus-5.6`/`claude-sonnet-5.6`/`mistral-5-flash`/`muse-glimmer-30b`, and 5-minute provider circuit breakers) & `/v1/models`.
@@ -64,10 +64,11 @@ When orchestrating multi-step workflows or autonomous browser/desktop actions, l
 
 ---
 
-## 5. Master Curated Tools & Bundled Skills Index (99 Repos + 88 Bundled Skills = 1,136 Runbooks, 10 Categories)
+## 5. Master Curated Tools & Bundled Skills Index (102 Repos + 88 Bundled Skills = 1,139 Runbooks, 10 Categories)
 
-All **99 curated repositories** in `tools/` and **88 portable bundled skills** in `skills/` are automatically synced, updated (`manage_tools.py update`), categorized across 10 canonical domains (`ui-design-motion`, `video-3d-cinema`, `sdlc-engineering`, `ai-agents-orchestration`, `security-audit`, `web-research`, `data-science-finance`, `indian-legal`, `aie-curriculum`, `cloud-platform`), registered across Antigravity + Hermes Agent/Desktop + Claude + Codex (zero-duplication mode with symlinked path-sensitive sub-skills), and indexed by `python3 tools/setup_wizard.py` and `python3 tools/manage_tools.py`:
+All **102 curated repositories** in `tools/` and **88 portable bundled skills** in `skills/` are automatically synced, updated (`manage_tools.py update`), categorized across 10 canonical domains (`ui-design-motion`, `video-3d-cinema`, `sdlc-engineering`, `ai-agents-orchestration`, `security-audit`, `web-research`, `data-science-finance`, `indian-legal`, `aie-curriculum`, `cloud-platform`), registered across Antigravity + Hermes Agent/Desktop + Claude + Codex (zero-duplication mode with symlinked path-sensitive sub-skills), and indexed by `python3 tools/setup_wizard.py` and `python3 tools/manage_tools.py`:
 * **Workspace-Priority & Custom Bundled Skills (`skills/` & `.agents/skills/`)**: `aegis-health-ai-reels-engine` (`v18.2`, 32 files incl. `ig_comment_dm_dispatcher.py`), `aegis-motion-3d-director` (`v18.2`), `aegis-script-writer` (`v9.0`), `cinematic-film` (+`reel_cutaway_9x16.py`), `motion-video`, `stage-type-motion`, `story-reel`, `rea-video`, `explainer-video`, `find-skills` (`vercel-labs/skills`, MIT), `aegis-blog-autopublisher` (`v2.0`, 3 files), `exa-tavily-serper-search` (`v4.4`), `cinematic-marathi-podcast-production` (`v6.2`), `build-with-exa` (`v0.3.0`), `tavily-search`, `tavily-research`, `tavily-monitor`, `cpp-presentation-generator`, 6 Indian Legal/Forensics skills (`indian-*`), `prp-context-engineering`, `vibe-workflow-5-stage`, `android-cli`, plus 61 core SDLC/UI/security skills.
+* **Jan 01 2027 Shaders, AI Motion UI & Animated Component Suite (`tools/`, 3 Apache-2.0/MIT repos)**: `paper-shaders` (`@paper-design/shaders-react`), `orbui` (26 free client-safe components), `originkit` (`originkit.dev` / `mcp.originkit.dev`).
 * **Jan 01 2027 Late Edition — Vector Explainer, Particles & Lottie Web (`tools/`, 3 MIT repos)**: `motion-canvas`, `proton`, `lottie-web`.
 * **Jan 01 2027 Free MIT / Commercial-Use UI, Motion & Charts Suite (`tools/`, 8 new repos — paid HorizonX/Kobra excluded; Studio Top 3 = `transitions-dev`, `arc-ui`, `beui`)**: `affectui`, `libraries-dev`, `bencho`, `boardui`, `beui` (`skills/beui` only; `beui-pro` excluded), `transitions-dev` (`transitions-dev`, `transitions-ds`, `transitions-agent` symlinked only; non-redistributable), `arc-ui`, `evilcharts`.
 * **Dec 30–31 2026 3D/PBR/Cinema/Motion Suite (`tools/`, 25 repos)**: `jolteon`, `hullyeah`, `bonedry`, `make-the-film`, `blendrelay-mcp`, `cinetic`, `3d-animator-lite` (local-use-only, never harvested into `skills/`), `cinematic-skill`, `claude-animation-skills`, `blender-skills`, `img2threejs`, `FreeVideo`, `anidoodle`, `papercraft`, `mg-styles-15`, `motion-design-skill`, `motion-skills`, `hallmark`, `hyperframes`, `ffmpeg-skill`, `huashu-motion`, `manimgx`, `motion-video-kit`, `motionmaxxing`, `openfilm`.
